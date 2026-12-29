@@ -1,0 +1,68 @@
+# See https://pre-commit.com for more information
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: check-merge-conflict
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+        args: [-x]
+        files: ^(activate|setup/.*\.sh)$
+        types: [file]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.9
+    hooks:
+      - id: ruff-check
+        args: [--fix, --config, ruff.toml]
+        files: (\.py|^ruff\.toml)$
+        types_or: [file]
+        pass_filenames: false
+      - id: ruff-format
+        args: [--config, ruff.toml]
+        files: (\.py|^ruff\.toml)$
+        types_or: [file]
+        pass_filenames: false
+
+  - repo: local
+    hooks:
+      - id: cogload
+        name: cogload
+        entry: .venv/bin/python3 checks/cogload.py
+        language: system
+        types: [markdown]
+
+      - id: links
+        name: links
+        entry: .venv/bin/python3 checks/links.py
+        language: system
+        types: [markdown]
+
+      - id: pins
+        name: pins
+        entry: .venv/bin/python3 checks/pins.py
+        language: system
+        files: ^(setup/Makefile|setup/install/.*\.sh|requirements\.txt)$
+        pass_filenames: false
+
+      - id: checks-unittest
+        name: checks unittest
+        entry: .venv/bin/python3 -m unittest discover -s checks -p '*_tests.py'
+        language: system
+        files: ^checks/.*\.py$
+        pass_filenames: false
+
+      - id: tools-unittest
+        name: tools unittest
+        entry: .venv/bin/python3 -m unittest discover -s tools -p '*_tests.py'
+        language: system
+        files: ^tools/.*\.py$
+        pass_filenames: false

@@ -1,0 +1,4 @@
+# Keep text files LF across checkouts so shell scripts work on Windows/WSL too.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

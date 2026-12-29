@@ -1,0 +1,19 @@
+# Python lint and format rules. The pre-commit hook passes this file with
+# --config, so a personal ruff configuration does not apply.
+
+line-length = 88
+target-version = "py312"
+
+[lint]
+allowed-confusables = ["−", "×", "–"]
+select = [
+  "E", "W", "F",  # pycodestyle, pyflakes
+  "I",            # import order
+  "N",            # PEP 8 naming
+  "B",            # bugbear
+  "SIM",          # simpler equivalents
+  "UP",           # current Python syntax
+  "PTH",          # pathlib instead of os.path
+  "RUF",          # ruff checks
+  "BLE001",       # no blind except Exception
+]

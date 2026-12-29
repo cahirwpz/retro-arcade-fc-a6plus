@@ -1,0 +1,75 @@
+# Host tools
+
+The CLI uses Python 3 and the standard library only.
+Input and output files stay outside Git.
+
+After `source ./activate`, run it as `a6plus` from any directory.
+Without the virtual environment, invoke `python3 tools/a6plus.py` from
+the repository root.
+
+## Flash inspection
+
+```sh
+python3 tools/a6plus.py flash private/flash.u3
+```
+
+This reports the size, checksums and whether the file matches the
+known [reference](../docs/firmware.md).
+
+## LCD initialization
+
+```sh
+python3 tools/a6plus.py lcd private/flash.u3
+```
+
+This decodes both tables on the known flash. Use a verified
+`--offset 0x...` on an unknown dump. The decoder rejects a changed
+command grammar.
+
+See [panel](../docs/panel.md) for interpretation.
+
+## Card inspection
+
+```sh
+chdman extractraw -i private/a6plus.chd -o private/card.img
+python3 tools/a6plus.py card private/card.img
+python3 tools/a6plus.py card private/card.img --path /BACK/CLTNE.JBQ
+```
+
+The reader supports FAT16/32, 512-byte sectors and ASCII short paths.
+It handles superfloppy images and primary MBR FAT partitions.
+Select a known partition with `--start-lba` if detection is ambiguous.
+
+It checks allocation and reports the target file's byte offset.
+It does not list games or extract their content.
+
+## ROM injection
+
+```sh
+make verify-rom
+python3 tools/a6plus.py inject private/card.img \
+  --path /BACK/CLTNE.JBQ --rom build/hello.nes \
+  --expect-offset 0x143000 --output private/test-card.img
+```
+
+The path and offset describe the [reference slot](../docs/sd-card.md).
+Check your own image first. The tool refuses mismatched offsets,
+fragmented targets, nonstandard headers and unequal payload geometry.
+
+Only standard legacy iNES mapper 0 or 4 files are accepted.
+The replacement header must exactly match the original.
+The source stays read-only; the output must not already exist.
+
+The tool copies the image and changes only the target payload.
+It preserves the header, FAT and directory entries.
+It does not check the whole filesystem for cross-linked files.
+
+Use a spare card and back up the console flash before testing.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s tools -p '*_tests.py'
+```
+
+All test fixtures are synthetic. No hardware or stock dumps are required.

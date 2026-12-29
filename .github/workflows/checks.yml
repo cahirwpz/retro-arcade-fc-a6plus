@@ -1,0 +1,44 @@
+name: Checks
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  checks:
+    name: Pre-commit hooks and ROM verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+      - name: Cache hook environments
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: Cache the environment
+        # The venv and pinned cc65. setup/Makefile compares setup/build/keys,
+        # so an older cache still keeps every tool whose inputs did not change.
+        uses: actions/cache@v6
+        with:
+          path: |
+            .venv
+            setup/build/keys
+            setup/build/packages.ok
+          key: env-${{ hashFiles('requirements.txt', 'setup/**') }}
+          restore-keys: env-
+      - name: Run all hooks
+        shell: bash
+        run: |
+          . ./activate
+          pre-commit run --all-files --show-diff-on-failure
+      - name: Verify cc65 and ROM build
+        shell: bash
+        run: |
+          . ./activate
+          ca65 --version
+          make verify-rom

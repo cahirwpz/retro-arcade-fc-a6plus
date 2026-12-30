@@ -8,8 +8,12 @@ Live probing confirmed `/GAMES` staging, `GAMETABL` caching and NOR XIP reads.
 
 ## Boot order
 
-At power-on, default `VT_BASE=$0000` and 512 KiB mode (`$410B=$00`) map
-bank `$3F` (`0x07E000`) to `$E000–$FFFF`.
+At power-on, the VT369 [on-die mask ROM](mask-rom.md) (`$1800–$1FFF`) runs first.
+It trims eFuses, enables Quad SPI XIP and checks for a 24C16 rescue EEPROM.
+Then it executes `JMP ($FFFC)` into external SPI NOR flash.
+
+Default `VT_BASE=$0000` and 512 KiB mode (`$410B=$00`) map bank `$3F`
+(`0x07E000`) to `$E000–$FFFF`.
 Register pair `$4161:$4160` (`VT_BASE`) shifts flash in 8 KiB bank units.
 
 1. `bank_3f:cold_crt0_entry` writes `"SYS/POTS.DLL"` and `$66C8` to `$0FE0–$0FF1`.

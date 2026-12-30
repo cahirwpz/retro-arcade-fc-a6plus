@@ -38,9 +38,14 @@ That provides one-wire debug output even while the [panel](panel.md) is offline.
 
 ## De-bricking SPI NOR
 
-VT369 executes directly from external SPI NOR via XIP (R1, R3).
-Neither firmware nor external notes show a USB, UART or SD rescue mode.
-A failed [`SDSYSTEM.BIN`](boot.md#firmware-updater-hazards) flash is a hard brick.
+VT369 runs its [on-die boot ROM](mask-rom.md#24c16-recovery-loader)
+before external SPI NOR.
+It probes Port B bits 2–3 (shared with TF) for a 24C16 EEPROM (`$A0/$A1`).
+If one answers, it loads 2 KiB into `$0800` and runs `JMP $0808`.
+
+Without a 24C16 recovery adapter, a failed
+[`SDSYSTEM.BIN`](boot.md#firmware-updater-hazards) flash requires an
+external 3.3 V SPI programmer.
 
 **Table 2.** External flash recovery parameters (reference dump; verify on board)
 

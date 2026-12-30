@@ -25,12 +25,10 @@ These include LCDC (`$2040–$2049`), 4 KiB RAM (`$3000–$3FFF`) and
 RGB555 palettes (`$5000`/`$5200`).
 It also drives hardware UART (`$4198–$419D`), SD/MMC and SPI XIP DMA (`$4300–$4363`).
 
-The VT369 4 KiB internal ROM maps to `$1000–$1FFF` on the main CPU (R3).
-It also maps to `$4000–$4FFF` on the sound CPU for audio code (R3).
-Live probing confirmed this ROM on the owner's console (Fletcher-16 `0x0B86`).
-
-Vectors at `$1000` (`$45E0`, `$40AE`) target `$4000–$4FFF` on the sound CPU.
-Vectors at `$1FFA–$1FFF` read `$1F19`, `$1800` and `$1F18` (observed on hardware).
+Live probing dumped the VT369 4 KiB internal ROM from `$1000–$1FFF`
+(Fletcher-16 `0x0B86`), confirming VT369 silicon.
+See [mask-rom](mask-rom.md) for its SPU firmware, on-die boot ROM and
+24C16 I²C recovery loader.
 
 ## Observed VT36x extensions
 

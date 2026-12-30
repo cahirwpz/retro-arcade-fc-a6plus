@@ -16,13 +16,16 @@
 .globalzp sd_lba, sd_arg
 
 ; RAM buffers ($0400-$07FF, defined in main.s)
-.global flash_stub_ram, flash_tmp, sd_buf
+.global flash_stub_ram, flash_tmp
 .global res_mask_head, res_mask_tail, res_mask_sum
 .global res_f3f, res_f7f, res_f20
 .global res_mbr_ok, res_mbr_p1, res_pre_mbr, res_sd_stat
 .global res_mask_ok, res_mask_raw
 .global res_flash_ok, res_flash_raw
 .global res_gpio_b, res_gpio_f
+
+; 512-byte SD DMA sector buffer in WRAM (matches stock bank_3d LDR_SEC_BUF)
+SD_DMA_BUF = $7A00
 
 ; Patched card-slot config and sentinels (defined in main.s)
 .global slot_mask_lba, slot_flash_lba

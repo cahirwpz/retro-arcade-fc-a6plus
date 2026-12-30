@@ -27,22 +27,59 @@ CMD_ACMD6      = 8
     sta res_mask_ok
     sta res_flash_ok
 
-    ; Pre-check: can we read LBA 0 using the loader's already-initialized card?
-    ; LBA 0 argument is 0x00000000 on both SDHC and SDSC.
+    ; Unlock VT36x extended peripherals + WRAM ($6000-$7FFF), matching
+    ; bank_3e:ldr_main ($D770) before SD/DMA access.
+    lda #$A1
+    sta VT_CTRL_411C
+    lda #$80
+    sta $A001
+    lda VT_GPIO_415E
+    ora #$04
+    sta VT_GPIO_415E
+
+    ; Pre-check: try reading LBA 0 into $7A00 using the loader's live SD state
+    ; (LBA 0 arg is 0x00000000 on both SDHC and SDSC).
+    lda #0
+    sta SD_DMA_BUF+$1FE
+    sta SD_DMA_BUF+$1FF
     sta sd_lba+0
     sta sd_lba+1
     sta sd_lba+2
     sta sd_lba+3
     jsr sd_read_sector
     bcs @do_init
-    lda sd_buf+$1FE
+    lda SD_DMA_BUF+$1FE
     cmp #$55
     bne @do_init
-    lda sd_buf+$1FF
+    lda SD_DMA_BUF+$1FF
     cmp #$AA
     bne @do_init
     lda #1
     sta res_pre_mbr
+    sta res_mbr_ok
+    ldx #3
+@cp_pre_p1:
+    lda SD_DMA_BUF+$1C6,x
+    sta res_mbr_p1,x
+    dex
+    bpl @cp_pre_p1
+    ; Card is already live: verify /MASKROM.BIN & /FLASH.BIN assuming SDHC first.
+    lda #1
+    sta sd_is_sdhc
+    lda #0
+    jsr verify_slot_sentinel
+    lda #1
+    jsr verify_slot_sentinel
+    ; If neither matched as SDHC, retry once as SDSC (byte addressing).
+    lda res_mask_ok
+    ora res_flash_ok
+    bne @done
+    lda #0
+    sta sd_is_sdhc
+    jsr verify_slot_sentinel
+    lda #1
+    jsr verify_slot_sentinel
+    rts
 
 @do_init:
     jsr sd_init
@@ -54,23 +91,25 @@ CMD_ACMD6      = 8
 @init_ok:
     ; 1) Read LBA 0 (MBR) and check $55/$AA + partition 1 start LBA.
     lda #0
+    sta SD_DMA_BUF+$1FE
+    sta SD_DMA_BUF+$1FF
     sta sd_lba+0
     sta sd_lba+1
     sta sd_lba+2
     sta sd_lba+3
     jsr sd_read_sector
     bcs @slots
-    lda sd_buf+$1FE
+    lda SD_DMA_BUF+$1FE
     cmp #$55
     bne @slots
-    lda sd_buf+$1FF
+    lda SD_DMA_BUF+$1FF
     cmp #$AA
     bne @slots
     lda #1
     sta res_mbr_ok
     ldx #3
 @cp_p1:
-    lda sd_buf+$1C6,x
+    lda SD_DMA_BUF+$1C6,x
     sta res_mbr_p1,x
     dex
     bpl @cp_p1
@@ -80,7 +119,9 @@ CMD_ACMD6      = 8
     lda #0
     jsr verify_slot_sentinel
     lda #1
-    jmp verify_slot_sentinel
+    jsr verify_slot_sentinel
+@done:
+    rts
 .endproc
 
 ; Read and verify sector 0 of dump slot A (0=MASK, 1=FLASH).
@@ -108,7 +149,7 @@ CMD_ACMD6      = 8
     sta ptr_hi
     ldy #3
 @cp_raw:
-    lda sd_buf,y
+    lda SD_DMA_BUF,y
     sta (ptr_lo),y
     dey
     bpl @cp_raw
@@ -120,7 +161,7 @@ CMD_ACMD6      = 8
     sta ptr_hi
     ldy #15
 @cmp_sent:
-    lda sd_buf,y
+    lda SD_DMA_BUF,y
     cmp (ptr_lo),y
     bne @done
     dey
@@ -133,7 +174,7 @@ CMD_ACMD6      = 8
     sta ptr_hi
     ldy #3
 @cmp_lba:
-    lda sd_buf+16,y
+    lda SD_DMA_BUF+16,y
     cmp (ptr_lo),y
     bne @done
     dey
@@ -207,10 +248,12 @@ CMD_ACMD6      = 8
     jsr sd_send_cmd_strict
     bcs @fail
 
-    ; Step 3: ACMD41 loop (bounded to 128 retries for emulator/no-card safety)
+    ; Step 3: ACMD41 loop (1536 retries ~= 0.77s, matching bank_3d:$AEA9 16-bit loop)
     inc sd_err_step
-    lda #128
+    lda #6
     sta tmp1
+    lda #0
+    sta tmp3
 @acmd41:
     jsr sd_delay
     lda #CMD_APP
@@ -223,6 +266,8 @@ CMD_ACMD6      = 8
     bcs @fail
     jsr sd_drain_resp
     bmi @ready
+    dec tmp3
+    bne @acmd41
     dec tmp1
     bne @acmd41
 @fail:
@@ -435,7 +480,7 @@ CMD_ACMD6      = 8
     rts
 .endproc
 
-; Read 512-byte sector at sd_lba[0..3] into sd_buf ($0500) via $4340-$4347.
+; Read 512-byte sector at sd_lba[0..3] into SD_DMA_BUF ($7A00) via $4340-$4347.
 ; Returns C=0 on success, C=1 on timeout.
 .proc sd_read_sector
     lda sd_is_sdhc
@@ -461,9 +506,9 @@ CMD_ACMD6      = 8
     dex
     bpl @cp
 @dma:
-    lda #<sd_buf
+    lda #<SD_DMA_BUF
     sta VT_DMA_4340
-    lda #>sd_buf
+    lda #>SD_DMA_BUF
     sta VT_DMA_4341
     lda #$00
     sta VT_DMA_4342

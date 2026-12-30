@@ -221,7 +221,7 @@ ui_lba_hi:   .byte >slot_mask_lba,  >slot_flash_lba
 ui_raw_lo:   .byte <res_mask_raw,   <res_flash_raw
 ui_raw_hi:   .byte >res_mask_raw,   >res_flash_raw
 
-str_title:     .asciiz "A6PLUS PROBE V3 (RO)"
+str_title:     .asciiz "A6PLUS PROBE V4 (RO)"
 str_rule:      .asciiz "----------------------------"
 str_mask_hdr:  .asciiz "MASK $1000 SUM:"
 str_m00:       .asciiz "00:"

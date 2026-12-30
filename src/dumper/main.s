@@ -48,10 +48,8 @@ sd_arg:         .res 4
 .segment "BSS"
 flash_stub_ram: .res 128        ; $0400-$047F: copied flash bank reader stub
 flash_tmp:      .res 8          ; $0480-$0487: 8 bytes read by flash_stub_ram
-                .res 120        ; pad sd_buf to page boundary $0500
-sd_buf:         .res 512        ; $0500-$06FF: 512-byte SD DMA sector buffer
 
-; Probe result buffers ($0700+)
+; Probe result buffers
 res_mask_head:  .res 8          ; $1000-$1007
 res_mask_tail:  .res 8          ; $1FF8-$1FFF
 res_mask_sum:   .res 2          ; Fletcher-16 over $1000-$1FFF

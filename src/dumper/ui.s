@@ -97,6 +97,36 @@
     lda #1
     jsr draw_slot_status
 
+    ; 4 KiB /MASKROM.BIN dump & read-back verification (row 21)
+    PRINT_STR 21, 3, str_sd_wr
+    lda res_wr_ok
+    beq @wr_fail
+    PUTS_ADDR str_wr_ok
+    lda res_wr_sum+1
+    jsr print_hex
+    lda res_wr_sum+0
+    jsr print_hex
+    PUTS_ADDR str_wr_c
+    lda res_wr_431c
+    jsr print_hex
+    PUTS_ADDR str_wr_d
+    lda res_wr_431d
+    jsr print_hex
+    jmp @gpio
+@wr_fail:
+    PUTS_ADDR str_wr_er
+    lda res_wr_err
+    jsr print_hex
+    PUTS_ADDR str_wr_s
+    lda res_wr_sum+1
+    jsr print_hex
+    lda res_wr_sum+0
+    jsr print_hex
+    PUTS_ADDR str_wr_c
+    lda res_wr_431c
+    jsr print_hex
+
+@gpio:
     ; GPIO Port B/F inputs
     PRINT_STR 22, 2, str_gpio_b
     lda res_gpio_b
@@ -221,7 +251,7 @@ ui_lba_hi:   .byte >slot_mask_lba,  >slot_flash_lba
 ui_raw_lo:   .byte <res_mask_raw,   <res_flash_raw
 ui_raw_hi:   .byte >res_mask_raw,   >res_flash_raw
 
-str_title:     .asciiz "A6PLUS PROBE V4 (RO)"
+str_title:     .asciiz "A6PLUS DUMPER V6 (4K)"
 str_rule:      .asciiz "----------------------------"
 str_mask_hdr:  .asciiz "MASK $1000 SUM:"
 str_m00:       .asciiz "00:"
@@ -245,6 +275,12 @@ str_sd_flsh:   .asciiz "FLSH: "
 str_ok_lba:    .asciiz "OK  LBA="
 str_bad_lba:   .asciiz "BAD LBA="
 str_raw:       .asciiz "RAW="
+str_sd_wr:     .asciiz "WR  : "
+str_wr_ok:     .asciiz "OK "
+str_wr_er:     .asciiz "ER="
+str_wr_s:      .asciiz " S="
+str_wr_c:      .asciiz " C="
+str_wr_d:      .asciiz " D="
 str_gpio_b:    .asciiz "GPIO B=$"
 str_gpio_f:    .asciiz " F=$"
 str_keys:      .asciiz "A/ST:RERUN  B/SEL:HEX $1000"

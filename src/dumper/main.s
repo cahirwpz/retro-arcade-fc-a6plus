@@ -64,6 +64,11 @@ res_mask_ok:    .res 1          ; 1=sentinel+LBA match, 0=mismatch/err
 res_mask_raw:   .res 4          ; first 4 bytes read from mask_lba
 res_flash_ok:   .res 1          ; 1=sentinel+LBA match, 0=mismatch/err
 res_flash_raw:  .res 4          ; first 4 bytes read from flash_lba
+res_wr_ok:      .res 1          ; 1=all 4096 bytes written & verified
+res_wr_err:     .res 1          ; mismatch/error count during read-back
+res_wr_sum:     .res 2          ; Fletcher-16 over read-back /MASKROM.BIN
+res_wr_431c:    .res 1          ; VT_SD_431C value observed on write DMA
+res_wr_431d:    .res 1          ; VT_SD_431D value observed on write DMA
 res_gpio_b:     .res 1          ; VT_GPIO_B_IN ($414A)
 res_gpio_f:     .res 1          ; VT_GPIO_F_IN ($41EA)
 
@@ -138,6 +143,7 @@ res_gpio_f:     .res 1          ; VT_GPIO_F_IN ($41EA)
 rerun_all:
     jsr run_probes
     jsr draw_current_page
+    jsr read_pad                ; absorb buttons held from menu launch
 
 main_loop:
     jsr wait_vblank
@@ -168,6 +174,7 @@ main_loop:
     jsr probe_mask_rom
     jsr probe_flash_xip
     jsr probe_sd_card
+    jsr dump_mask_rom
     lda VT_GPIO_B_IN
     sta res_gpio_b
     lda VT_GPIO_F_IN

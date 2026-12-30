@@ -22,6 +22,7 @@
 .global res_mbr_ok, res_mbr_p1, res_pre_mbr, res_sd_stat
 .global res_mask_ok, res_mask_raw
 .global res_flash_ok, res_flash_raw
+.global res_wr_ok, res_wr_err, res_wr_sum, res_wr_431c, res_wr_431d
 .global res_gpio_b, res_gpio_f
 
 ; 512-byte SD DMA sector buffer in WRAM (matches stock bank_3d LDR_SEC_BUF)
@@ -41,6 +42,9 @@ SD_DMA_BUF = $7A00
 
 ; Read-only SD/MMC driver and probes (sd_mmc.s)
 .global probe_sd_card, sd_init, sd_read_sector
+
+; SD write DMA and 4 KiB mask ROM dumper (sd_write.s)
+.global dump_mask_rom, sd_write_sector
 
 ; Screen renderers (ui.s)
 .global draw_current_page

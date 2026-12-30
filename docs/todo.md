@@ -24,6 +24,7 @@ Linked pages explain how. When finished, update the owner page and delete here.
 ## Open questions
 
 - Which crystal frequency clocks the VT369 UART divider (`$057B`)?
+- Does reading CPU `$1000–$1FFF` over UART confirm VT369 internal mask ROM?
+- Does the VT03 second APU (`$4020–$4035`) produce audio alongside `$4024` DMA?
 - What is the hardware device on bit-banged I²C `$E0/$E1` (reg `$C1`)?
-- What does the A+B combo ROM at `0x0E0000–0x0E7FFF` test?
 - Does the physical board match the MAME reference panel table and I²C stubs?

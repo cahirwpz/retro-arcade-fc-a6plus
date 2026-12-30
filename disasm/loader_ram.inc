@@ -55,9 +55,9 @@ HANDOFF_NAME    = $0FE0 ; 16-byte SD filename (SYS/POTS.DLL on cold $F6E2)
 HANDOFF_MODE    = $0FF0 ; handoff mode ($66C8 cold, $A5 SD menu, $FFFF launch)
 HANDOFF_FLAG    = $0FF1 ; handoff mode high byte (bit 7 set = menu launch)
 
-; --- $5000-$53FF: VT36x extended palette/attribute RAM (written at $C37E) ---
-VT_EXT_PAL_5000 = $5000 ; 256-byte extended palette/attribute RAM bank 0
-VT_EXT_PAL_5200 = $5200 ; 256-byte extended palette/attribute RAM bank 1
+; --- $5000-$53FF: VT36x 15-bit RGB555 palette RAM (written at $C37E) ---
+VT_EXT_PAL_5000 = $5000 ; 256-byte RGB555 extended palette RAM bank 0
+VT_EXT_PAL_5200 = $5200 ; 256-byte RGB555 extended palette RAM bank 1
 
 ; --- $6000-$7FFF: 8 KiB WRAM (relocated FAT/SD library, runtime, and buffers) ---
 LDR_WRAM_LIB    = $6000 ; relocated library code ($6000-$7239 from bank $3B)

@@ -31,8 +31,8 @@ Offsets below are raw SPI NOR byte addresses in `w25q64jv.u3` (observed).
 | `0x070000–0x07FFFF` | 64 KiB | Cold-boot TF loader, SD/FAT driver and SPI flasher |
 | `0x080000–0x0FFFFF` | 512 KiB | Stock menu, LCD/I²C routines, A+B bank (`0x0E0000`) |
 | `0x100000–0x1FFFFF` | 1 MiB | SD game staging area (16 × 64 KiB blocks) |
-| `0x200000–0x68FFFF` | ~4.6 MiB | Built-in game banks |
-| `0x690000–0x7FFFFF` | ~1.4 MiB | Unused zero-filled tail |
+| `0x200000–0x68FFFF` | ~4.6 MiB | Built-in game PRG banks (185 entries) and CHR |
+| `0x690000–0x7FFFFF` | ~1.4 MiB | Built-in game CHR graphics banks |
 
 ## Related owners
 

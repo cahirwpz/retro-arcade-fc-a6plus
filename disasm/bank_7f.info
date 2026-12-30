@@ -31,7 +31,7 @@ LABEL { NAME "delay_short";        ADDR $E593; COMMENT "Nested X/Y spin delay"; 
 LABEL { NAME "delay_vblanks";      ADDR $E5A9; COMMENT "Wait X vblanks via PPUSTATUS"; };
 LABEL { NAME "lcd_init_table";     ADDR $E5B7; COMMENT "ST7789 init command table (90 bytes, FF-terminated)"; };
 LABEL { NAME "cold_boot";          ADDR $E611; COMMENT "Menu reset entry ($FFFC under VT_BASE=$0040 -> 0x080000)"; };
-LABEL { NAME "ab_combo_stub";      ADDR $E70E; COMMENT "Copied to $0800 when A+B held: banks $30-$33 -> 0x0E0000-0x0E7FFF"; };
+LABEL { NAME "ab_combo_stub";      ADDR $E70E; COMMENT "Copied to $0800 on A+B: banks $30-$33 -> 0x0E0000 STK self-test"; };
 LABEL { NAME "menu_init_banks";    ADDR $E74A; COMMENT "Normal boot path when A+B not held"; };
 LABEL { NAME "menu_start";         ADDR $E793; COMMENT "Install NMI/IRQ trampolines, clear RAM, enter menu"; };
 LABEL { NAME "menu_lang_screen";   ADDR $E7E5; COMMENT "Language / initial selection screen loop"; };
@@ -43,6 +43,8 @@ LABEL { NAME "menu_launch_sd";     ADDR $EB51; COMMENT "XOR-decode filename to $
 LABEL { NAME "sd_trampoline";      ADDR $EBAD; COMMENT "RAM stub ($0800): $410B=$88, banks $3C-$3F, JMP ($FFF8)"; };
 LABEL { NAME "nmi_handler";        ADDR $EBD0; COMMENT "Menu NMI handler (jumped via $0100)"; };
 LABEL { NAME "irq_handler";        ADDR $ECA9; COMMENT "Menu IRQ handler (jumped via $0103)"; };
+LABEL { NAME "gpio_d_serial_read"; ADDR $F0F4; COMMENT "Uncalled Port D 3-wire serial reader (cmd $30, 254B -> $0E01)"; };
+LABEL { NAME "gpio_d_serial_clk";  ADDR $F166; COMMENT "Pulse Port D bit 3 serial clock on $4152"; };
 LABEL { NAME "backlight_on";       ADDR $F338; COMMENT "Set bit 0 of VT_BL_CTRL ($41BA)"; };
 LABEL { NAME "backlight_off";      ADDR $F341; COMMENT "Clear bit 0 of VT_BL_CTRL ($41BA)"; };
 LABEL { NAME "read_joypads";       ADDR $F34A; COMMENT "Strobe JOY1/JOY2; calls I2C stub $0126"; };

@@ -53,8 +53,8 @@ OAMDMA          = $4014 ; OAM DMA page trigger
 APU_STATUS      = $4015 ; APU channel enable / status
 JOY1            = $4016 ; controller 1 strobe / data
 JOY2_FRAME      = $4017 ; controller 2 data / APU frame counter
-VT_DMA_4024     = $4024 ; VT36x extended DMA control 4024 (inferred)
-VT_DMA_4034     = $4034 ; VT36x extended DMA/PPU control 4034 (inferred)
+VT_DMA_4024     = $4024 ; VT36x DMA source low byte (paired with $4034/$4014; inferred)
+VT_DMA_4034     = $4034 ; VT36x DMA mode/length ($00 OAM, $01 VRAM; inferred)
 
 ; --- VT02+/VT36x OneBus PRG banking and IRQ ($4100-$410B; R1, R3) ---
 VT_PRG_OUTER    = $4100 ; PQ7/outer PRG bank base (R3)
@@ -105,12 +105,12 @@ VT_GPIO_C_IN    = $414E ; GPIO port C input readback (inferred)
 VT_GPIO_C_OUT   = $414F ; GPIO port C output (bits 0-4 LCD D0-D4)
 VT_GPIO_D_DIR   = $4150 ; GPIO port D direction (inferred)
 VT_GPIO_D_OUT   = $4151 ; GPIO port D output/pull control (inferred)
-VT_GPIO_D_4152  = $4152 ; GPIO port D control 4152 (inferred)
-VT_GPIO_D_IN    = $4153 ; GPIO port D input (bit 0 AV-detect switch; inferred)
+VT_GPIO_D_4152  = $4152 ; GPIO port D data latch (bits 3-5 3-wire serial; inferred)
+VT_GPIO_D_IN    = $4153 ; GPIO port D input (bit 0 AV-detect, bit 5 serial; inferred)
 VT_PINMUX_4155  = $4155 ; pin-mux control for port A / LCD (inferred)
 VT_PINMUX_4156  = $4156 ; pin-mux control for port B (inferred)
 VT_PINMUX_4157  = $4157 ; pin-mux control for port C / LCD D0-D4 (inferred)
-VT_GPIO_4158    = $4158 ; GPIO/pin-mux control 4158 (inferred)
+VT_GPIO_4158    = $4158 ; pin-mux control for port D ($00 GPIO; inferred)
 VT_PINMUX_415A  = $415A ; pin-mux control for port E / LCD D5-D10 (inferred)
 VT_PINMUX_415B  = $415B ; pin-mux control for port F / LCD D11-D14 (inferred)
 VT_GPIO_415E    = $415E ; GPIO/system control 415E (inferred)

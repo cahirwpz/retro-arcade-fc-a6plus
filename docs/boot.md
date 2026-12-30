@@ -25,7 +25,8 @@ Register pair `$4161:$4160` (`VT_BASE`) shifts flash in 8 KiB bank units.
 | Card valid, no `POTS.DLL` | Stays in `bank_3e` | Standalone `/GAMES` browser |
 
 In `bank_7f`, holding A+B maps banks `$30–$33` under `VT_BASE=$0040`.
-That targets `0x0E0000–0x0E7FFF`, which holds a valid font and vectors.
+That launches the `STK 6005/6022 TEST` self-test ROM at `0x0E0000–0x0E7FFF`.
+It tests standard NES PPU, APU and `$4016`/`$4017` buttons.
 
 ## Staging and `"GAMETABL"` cache
 

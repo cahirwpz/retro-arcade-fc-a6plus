@@ -24,7 +24,7 @@ Each fact has one owner page below. Other pages link to it.
 
 | Page | Why should I read this? |
 | --- | --- |
-| [hardware.md](hardware.md) | Identify the SoC candidate, storage and AV output |
+| [hardware.md](hardware.md) | Identify the VT369 SoC, storage and AV output |
 | [panel.md](panel.md) | Check the LCD controller, 8080 bus and replacement candidates |
 | [debug.md](debug.md) | Tap the TX-only debug UART and recover a bricked SPI flash |
 | [firmware.md](firmware.md) | Check the reference dump fingerprint and physical flash map |

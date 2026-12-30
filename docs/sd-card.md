@@ -34,7 +34,7 @@ Some files use iNES headers; others replace parts of those headers.
 ## Loader rules (reference dump)
 
 Reference disassembly decoded how `bank_3e` and `bank_7f` handle cards.
-Card detection uses SD/MMC commands (`$4310–$4328`), with no card-detect GPIO.
+Card detection uses SD 2.0+ commands (`$4310–$4328`, R12), without a detect pin.
 Hot-inserting a card after reaching the menu has no effect until reset.
 
 - **Stock card (`/SYS/POTS.DLL` present):** Sets `HANDOFF_MODE=$A5` for `bank_7f`.
@@ -62,4 +62,6 @@ Do not place an unverified `SDSYSTEM.BIN` inside `/GAMES`.
 Selecting a replaced entry reprograms NOR `0x100000–0x1FFFFF` on cache miss.
 See [boot](boot.md#staging-and-gametabl-cache) for staging and
 [debug](debug.md#de-bricking-spi-nor) for recovery.
-No injection or `/GAMES` boot has yet been confirmed on hardware.
+
+Live hardware testing confirmed custom FAT16 `/GAMES` boot and SDHC DMA reads.
+Reads via `$4340–$4347` target `$7A00` WRAM and require `VT_CTRL_411C=$A1`.

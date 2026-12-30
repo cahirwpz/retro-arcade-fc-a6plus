@@ -8,7 +8,7 @@ Evidence labels follow [references](references.md#evidence).
 | Item | Finding | Evidence |
 | --- | --- | --- |
 | Product | Retro Arcade FC A6Plus, Powkiddy A6 Plus | Retail / owner |
-| SoC | VT368/VT369 generation; VT369 candidate | Strong inference; R1, R3 |
+| SoC | VT369 (4 KiB internal ROM confirmed at `$1000–$1FFF`) | Observed on hardware; R1, R3 |
 | CPU | 6502-compatible code in reference firmware | Strong inference; R1 |
 | Controllers | NES/Famicom `$4016`/`$4017` shift registers | Observed in dump |
 | Display | [Panel and interface](panel.md) | Observed; reference code |
@@ -27,7 +27,10 @@ It also drives hardware UART (`$4198–$419D`), SD/MMC and SPI XIP DMA (`$4300�
 
 The VT369 4 KiB internal ROM maps to `$1000–$1FFF` on the main CPU (R3).
 It also maps to `$4000–$4FFF` on the sound CPU for audio code (R3).
-Stock firmware never reads it; a hardware probe will confirm the die.
+Live probing confirmed this ROM on the owner's console (Fletcher-16 `0x0B86`).
+
+Vectors at `$1000` (`$45E0`, `$40AE`) target `$4000–$4FFF` on the sound CPU.
+Vectors at `$1FFA–$1FFF` read `$1F19`, `$1800` and `$1F18` (observed on hardware).
 
 ## Observed VT36x extensions
 

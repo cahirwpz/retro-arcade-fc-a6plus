@@ -13,13 +13,13 @@ See [hardware](docs/hardware.md) for what we know.
 
 | Area | Status | Confidence |
 | --- | --- | --- |
-| CPU & SoC | 6502-compatible VT36x / VT369 candidate | Strong inference (R1, R3) |
+| CPU & SoC | 6502-compatible VT369 (4 KiB `$1000` ROM confirmed) | Observed on hardware (R1, R3) |
 | SPI NOR & boot | 8 MiB `W25Q64JV`; [cold boot](docs/boot.md), `0x100000` staging, `"GAMETABL"` cache | Observed in reference dump |
 | TF card | FAT16/32; `/SYS/POTS.DLL` stock trigger, `/GAMES` LFN browser | Observed in reference dump |
 | Debug & recovery | TX-only [UART](docs/debug.md) (`$4198–$419D`); external 3.3 V SPI recovery | Inferred; untested on board |
 | LCD panel | `FT32QV02BT3C24`; ST7789 family 16-bit 8080 ([panel](docs/panel.md)) | Strong inference; ID unread |
 | Disassembly & tools | 9 tracked `da65` maps and `a6plus` CLI | Working via `source ./activate` |
-| Live hardware | Flash readback, UART capture, panel ID and MMC3 boot | Untested on live hardware |
+| Live hardware | MMC3 `/GAMES` boot, NOR XIP, `$1000` ROM and SD DMA reads | Verified; UART and panel ID open |
 
 ## Start here
 
@@ -42,7 +42,7 @@ make check
 
 `source ./activate` creates `.venv`, builds pinned `cc65`, installs Git
 hooks and puts `a6plus` on `PATH`.
-The ROM builds under `build/`. Hardware execution remains unverified.
+The ROMs build under `build/`. Custom MMC3 `/GAMES` boot is verified on hardware.
 
 The CLI also works without the virtual environment via `python3 tools/a6plus.py`.
 

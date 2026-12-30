@@ -52,3 +52,6 @@ Standard mapper behavior, not a VT369 guarantee.
 **R11.** [BL-903-16B](https://github.com/cahirwpz/BL-903-16B)
 and [demoscene-nes](https://github.com/cahirwpz/demoscene-nes).
 Repository conventions and MIT checks reused from BL-903-16B.
+
+**R12.** [SD Physical Layer Simplified Specification](https://www.sdcard.org/downloads/pls/).
+SD Association; SD 2.0+ SD-mode and SPI-mode command reference.

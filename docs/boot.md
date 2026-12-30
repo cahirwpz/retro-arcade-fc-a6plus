@@ -3,8 +3,8 @@
 Cold boot flow, menu handoff, flash staging cache and raw updater rules.
 See [init](init.md) for per-peripheral hardware bring-up and game handoff.
 
-All details come from static disassembly of the reference [firmware](firmware.md).
-None are confirmed on the physical console yet.
+Most details come from static disassembly of the reference [firmware](firmware.md).
+Live probing confirmed `/GAMES` staging, `GAMETABL` caching and NOR XIP reads.
 
 ## Boot order
 
@@ -49,6 +49,8 @@ On a cache miss, RAM code (`$0800`, `$6000`) suspends XIP and reprograms flash:
 
 The dump still holds a cached ROM at `0x100000` (`0x10FF00` tag).
 An older trailing tag also remains at `0x14FF00` (observed).
+The owner's console matches `bank_3f` (`0x07FFF8`) but differs at `bank_7f`
+(`$EBC4` vs `$E611`) and `0x200000`.
 
 ## Firmware updater hazards
 

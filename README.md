@@ -3,8 +3,8 @@
 Hardware notes, analysis tools and original homebrew for the Retro Arcade FC A6Plus.
 Also sold as Powkiddy A6 Plus.
 
-The goal is to turn a cheap VT36x-based arcade console into a homebrew target.
-The SoC model is a strong inference, not a physical chip identification.
+The goal is to turn a cheap VT369-based arcade console into a homebrew target.
+Live probing of the 4 KiB internal ROM confirmed VT369 silicon.
 See [hardware](docs/hardware.md) for what we know.
 
 ## What works and what is open
@@ -13,20 +13,20 @@ See [hardware](docs/hardware.md) for what we know.
 
 | Area | Status | Confidence |
 | --- | --- | --- |
-| CPU & SoC | 6502-compatible VT369 (4 KiB `$1000` ROM confirmed) | Observed on hardware (R1, R3) |
-| SPI NOR & boot | 8 MiB `W25Q64JV`; [cold boot](docs/boot.md), `0x100000` staging, `"GAMETABL"` cache | Observed in reference dump |
-| TF card | FAT16/32; `/SYS/POTS.DLL` stock trigger, `/GAMES` LFN browser | Observed in reference dump |
-| Debug & recovery | TX-only [UART](docs/debug.md) (`$4198–$419D`); external 3.3 V SPI recovery | Inferred; untested on board |
-| LCD panel | `FT32QV02BT3C24`; ST7789 family 16-bit 8080 ([panel](docs/panel.md)) | Strong inference; ID unread |
-| Disassembly & tools | 9 tracked `da65` maps and `a6plus` CLI | Working via `source ./activate` |
-| Live hardware | MMC3 `/GAMES` boot, NOR XIP, `$1000` ROM and SD DMA reads | Verified; UART and panel ID open |
+| CPU & SoC | 6502-compatible VT369 (4 KiB [mask ROM](docs/mask-rom.md) dumped) | Verified on hardware (R1, R3) |
+| SPI NOR & boot | 8 MiB `W25Q64JV`; [cold boot](docs/boot.md), `0x100000` staging, `"GAMETABL"` | 8 MiB readback verified on hardware |
+| TF card | FAT16/32 `/GAMES` browser; SDHC read/write DMA (`$4330–$4347`) | Verified on hardware ([sd-card](docs/sd-card.md)) |
+| Debug & recovery | TX-only [UART](docs/debug.md); 24C16 I²C rescue ([mask-rom](docs/mask-rom.md)); external SPI | Disassembled; untested on board |
+| LCD panel | `FT32QV02BT3C24`; ST7789 family 16-bit 8080 ([panel](docs/panel.md)) | Strong inference; tables matched |
+| Disassembly & tools | 9 tracked `da65` maps, MAME SPU recipe and `a6plus` CLI | Working via `source ./activate` |
+| Live hardware | MMC3 `/GAMES` boot, 4 KiB mask ROM and 8 MiB SPI NOR dumps | Verified; UART, panel ID and I²C `$E0` open |
 
 ## Start here
 
 - [Documentation guide](docs/README.md): board, LCD, boot, UART, flash and card.
-- [Disassembly map](disasm/README.md): tracked `da65` segments and register equates.
+- [Disassembly map](disasm/README.md): tracked `da65` segments, SPU recipe and register equates.
 - [Tools](tools/README.md): inspect dumps, disassemble banks and inject test ROMs.
-- [Homebrew](src/README.md): build the first MMC3 test.
+- [Homebrew](src/README.md): build the MMC3 test and VT369 mask-ROM / flash dumper.
 - [Working rules](AGENTS.md): evidence, scope and checks.
 
 ## Quick start

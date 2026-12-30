@@ -45,6 +45,8 @@ Hot-inserting a card after reaching the menu has no effect until reset.
   `NES\x1A` instead of comparing them.
   It accepts only `(flags6 & 0xF0)` equal to `0x00` (NROM) or `0x40` (MMC3).
 - **Size cap:** Non-system files are limited to 1 MiB (16 × 64 KiB blocks).
+- **Read-only driver:** The SD/MMC and FAT16/32 code never writes to the card.
+  It issues only init, `CMD12` stop and DMA reads (no `CMD24`/`CMD25`).
 - **Firmware updater:** `/GAMES/SDSYSTEM.BIN` bypasses the 1 MiB cap and
   flashes raw NOR from `0x000000` (see [hazards](boot.md#firmware-updater-hazards)).
 

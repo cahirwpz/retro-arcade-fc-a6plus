@@ -45,8 +45,8 @@ LABEL { NAME "tbl_chr_2018";     ADDR $0E74; COMMENT "VT_CHR_OUTER ($2018) value
 LABEL { NAME "tbl_chr_201a_hi";  ADDR $0E7B; COMMENT "VT_CHR_MASK ($201A) CHR bits by CHR size index"; };
 LABEL { NAME "launch_alt";       ADDR $0E82; COMMENT "Launch raw non-iNES binary at 0x100000 via JMP ($FFFC)"; };
 LABEL { NAME "spi_wait_xip";     ADDR $0EC5; COMMENT "Poll VT_SPI_XIP_STAT ($4303) bit 0 until clear"; };
-LABEL { NAME "sd_dma_setup";     ADDR $0EE4; COMMENT "Program SD DMA $4340-$4347 with $2030 scanline sync"; };
-LABEL { NAME "sd_read_block";    ADDR $0F22; COMMENT "Issue SD read command and kick DMA transfer"; };
+LABEL { NAME "sd_dma_setup";     ADDR $0EE4; COMMENT "Program SD read DMA $4340-$4347 with $2030 scanline sync"; };
+LABEL { NAME "sd_read_block";    ADDR $0F22; COMMENT "Issue CMD12 stop transmission and restart SD DMA read"; };
 
 RANGE { START $0800; END $089D; TYPE Code; };
 RANGE { START $089E; END $08C3; TYPE ByteTable; };

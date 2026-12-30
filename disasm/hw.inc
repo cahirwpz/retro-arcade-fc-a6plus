@@ -1,0 +1,177 @@
+; Shared NES and VT02+/VT36x hardware register equates for da65 and ca65.
+; Every equate must keep an inline ";" comment (da65 ASMINC requirement).
+; External references (R1 MAME, R3 NESdev) live in docs/references.md.
+
+; --- Standard NES PPU ($2000-$2007) ---
+PPUCTRL         = $2000 ; PPU control register (NMI enable, sprite/BG tables)
+PPUMASK         = $2001 ; PPU mask register (rendering enable)
+PPUSTATUS       = $2002 ; PPU status register (bit 7 vblank)
+OAMADDR         = $2003 ; OAM address port
+OAMDATA         = $2004 ; OAM data port
+PPUSCROLL       = $2005 ; PPU scroll position register
+PPUADDR         = $2006 ; PPU VRAM address register
+PPUDATA         = $2007 ; PPU VRAM data port
+
+; --- VT02+/VT36x extended PPU and LCDC ($2008-$2051; R1, R3, inferred) ---
+VT_PPU_2008     = $2008 ; extended OAM/PPU bank or control (inferred)
+VT_PPU_MODE     = $2010 ; extended PPU/graphics mode control (R3)
+VT_CHR_2012     = $2012 ; 1 KiB CHR bank 2 / R2 (R3)
+VT_CHR_2013     = $2013 ; 1 KiB CHR bank 3 / R3 (R3)
+VT_CHR_2014     = $2014 ; 1 KiB CHR bank 4 / R4 (R3)
+VT_CHR_2015     = $2015 ; 1 KiB CHR bank 5 / R5 (R3)
+VT_CHR_2016     = $2016 ; 2 KiB CHR bank 0 / R0 (R3)
+VT_CHR_2017     = $2017 ; 2 KiB CHR bank 1 / R1 (R3)
+VT_CHR_OUTER    = $2018 ; VA18-VA20 outer CHR/VRAM bank base (R3)
+VT_CHR_MASK     = $201A ; EVA/CHR bank mask and extended bus config (R3)
+VT_PPU_201C     = $201C ; extended PPU/background control (inferred)
+VT_PPU_201D     = $201D ; extended PPU control 201D (inferred)
+VT_PPU_201E     = $201E ; extended PPU control 201E (inferred)
+VT_PPU_201F     = $201F ; extended PPU control 201F (inferred)
+VT_PPU_2020     = $2020 ; extended PPU/scroll register 2020 (inferred)
+VT_PPU_2021     = $2021 ; extended PPU/scroll register 2021 (inferred)
+VT_PPU_2024     = $2024 ; extended PPU register 2024 (inferred)
+VT_LCDC_2040    = $2040 ; VT LCDC timing/config register 0 (inferred)
+VT_LCDC_2041    = $2041 ; VT LCDC timing/config register 1 (inferred)
+VT_LCDC_2042    = $2042 ; VT LCDC timing/config register 2 (inferred)
+VT_LCDC_2043    = $2043 ; VT LCDC timing/config register 3 (inferred)
+VT_LCDC_2044    = $2044 ; VT LCDC timing/config register 4 (inferred)
+VT_LCDC_2045    = $2045 ; VT LCDC timing/config register 5 (inferred)
+VT_LCDC_2046    = $2046 ; VT LCDC timing/config register 6 (inferred)
+VT_LCDC_2047    = $2047 ; VT LCDC timing/config register 7 (inferred)
+VT_LCDC_2048    = $2048 ; VT LCDC timing/config register 8 (inferred)
+VT_LCDC_2049    = $2049 ; VT LCDC timing/config register 9 (inferred)
+VT_PPU_2050     = $2050 ; extended PPU register 2050 (inferred)
+VT_PPU_2051     = $2051 ; extended PPU register 2051 (inferred)
+
+; --- Standard NES APU / DMA / Joypads and VT DMA ($4000-$4034) ---
+APU_SQ2_VOL     = $4004 ; APU pulse 2 duty/volume
+APU_SQ2_SWEEP   = $4005 ; APU pulse 2 sweep
+APU_SQ2_LO      = $4006 ; APU pulse 2 timer low
+APU_SQ2_HI      = $4007 ; APU pulse 2 timer high / length
+OAMDMA          = $4014 ; OAM DMA page trigger
+APU_STATUS      = $4015 ; APU channel enable / status
+JOY1            = $4016 ; controller 1 strobe / data
+JOY2_FRAME      = $4017 ; controller 2 data / APU frame counter
+VT_DMA_4024     = $4024 ; VT36x extended DMA control 4024 (inferred)
+VT_DMA_4034     = $4034 ; VT36x extended DMA/PPU control 4034 (inferred)
+
+; --- VT02+/VT36x OneBus PRG banking and IRQ ($4100-$410B; R1, R3) ---
+VT_PRG_OUTER    = $4100 ; PQ7/outer PRG bank base (R3)
+VT_IRQ_LATCH    = $4101 ; OneBus scanline IRQ latch (R3)
+VT_IRQ_RELOAD   = $4102 ; OneBus scanline IRQ reload (R3)
+VT_IRQ_DISABLE  = $4103 ; OneBus scanline IRQ disable / ack (R3)
+VT_IRQ_ENABLE   = $4104 ; OneBus scanline IRQ enable (R3)
+VT_MIRROR       = $4106 ; nametable mirroring control (R3)
+VT_PRG_BANK0    = $4107 ; PQ0 $8000-$9FFF 8 KiB PRG bank (R3)
+VT_PRG_BANK1    = $4108 ; PQ1 $A000-$BFFF 8 KiB PRG bank (R3)
+VT_PRG_BANK2    = $4109 ; PQ2 $C000-$DFFF 8 KiB PRG bank (R3)
+VT_PRG_BANK3    = $410A ; PQ3 $E000-$FFFF 8 KiB PRG bank (R3)
+VT_PRG_SIZE     = $410B ; PS PRG bank size / ext mode ($00=1M, $80/$84/$88; R3)
+
+; --- VT36x system, video, audio, and outer-address control ($4112-$41C9) ---
+VT_SYS_4112     = $4112 ; VT36x system/bank register 4112 (inferred)
+VT_SYS_4119     = $4119 ; VT36x status register 4119 (inferred)
+VT_CTRL_411C    = $411C ; VT369 mode/scramble control ($A1/$21/$A0; R3)
+VT_SYS_411F     = $411F ; VT36x bus/SPI control 411F (inferred)
+VT_VID_4120     = $4120 ; video/AV-out mode control 4120 (inferred)
+VT_VID_4121     = $4121 ; video/clock control 4121 (inferred)
+VT_SYS_4125     = $4125 ; VT36x control 4125 (inferred)
+VT_SYS_412D     = $412D ; VT36x control 412D (inferred)
+VT_BASE_LO      = $4160 ; flash/OneBus base address low byte (inferred)
+VT_BASE_HI      = $4161 ; flash/OneBus base address high byte (inferred)
+VT_SYS_4162     = $4162 ; VT36x control 4162 (inferred)
+VT_SYS_4165     = $4165 ; VT36x control 4165 ($20 on boot/launch; inferred)
+VT_SYS_4169     = $4169 ; VT36x control 4169 ($01 on cold boot; inferred)
+VT_TIMER_4198   = $4198 ; VT36x peripheral register 4198 (inferred)
+VT_TIMER_4199   = $4199 ; VT36x peripheral register 4199 (inferred)
+VT_TIMER_419A   = $419A ; VT36x peripheral register 419A (inferred)
+VT_TIMER_419B   = $419B ; VT36x peripheral register 419B (inferred)
+VT_TIMER_419D   = $419D ; VT36x peripheral register 419D (inferred)
+VT_SYS_41B3     = $41B3 ; VT36x control 41B3 ($08 on boot/A+B; inferred)
+VT_SYS_41B4     = $41B4 ; VT36x control 41B4 ($08 on boot/A+B; inferred)
+VT_BL_CTRL      = $41BA ; LCD backlight / power GPIO bit 0 (inferred)
+VT_SYS_41C9     = $41C9 ; VT36x control 41C9 (inferred)
+
+; --- VT36x GPIO and pin-mux registers ($4144-$415E, $41E4-$41EB; panel.md) ---
+VT_GPIO_A_DIR   = $4144 ; GPIO port A direction (LCD RESET#/D15/WR#/CS#)
+VT_GPIO_A_IN    = $4146 ; GPIO port A input readback (inferred)
+VT_GPIO_A_OUT   = $4147 ; GPIO port A output (bit 1 RESET#, 4 D15, 5 WR#, 6 CS#)
+VT_GPIO_B_DIR   = $4148 ; GPIO port B direction (bit 1 LCD D/C, bits 6-7 I2C)
+VT_GPIO_B_IN    = $414A ; GPIO port B input readback (inferred)
+VT_GPIO_B_OUT   = $414B ; GPIO port B data (bit 1 LCD D/C, bit 7 SCL, bit 6 SDA)
+VT_GPIO_C_DIR   = $414C ; GPIO port C direction (LCD D0-D4)
+VT_GPIO_C_IN    = $414E ; GPIO port C input readback (inferred)
+VT_GPIO_C_OUT   = $414F ; GPIO port C output (bits 0-4 LCD D0-D4)
+VT_GPIO_D_DIR   = $4150 ; GPIO port D direction (inferred)
+VT_GPIO_D_OUT   = $4151 ; GPIO port D output/pull control (inferred)
+VT_GPIO_D_4152  = $4152 ; GPIO port D control 4152 (inferred)
+VT_GPIO_D_IN    = $4153 ; GPIO port D input (bit 0 AV-detect switch; inferred)
+VT_PINMUX_4155  = $4155 ; pin-mux control for port A / LCD (inferred)
+VT_PINMUX_4156  = $4156 ; pin-mux control for port B (inferred)
+VT_PINMUX_4157  = $4157 ; pin-mux control for port C / LCD D0-D4 (inferred)
+VT_GPIO_4158    = $4158 ; GPIO/pin-mux control 4158 (inferred)
+VT_PINMUX_415A  = $415A ; pin-mux control for port E / LCD D5-D10 (inferred)
+VT_PINMUX_415B  = $415B ; pin-mux control for port F / LCD D11-D14 (inferred)
+VT_GPIO_415E    = $415E ; GPIO/system control 415E (inferred)
+VT_GPIO_E_DIR   = $41E4 ; GPIO port E direction (LCD D5-D10)
+VT_GPIO_E_41E5  = $41E5 ; GPIO port E pull/mode 41E5 (inferred)
+VT_GPIO_E_IN    = $41E6 ; GPIO port E input readback (inferred)
+VT_GPIO_E_OUT   = $41E7 ; GPIO port E output (bits 2-4 D5-D7, bits 5-7 D8-D10)
+VT_GPIO_F_DIR   = $41E8 ; GPIO port F direction (LCD D11-D14)
+VT_GPIO_F_IN    = $41EA ; GPIO port F input readback (inferred)
+VT_GPIO_F_OUT   = $41EB ; GPIO port F output (bits 0-3 LCD D11-D14)
+
+; --- VT36x peripheral, SD/MMC, DMA, and SPI NOR registers ($4213-$4363) ---
+VT_PERIPH_4213  = $4213 ; SD/MMC clock or enable control 4213 (inferred)
+VT_PERIPH_4214  = $4214 ; SPI/flash helper control 4214 (inferred)
+VT_SPI_XIP_MODE = $4300 ; SPI XIP mode ($26/$2A toggled around flash write; inferred)
+VT_SPI_XIP_STAT = $4303 ; SPI XIP busy status (bit 0 polled after write; inferred)
+VT_SYS_4304     = $4304 ; SPI/boot control 4304 ($01 on cold boot; inferred)
+VT_SPI_XIP_4305 = $4305 ; SPI XIP reload trigger ($01; inferred)
+VT_SD_ARG0      = $4310 ; SD/MMC command argument byte 0 (inferred)
+VT_SD_ARG1      = $4311 ; SD/MMC command argument byte 1 (inferred)
+VT_SD_ARG2      = $4312 ; SD/MMC command argument byte 2 (inferred)
+VT_SD_ARG3      = $4313 ; SD/MMC command argument byte 3 (inferred)
+VT_SD_CMD       = $4314 ; SD/MMC command index (inferred)
+VT_SD_CTRL      = $4315 ; SD/MMC transfer control / trigger (inferred)
+VT_SD_STAT0     = $4316 ; SD/MMC status 4316 (inferred)
+VT_SD_RESP0     = $4318 ; SD/MMC response byte 0 (inferred)
+VT_SD_RESP1     = $4319 ; SD/MMC response byte 1 (inferred)
+VT_SD_RESP2     = $431A ; SD/MMC response byte 2 (inferred)
+VT_SD_RESP3     = $431B ; SD/MMC response byte 3 (inferred)
+VT_SD_431C      = $431C ; SD/MMC mode/config 431C (inferred)
+VT_SD_431E      = $431E ; SD/MMC status/control 431E (inferred)
+VT_SD_431F      = $431F ; SD/MMC clock/mode 431F (inferred)
+VT_SD_4322      = $4322 ; SD/MMC block count/config 4322 (inferred)
+VT_SD_4324      = $4324 ; SD/MMC config 4324 (inferred)
+VT_SD_4325      = $4325 ; SD/MMC config 4325 (inferred)
+VT_SD_4326      = $4326 ; SD/MMC status 4326 (inferred)
+VT_SD_4327      = $4327 ; SD/MMC status 4327 (inferred)
+VT_SD_4328      = $4328 ; SD/MMC status/busy 4328 (inferred)
+VT_DMA_4340     = $4340 ; SD/SPI DMA register 4340 (inferred)
+VT_DMA_4341     = $4341 ; SD/SPI DMA register 4341 (inferred)
+VT_DMA_4342     = $4342 ; SD/SPI DMA register 4342 (inferred)
+VT_DMA_4343     = $4343 ; SD/SPI DMA register 4343 (inferred)
+VT_DMA_4344     = $4344 ; SD/SPI DMA register 4344 (inferred)
+VT_DMA_4345     = $4345 ; SD/SPI DMA register 4345 (inferred)
+VT_DMA_4346     = $4346 ; SD/SPI DMA register 4346 (inferred)
+VT_DMA_4347     = $4347 ; SD/SPI DMA register 4347 (inferred)
+VT_SPI_CTRL     = $4350 ; SPI NOR command/chip-select control (inferred)
+VT_SPI_DATA     = $4352 ; SPI NOR TX data byte (inferred)
+VT_SPI_STAT     = $4353 ; SPI NOR status/busy flag (inferred)
+VT_SPI_RX       = $4354 ; SPI NOR RX data byte (inferred)
+VT_SPI_4355     = $4355 ; SPI NOR register 4355 (inferred)
+VT_SPI_4356     = $4356 ; SPI NOR address/DMA register 4356 (inferred)
+VT_SPI_4357     = $4357 ; SPI NOR address/DMA register 4357 (inferred)
+VT_SPI_4358     = $4358 ; SPI NOR address/DMA register 4358 (inferred)
+VT_SPI_4359     = $4359 ; SPI NOR clock/mode register 4359 (inferred)
+VT_SPI_435C     = $435C ; SPI NOR transfer length/config 435C (inferred)
+VT_SPI_435D     = $435D ; SPI NOR transfer length/config 435D (inferred)
+VT_SPI_435E     = $435E ; SPI NOR register 435E (inferred)
+VT_SPI_435F     = $435F ; SPI NOR register 435F (inferred)
+VT_SYS_4360     = $4360 ; SPI/boot control 4360 ($01 on cold boot; inferred)
+VT_SPI_4363     = $4363 ; SPI/flash mode register 4363 (inferred)
+
+; --- MMC3 compatibility write ports ($8000-$A000; R10) ---
+; Kept as comments because $8000/$A000 overlap PRG ROM banks:
+;   $8000 = MMC3 bank select, $8001 = MMC3 bank data, $A000 = MMC3 mirroring

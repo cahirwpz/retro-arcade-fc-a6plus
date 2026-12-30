@@ -11,6 +11,8 @@ import firmware
 import ines
 import sdcard
 
+import disasm
+
 
 def number(text: str) -> int:
     return int(text, 0)
@@ -82,6 +84,25 @@ def parser() -> argparse.ArgumentParser:
     inj.add_argument(
         "--expect-offset", type=number, help="optional byte offset cross-check"
     )
+    dis = sub.add_parser("disasm")
+    dis.add_argument("image", type=Path, nargs="?", help="private flash dump image")
+    dis.add_argument("--list", action="store_true", help="list mapped segments")
+    dis.add_argument("--segment", help="single mapped segment name to disassemble")
+    dis.add_argument("--all", action="store_true", help="disassemble all segments")
+    dis.add_argument(
+        "--output", type=Path, help="output file path for --segment (default stdout)"
+    )
+    dis.add_argument(
+        "--output-dir", type=Path, help="output directory for --all or --segment"
+    )
+    dis.add_argument(
+        "--force", action="store_true", help="overwrite existing output files"
+    )
+    dis.add_argument(
+        "--allow-unknown",
+        action="store_true",
+        help="allow disassembling a dump that does not match the reference SHA-1",
+    )
     return p
 
 
@@ -107,15 +128,66 @@ def run(args: argparse.Namespace) -> dict:
             return rom_info(sdcard.read_at(stream, 0, ines.HEADER_BYTES), size)
     if args.command == "card":
         return inspect_card(args.image, args.start_lba, args.path)
+    if args.command == "disasm":
+        return run_disasm(args)
     return sdcard.inject(
         args.image, args.path, args.rom, args.output, args.start_lba, args.expect_offset
     )
 
 
+def run_disasm(args: argparse.Namespace) -> dict | str:
+    if args.list:
+        return {"segments": [seg.to_dict() for seg in disasm.list_segments()]}
+    if args.image is None:
+        raise ValueError("image path required unless --list is specified")
+    if bool(args.segment) == bool(args.all):
+        raise ValueError("specify exactly one of --segment or --all (or use --list)")
+    if args.all:
+        if args.output is not None:
+            raise ValueError("use --output-dir (not --output) with --all")
+        if args.output_dir is None:
+            raise ValueError("--output-dir is required with --all")
+        written = disasm.write_listings(
+            args.image,
+            None,
+            args.output_dir,
+            force=args.force,
+            allow_unknown=args.allow_unknown,
+        )
+        return {"written": written}
+    if args.output is not None and args.output_dir is not None:
+        raise ValueError("specify at most one of --output or --output-dir")
+    if args.output_dir is not None:
+        written = disasm.write_listings(
+            args.image,
+            [args.segment],
+            args.output_dir,
+            force=args.force,
+            allow_unknown=args.allow_unknown,
+        )
+        return {"written": written}
+    listing = disasm.render(args.image, args.segment, allow_unknown=args.allow_unknown)
+    if args.output is not None:
+        if args.output.exists() and not args.force:
+            raise ValueError(f"output already exists: {args.output} (use --force)")
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(listing, encoding="utf-8")
+        return {
+            "segment": args.segment,
+            "output": str(args.output),
+            "bytes": len(listing.encode("utf-8")),
+        }
+    return listing
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
-        print(json.dumps(run(args), indent=2))
+        result = run(args)
+        if isinstance(result, str):
+            print(result, end="")
+        else:
+            print(json.dumps(result, indent=2))
     except (OSError, ValueError) as exc:
         print(f"a6plus: {exc}", file=sys.stderr)
         return 1

@@ -1,0 +1,15 @@
+# Relocated WRAM segment $6000-$7239 (file 0x076000, size 0x123A)
+# Copied from bank $3B ($8000) into WRAM by bank_3f:$F7DC.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $6000;
+    INPUTOFFS   $076000;
+    INPUTSIZE   $123A;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "disasm/hw.inc"; };
+ASMINC { FILE "disasm/loader_ram.inc"; };
+
+RANGE { START $6000; END $7239; TYPE Code; };

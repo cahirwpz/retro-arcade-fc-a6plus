@@ -25,4 +25,5 @@ The stock menu runs from SPI NOR. The firmware reportedly loads TF card games in
 The MAME driver is not proof of exact flash programming behavior.
 
 The card format and safe substitution limits live in [sd-card](sd-card.md).
+Bank and RAM annotations live in the [disassembly map](../disasm/README.md).
 Inspect a private dump with the [host tool](../tools/README.md#flash-inspection).

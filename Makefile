@@ -6,7 +6,7 @@ CA65 ?= ca65
 LD65 ?= ld65
 BUILD := build
 ROM := $(BUILD)/hello.nes
-DOCS := README.md AGENTS.md docs tools src checks
+DOCS := README.md AGENTS.md docs disasm .agents tools src checks
 
 .PHONY: all check test docs-check verify-rom clean
 all: $(ROM)

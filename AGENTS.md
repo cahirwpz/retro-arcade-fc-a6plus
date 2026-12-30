@@ -10,6 +10,7 @@ These rules apply to everyone who changes this repository, human or agent.
 | --- | --- |
 | Repository rules | This file, `checks/` |
 | Hardware and file formats | [docs/README.md](docs/README.md) |
+| Disassembly maps | [disasm/README.md](disasm/README.md), `disasm/` |
 | Host tools | [tools/README.md](tools/README.md), docstrings |
 | Console code | [src/README.md](src/README.md), `src/` |
 | Environment | `activate`, `setup/`, `requirements.txt`, `Makefile` |
@@ -35,6 +36,10 @@ checking its license.
 - Number tables and put a caption immediately above each table.
 - Write short, active sentences; split documents instead of loosening checks.
 - Keep open questions in [todo](docs/todo.md).
+
+Consult existing analysis maps before inspecting raw dumps. Fold verified
+ranges, labels, RAM layouts and register roles back into their owner files.
+After read-only questions, propose those updates rather than editing silently.
 
 ## Tools and checks
 

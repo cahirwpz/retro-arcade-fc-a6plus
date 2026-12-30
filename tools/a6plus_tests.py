@@ -133,3 +133,33 @@ class CliTests(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(json.loads(out)["file_offset"], hex(offset))
         self.assertTrue(output.is_file())
+
+    def test_disasm_list_and_synthetic_render(self):
+        code, out, err = run_cli(["disasm", "--list"])
+        self.assertEqual((code, err), (0, ""))
+        names = [s["name"] for s in json.loads(out)["segments"]]
+        self.assertIn("bank_7f", names)
+        self.assertIn("ram_0800", names)
+
+        flash = self.root / "synth.u3"
+        flash.write_bytes(bytes([0xEA]) * 0x100000)
+
+        code, out, err = run_cli(["disasm", str(flash), "--segment", "bank_7f"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--allow-unknown", err)
+
+        out_file = self.root / "bank_7f.s"
+        code, out, err = run_cli(
+            [
+                "disasm",
+                str(flash),
+                "--segment",
+                "bank_7f",
+                "--allow-unknown",
+                "--output",
+                str(out_file),
+            ]
+        )
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out)["segment"], "bank_7f")
+        self.assertTrue(out_file.is_file())

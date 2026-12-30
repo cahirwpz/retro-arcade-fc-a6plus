@@ -1,0 +1,32 @@
+# Bank $3E (file 0x07C000-0x07DFFF -> CPU $C000-$DFFF)
+# cc65 TF-card loader fixed penultimate bank (LCD init and main()).
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $C000;
+    INPUTOFFS   $07C000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "disasm/hw.inc"; };
+ASMINC { FILE "disasm/loader_ram.inc"; };
+
+LABEL { NAME "ldr_lcd_init";       ADDR $C000; COMMENT "Configure GPIO/LCDC and stream loader ST7789 table"; };
+LABEL { NAME "ldr_lcd_gpio_setup"; ADDR $C095; COMMENT "Configure port A-F directions and pin-mux for LCD"; };
+LABEL { NAME "ldr_lcdc_setup";     ADDR $C14F; COMMENT "Program VT_LCDC_2040..2049 registers"; };
+LABEL { NAME "ldr_lcd_write_cmd";  ADDR $C18C; COMMENT "Write ST7789 command byte via GPIO 8080 bus"; };
+LABEL { NAME "ldr_lcd_write_data"; ADDR $C1BA; COMMENT "Write ST7789 data byte via GPIO 8080 bus"; };
+LABEL { NAME "ldr_lcd_bus_split";  ADDR $C1E2; COMMENT "Split 16-bit RGB565/data bits across GPIO ports (panel.md)"; };
+LABEL { NAME "ldr_lcd_table";      ADDR $C263; COMMENT "ST7789 init command table (90 bytes, col end 0x0140)"; };
+LABEL { NAME "ldr_load_ext_pal";   ADDR $C370; COMMENT "OAM DMA and copy 256-byte palette table to $5000/$5200"; };
+LABEL { NAME "ldr_ui_data";        ADDR $C3AF; COMMENT "Loader UI tiles, attributes, and palette tables"; };
+LABEL { NAME "ldr_ext_pal_table";  ADDR $C9C0; COMMENT "256-byte palette data copied to VT_EXT_PAL_5000/5200"; };
+LABEL { NAME "ldr_oam_clear";      ADDR $CAC0; COMMENT "Hide OAM sprites and clear loader state"; };
+LABEL { NAME "ldr_main";           ADDR $D76B; COMMENT "cc65 main(): init VT36x/LCD/SD/FAT and flash ROM"; };
+
+RANGE { START $C000; END $C262; TYPE Code; };
+RANGE { START $C263; END $C2BC; TYPE ByteTable; };
+RANGE { START $C2BD; END $C3AE; TYPE Code; };
+RANGE { START $C3AF; END $CABF; TYPE ByteTable; };
+RANGE { START $CAC0; END $DFFF; TYPE Code; };

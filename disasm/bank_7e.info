@@ -1,0 +1,31 @@
+# Bank $7E (file 0x0FC000-0x0FDFFF -> CPU $C000-$DFFF)
+# Fixed penultimate 8 KiB bank in the 1 MiB cold-boot menu window.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $C000;
+    INPUTOFFS   $0FC000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "disasm/hw.inc"; };
+ASMINC { FILE "disasm/menu_ram.inc"; };
+
+LABEL { NAME "menu_string_data"; ADDR $C000; COMMENT "Null-terminated menu string table (non-code data)"; };
+LABEL { NAME "menu_draw_init";   ADDR $D6ED; COMMENT "Enable rendering and draw initial menu frame"; };
+LABEL { NAME "i2c_sig_table_1";  ADDR $D99D; COMMENT "3-byte obfuscated signature table (+$28)"; };
+LABEL { NAME "i2c_delay";        ADDR $DF79; COMMENT "Bit-bang I2C timing loop"; };
+LABEL { NAME "i2c_bus_init";     ADDR $DF85; COMMENT "Set $4148/$414B bits 6-7 high as outputs"; };
+LABEL { NAME "i2c_scl_high";     ADDR $DF9D; COMMENT "Drive I2C SCL ($414B bit 7) high"; };
+LABEL { NAME "i2c_scl_low";      ADDR $DFAD; COMMENT "Drive I2C SCL ($414B bit 7) low"; };
+LABEL { NAME "i2c_sda_high";     ADDR $DFBD; COMMENT "Drive I2C SDA ($414B bit 6) high"; };
+LABEL { NAME "i2c_sda_low";      ADDR $DFCD; COMMENT "Drive I2C SDA ($414B bit 6) low"; };
+LABEL { NAME "i2c_sda_input";    ADDR $DFDD; COMMENT "Switch I2C SDA ($4148 bit 6) to input"; };
+LABEL { NAME "i2c_sda_output";   ADDR $DFEE; COMMENT "Switch I2C SDA ($4148 bit 6) to output"; };
+LABEL { NAME "i2c_start";        ADDR $DFFD; COMMENT "Begin I2C start condition (falls into $E000)"; };
+
+RANGE { START $C000; END $D6EC; TYPE ByteTable; };
+RANGE { START $D6ED; END $D99C; TYPE Code; };
+RANGE { START $D99D; END $D99F; TYPE ByteTable; };
+RANGE { START $D9A0; END $DFFF; TYPE Code; };

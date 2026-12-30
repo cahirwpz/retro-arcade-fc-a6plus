@@ -1,0 +1,36 @@
+# Relocated RAM segment $0800-$0F70 (file 0x07723A, size 0x0771)
+# Copied from bank $3B ($923A) into VT36x extended RAM by bank_3f:$F844.
+# Runs out of RAM while erasing/programming W25Q64JV SPI NOR flash.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $0800;
+    INPUTOFFS   $07723A;
+    INPUTSIZE   $0771;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "disasm/hw.inc"; };
+ASMINC { FILE "disasm/loader_ram.inc"; };
+
+LABEL { NAME "spi_prep_write";   ADDR $08E7; COMMENT "Toggle $4214/$4363/$411F for SPI flash programming"; };
+LABEL { NAME "spi_cmd_routines"; ADDR $09C7; COMMENT "SPI NOR erase/program routines using $4350-$435F"; };
+LABEL { NAME "return_to_menu_1"; ADDR $0CFC; COMMENT "Re-enter XIP, restore $4160/$4161 from $08D4, JMP ($FFFC)"; };
+LABEL { NAME "return_to_menu_2"; ADDR $0D0E; COMMENT "Reset PPU/VT regs, restore $4160/$4161, JMP ($FFFC)"; };
+LABEL { NAME "spi_reenter_xip";  ADDR $0D25; COMMENT "Finish SPI writes ($4350/$4359) and switch $4300 $26->$2A"; };
+LABEL { NAME "reset_vt_for_nes"; ADDR $0D53; COMMENT "Reset VT36x PPU/banking registers for game launch"; };
+LABEL { NAME "launch_flashed";   ADDR $0D95; COMMENT "Program PRG/CHR masks from $0E26-$0E81 and JMP ($FFFC)"; };
+LABEL { NAME "size_idx_map";     ADDR $0E26; COMMENT "iNES bank-count to table-index lookup"; };
+LABEL { NAME "tbl_prg_410b";     ADDR $0E66; COMMENT "VT_PRG_SIZE ($410B) values by size index"; };
+LABEL { NAME "tbl_chr_201a_lo";  ADDR $0E6D; COMMENT "VT_CHR_MASK ($201A) low bits by PRG size index"; };
+LABEL { NAME "tbl_chr_2018";     ADDR $0E74; COMMENT "VT_CHR_OUTER ($2018) values by PRG size index"; };
+LABEL { NAME "tbl_chr_201a_hi";  ADDR $0E7B; COMMENT "VT_CHR_MASK ($201A) CHR bits by CHR size index"; };
+LABEL { NAME "launch_alt";       ADDR $0E82; COMMENT "Alternate flashed-ROM launch path ending in JMP ($FFFC)"; };
+LABEL { NAME "spi_wait_xip";     ADDR $0EC5; COMMENT "Poll VT_SPI_XIP_STAT ($4303) bit 0 until clear"; };
+LABEL { NAME "sd_dma_setup";     ADDR $0EE4; COMMENT "Program SD/SPI DMA registers $4340-$4347"; };
+
+RANGE { START $0800; END $08D3; TYPE Code; };
+RANGE { START $08D4; END $08D7; TYPE ByteTable; };
+RANGE { START $08D8; END $0E25; TYPE Code; };
+RANGE { START $0E26; END $0E81; TYPE ByteTable; };
+RANGE { START $0E82; END $0F70; TYPE Code; };

@@ -1,0 +1,21 @@
+# Relocated WRAM segment $723A-$79E7 (file 0x074000, size 0x07AE)
+# Copied from bank $3A ($8000) into WRAM by bank_3f:$F810.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $723A;
+    INPUTOFFS   $074000;
+    INPUTSIZE   $07AE;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "disasm/hw.inc"; };
+ASMINC { FILE "disasm/loader_ram.inc"; };
+
+LABEL { NAME "cc65_callmain";  ADDR $72EE; COMMENT "Push argc/argv and JMP ldr_main ($D76B)"; };
+LABEL { NAME "cc65_initlib";   ADDR $7305; COMMENT "cc65 constructor table runner"; };
+LABEL { NAME "cc65_donelib";   ADDR $730E; COMMENT "cc65 destructor table runner"; };
+LABEL { NAME "cc65_pushax";    ADDR $7856; COMMENT "cc65 parameter stack pushax helper"; };
+LABEL { NAME "cc65_subysp";    ADDR $7999; COMMENT "cc65 parameter stack frame allocator"; };
+
+RANGE { START $723A; END $79E7; TYPE Code; };

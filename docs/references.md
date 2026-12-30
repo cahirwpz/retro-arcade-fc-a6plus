@@ -23,9 +23,10 @@ The owner's
 `a6plus-mapa-sd.csv` records filesystem paths, offsets and header shapes.
 The catalogue itself is not shipped.
 
-**R3.** [NESdev VTxx notes](https://www.nesdev.org/wiki/VT03)
+**R3.** [NESdev VT03](https://www.nesdev.org/wiki/VT03),
+[VT02+ PRG banking](https://www.nesdev.org/wiki/VT02%2B_PRG-ROM_Bankswitching)
 and [mapper 256](https://www.nesdev.org/wiki/NES_2.0_Mapper_256).
-Reference for VT behavior; not a chip identification.
+Read 2026-12-30; reference for VT registers, not a chip identification.
 
 **R4.** [Sitronix ST7789V, version 1.0](https://dl.espressif.com/dl/schematics/ST7789V_SPEC_V1.0.pdf).
 Command tables and 8080 bus modes.

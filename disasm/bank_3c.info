@@ -1,0 +1,18 @@
+# Bank $3C (file 0x078000-0x079FFF -> CPU $8000-$9FFF)
+# cc65 TF-card loader read-only data: generic FAT16/32 and diagnostic strings.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $8000;
+    INPUTOFFS   $078000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "disasm/hw.inc"; };
+ASMINC { FILE "disasm/loader_ram.inc"; };
+
+LABEL { NAME "fat_rodata_strings"; ADDR $8000; COMMENT "Generic FAT16/32 directory and format strings"; };
+
+RANGE { START $8000; END $820E; TYPE ByteTable; };
+RANGE { START $820F; END $9FFF; TYPE Skip; };

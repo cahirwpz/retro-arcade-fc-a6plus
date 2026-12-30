@@ -1,0 +1,35 @@
+# Bank $3F (file 0x07E000-0x07FFFF -> CPU $E000-$FFFF)
+# cc65 TF-card loader fixed upper bank (launched with $410B=$88, $410A=$3F).
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $E000;
+    INPUTOFFS   $07E000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "disasm/hw.inc"; };
+ASMINC { FILE "disasm/loader_ram.inc"; };
+
+LABEL { NAME "bss_clear";         ADDR $E38E; COMMENT "Zero cc65 BSS region $0430-$04F5"; };
+LABEL { NAME "ram_stub_src";      ADDR $F69D; COMMENT "48-byte helper block copied to $0400-$042F"; };
+LABEL { NAME "default_path_src";  ADDR $F6CD; COMMENT "18-byte default path (SYS/POTS.DLL) copied to $0FE0"; };
+LABEL { NAME "menu_handoff_entry"; ADDR $F6DF; COMMENT "Entry via JMP ($FFF8) from menu: preserves $0FE0"; };
+LABEL { NAME "cold_crt0_entry";   ADDR $F6E2; COMMENT "Cold RESET entry ($FFFC): writes default path to $0FE0"; };
+LABEL { NAME "crt0_init";         ADDR $F6F1; COMMENT "Clear $0000-$07FF, init PPU/APU/stack, copy RAM code"; };
+LABEL { NAME "default_rti";       ADDR $F7BE; COMMENT "Default RTI handler"; };
+LABEL { NAME "vec_templates";     ADDR $F7BF; COMMENT "Initial JMP $F7BE templates copied to $0100-$0105"; };
+LABEL { NAME "map_loader_banks";  ADDR $F7C5; COMMENT "Map banks $3C/$3D into $8000-$BFFF via MMC3"; };
+LABEL { NAME "relocate_ram_code"; ADDR $F7DC; COMMENT "Copy bank $3B->$6000, $3A->$723A, $3B+$123A->$0800"; };
+LABEL { NAME "irq_ack_handler";   ADDR $F88A; COMMENT "Clear OneBus IRQ registers $4101-$4103 and RTI"; };
+LABEL { NAME "nmi_handler";       ADDR $F89F; COMMENT "Loader NMI handler (OAM DMA and PPU update flags)"; };
+LABEL { NAME "flash_slot_hdr";    ADDR $FFF4; COMMENT "4-byte base/slot config (00 00 10 10) copied to $08D4"; };
+LABEL { NAME "vectors";           ADDR $FFF8; COMMENT "MENU=$F6DF, NMI=$0100, RESET=$F6E2, IRQ=$0103"; };
+
+RANGE { START $E000; END $F69C; TYPE Code; };
+RANGE { START $F69D; END $F6DE; TYPE ByteTable; };
+RANGE { START $F6DF; END $FF44; TYPE Code; };
+RANGE { START $FF45; END $FFF3; TYPE Skip; };
+RANGE { START $FFF4; END $FFF7; TYPE ByteTable; };
+RANGE { START $FFF8; END $FFFF; TYPE AddrTable; };

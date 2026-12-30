@@ -1,0 +1,24 @@
+# Bank $3D (file 0x07A000-0x07BFFF -> CPU $A000-$BFFF)
+# cc65 TF-card loader bank $3D: UI layout tables, FAT logic, and SD/MMC driver.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $A000;
+    INPUTOFFS   $07A000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "disasm/hw.inc"; };
+ASMINC { FILE "disasm/loader_ram.inc"; };
+
+LABEL { NAME "ldr_ui_tables";   ADDR $A000; COMMENT "Loader nametable / attribute tables"; };
+LABEL { NAME "ldr_sd_fat_init"; ADDR $A500; COMMENT "SD card and FAT16/32 initialization entry"; };
+LABEL { NAME "sd_send_cmd";     ADDR $AD8A; COMMENT "Write SD command/arg to $4310-$4315 and poll $4326-$4327"; };
+LABEL { NAME "sd_gpio_init";    ADDR $AE00; COMMENT "Configure SD card GPIO / pin-mux ($4148/$4156/$41E8/$415B)"; };
+LABEL { NAME "sd_ctrl_init";    ADDR $AE3B; COMMENT "Configure $4213 and SD controller $431F/$4322-$4325"; };
+LABEL { NAME "sd_read_resp";    ADDR $AECE; COMMENT "Read 4-byte SD response from $4318-$431B"; };
+
+RANGE { START $A000; END $A4FF; TYPE ByteTable; };
+RANGE { START $A500; END $BAE5; TYPE Code; };
+RANGE { START $BAE6; END $BFFF; TYPE Skip; };

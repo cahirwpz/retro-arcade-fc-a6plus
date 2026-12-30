@@ -28,6 +28,18 @@ command grammar.
 
 See [panel](../docs/panel.md) for interpretation.
 
+## Disassembly
+
+```sh
+python3 tools/a6plus.py disasm --list
+python3 tools/a6plus.py disasm private/flash.u3 --segment bank_7f
+python3 tools/a6plus.py disasm private/flash.u3 --all --output-dir build/disasm
+```
+
+This runs `da65` with the tracked [disassembly map](../disasm/README.md).
+It checks the reference fingerprint unless `--allow-unknown` is passed.
+The source stays read-only; existing outputs require `--force`.
+
 ## Card inspection
 
 ```sh

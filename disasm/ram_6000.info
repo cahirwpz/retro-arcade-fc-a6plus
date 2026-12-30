@@ -12,4 +12,11 @@ GLOBAL {
 ASMINC { FILE "disasm/hw.inc"; };
 ASMINC { FILE "disasm/loader_ram.inc"; };
 
+LABEL { NAME "sd_read_cached";    ADDR $61CD; COMMENT "Read 512-byte SD sector with last-sector cache"; };
+LABEL { NAME "sd_read_lba";       ADDR $6207; COMMENT "Translate LBA (SDHC vs SDSC) and invoke $0ECD DMA"; };
+LABEL { NAME "ram_uart_putc";     ADDR $6270; COMMENT "WRAM copy of VT_UART_TX ($419D) debug putc"; };
+LABEL { NAME "fat_open_file";     ADDR $692F; COMMENT "Open FAT16/32 file by 8.3 dir/file in $0481/$048D"; };
+LABEL { NAME "flash_stream_raw";  ADDR $6CB2; COMMENT "Stream raw file (SDSYSTEM.BIN / non-iNES) to flash"; };
+LABEL { NAME "flash_stream_ines"; ADDR $6E56; COMMENT "Parse iNES (NROM/MMC3), strip 16B hdr, flash + tag"; };
+
 RANGE { START $6000; END $7239; TYPE Code; };

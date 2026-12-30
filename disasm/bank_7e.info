@@ -1,5 +1,5 @@
 # Bank $7E (file 0x0FC000-0x0FDFFF -> CPU $C000-$DFFF)
-# Fixed penultimate 8 KiB bank in the 1 MiB cold-boot menu window.
+# Fixed penultimate 8 KiB bank in the 512 KiB menu window (VT_BASE=$0040).
 
 GLOBAL {
     CPU         "6502";

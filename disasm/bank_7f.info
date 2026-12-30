@@ -1,5 +1,5 @@
 # Bank $7F (file 0x0FE000-0x0FFFFF -> CPU $E000-$FFFF)
-# Default 1 MiB cold-boot bank ($410B=$00, $4160=$00, $4161=$00).
+# Stock menu fixed upper bank (entered from bank_3e with VT_BASE=$0040 -> 0x080000).
 
 GLOBAL {
     CPU         "6502";
@@ -30,8 +30,8 @@ LABEL { NAME "lcd_write_data";     ADDR $E512; COMMENT "Write ST7789 data byte v
 LABEL { NAME "delay_short";        ADDR $E593; COMMENT "Nested X/Y spin delay"; };
 LABEL { NAME "delay_vblanks";      ADDR $E5A9; COMMENT "Wait X vblanks via PPUSTATUS"; };
 LABEL { NAME "lcd_init_table";     ADDR $E5B7; COMMENT "ST7789 init command table (90 bytes, FF-terminated)"; };
-LABEL { NAME "cold_boot";          ADDR $E611; COMMENT "Power-on reset entry ($FFFC)"; };
-LABEL { NAME "ab_combo_stub";      ADDR $E70E; COMMENT "Copied to $0800 when A+B ($C0) held: $410B=$84, banks $30-$33"; };
+LABEL { NAME "cold_boot";          ADDR $E611; COMMENT "Menu reset entry ($FFFC under VT_BASE=$0040 -> 0x080000)"; };
+LABEL { NAME "ab_combo_stub";      ADDR $E70E; COMMENT "Copied to $0800 when A+B held: banks $30-$33 -> 0x0E0000-0x0E7FFF"; };
 LABEL { NAME "menu_init_banks";    ADDR $E74A; COMMENT "Normal boot path when A+B not held"; };
 LABEL { NAME "menu_start";         ADDR $E793; COMMENT "Install NMI/IRQ trampolines, clear RAM, enter menu"; };
 LABEL { NAME "menu_lang_screen";   ADDR $E7E5; COMMENT "Language / initial selection screen loop"; };

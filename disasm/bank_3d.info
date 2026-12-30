@@ -14,11 +14,17 @@ ASMINC { FILE "disasm/loader_ram.inc"; };
 
 LABEL { NAME "ldr_ui_tables";   ADDR $A000; COMMENT "Loader nametable / attribute tables"; };
 LABEL { NAME "ldr_sd_fat_init"; ADDR $A500; COMMENT "SD card and FAT16/32 initialization entry"; };
+LABEL { NAME "sd_cmd_ptrs";     ADDR $AD2E; COMMENT "Pointer table for 10 SD/MMC command descriptors"; };
+LABEL { NAME "sd_cmd_table";    ADDR $AD42; COMMENT "SD/MMC command descriptors (CMD0/8/55/ACMD41/2/3/7/16/6)"; };
 LABEL { NAME "sd_send_cmd";     ADDR $AD8A; COMMENT "Write SD command/arg to $4310-$4315 and poll $4326-$4327"; };
 LABEL { NAME "sd_gpio_init";    ADDR $AE00; COMMENT "Configure SD card GPIO / pin-mux ($4148/$4156/$41E8/$415B)"; };
 LABEL { NAME "sd_ctrl_init";    ADDR $AE3B; COMMENT "Configure $4213 and SD controller $431F/$4322-$4325"; };
 LABEL { NAME "sd_read_resp";    ADDR $AECE; COMMENT "Read 4-byte SD response from $4318-$431B"; };
+LABEL { NAME "fat_scan_dir";    ADDR $AF6E; COMMENT "Scan FAT16/32 dir (LFN, .NES type 2, SDSYSTEM.BIN type 1)"; };
 
 RANGE { START $A000; END $A4FF; TYPE ByteTable; };
-RANGE { START $A500; END $BAE5; TYPE Code; };
+RANGE { START $A500; END $AD2D; TYPE Code; };
+RANGE { START $AD2E; END $AD41; TYPE AddrTable; };
+RANGE { START $AD42; END $AD79; TYPE ByteTable; };
+RANGE { START $AD7A; END $BAE5; TYPE Code; };
 RANGE { START $BAE6; END $BFFF; TYPE Skip; };

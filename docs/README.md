@@ -1,18 +1,39 @@
 # Documentation guide
 
-Read the page that owns the fact you need. The notes describe a single
-console and a separate MAME reference dump.
+Notes on the A6Plus hardware, reference flash dump and homebrew path.
+Check [evidence labels](references.md#evidence) before trusting any claim
+on live hardware.
 
-**Table 1.** Reading order and owners
+## Start here
 
-| Page | Answers |
+Pick the path that matches your goal:
+
+- **New here:** [hardware](hardware.md), then [todo](todo.md) for open tasks.
+- **Probing and recovery:** [debug](debug.md), [panel](panel.md), then
+  [firmware](firmware.md).
+- **Working with dumps or cards:** [firmware](firmware.md), [boot](boot.md),
+  [sd-card](sd-card.md), then the [disassembly map](../disasm/README.md).
+- **Writing homebrew:** [src](../src/README.md), [sd-card](sd-card.md) and
+  [tools](../tools/README.md).
+
+## All documents
+
+Each fact has one owner page below. Other pages link to it.
+
+**Table 1.** Hardware, flash and recovery documents
+
+| Page | Why should I read this? |
 | --- | --- |
-| [hardware](hardware.md) | What the console contains |
-| [panel](panel.md) | Which LCD it uses and how it starts |
-| [firmware](firmware.md) | Which flash dump we decoded |
-| [sd-card](sd-card.md) | How the card stores and supplies ROMs |
-| [todo](todo.md) | What remains to test |
-| [references](references.md) | Where the evidence comes from |
+| [hardware.md](hardware.md) | Identify the SoC candidate, storage and AV output |
+| [panel.md](panel.md) | Check the LCD controller, 8080 bus and replacement candidates |
+| [debug.md](debug.md) | Tap the TX-only debug UART and recover a bricked SPI flash |
+| [firmware.md](firmware.md) | Check the reference dump fingerprint and physical flash map |
 
-For an original program, start with the [homebrew guide](../src/README.md).
-For a private flash or card image, start with the [tool guide](../tools/README.md).
+**Table 2.** Boot, storage and reference documents
+
+| Page | Why should I read this? |
+| --- | --- |
+| [boot.md](boot.md) | Trace cold boot, menu handoff, `"GAMETABL"` cache and `SDSYSTEM.BIN` |
+| [sd-card.md](sd-card.md) | Check card layout, `/GAMES` browser, header rules and safe injection |
+| [todo.md](todo.md) | Find the next open hardware measurement or test |
+| [references.md](references.md) | Check provenance and evidence labels for all claims |

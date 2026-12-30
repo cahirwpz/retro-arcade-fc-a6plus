@@ -24,6 +24,10 @@ LDR_SPI_ADDR0   = $0070 ; SPI flash target address low
 LDR_SPI_ADDR1   = $0071 ; SPI flash target address mid
 LDR_SPI_ADDR2   = $0072 ; SPI flash target address high / 64 KiB block
 LDR_BASE_HI_TMP = $0073 ; temporary shift byte for VT_BASE_HI ($4161)
+LDR_SD_OCR3     = $0093 ; SD ACMD41 OCR high byte (bit 7 ready, bit 6 CCS)
+LDR_SD_IS_SDHC  = $0094 ; SDHC/SDXC block-addressing flag (1=block, 0=byte)
+LDR_SD_RCA_HI   = $0095 ; SD card relative address (RCA) high byte
+LDR_SD_RCA_LO   = $0096 ; SD card relative address (RCA) low byte
 
 ; --- $0100-$07FF: Stack, OAM, copied cc65 helpers, and BSS ---
 LDR_NMI_VEC     = $0100 ; RAM NMI trampoline (initialized from $F7BF)
@@ -31,25 +35,32 @@ LDR_IRQ_VEC     = $0103 ; RAM IRQ trampoline (initialized from $F7C2)
 LDR_OAM_SHADOW  = $0200 ; 256-byte OAM shadow buffer
 LDR_RAM_STUB    = $0400 ; 48-byte copied helper block (from $F69D)
 LDR_BSS_START   = $0430 ; zeroed BSS region ($0430-$04F5 cleared by $E38E)
-LDR_PRG_SIZE_ID = $04D7 ; loaded iNES PRG size index into $0E26/$0E66 tables
-LDR_CHR_SIZE_ID = $04D8 ; loaded iNES CHR size index into $0E26/$0E7B tables
-LDR_MIRROR_CFG  = $04D9 ; loaded iNES mirroring / mapper config byte
+LDR_FAT_DIR     = $0481 ; 12-byte space-padded FAT 8.3 directory name + NUL
+LDR_FAT_FILE    = $048D ; 12-byte space-padded FAT 8.3 filename + NUL
+LDR_PRG_SIZE_ID = $04D7 ; loaded iNES PRG count (16 KiB units) / table index
+LDR_CHR_SIZE_ID = $04D8 ; loaded iNES CHR count (8 KiB units) / table index
+LDR_MIRROR_CFG  = $04D9 ; loaded iNES flags6 byte (mirroring + mapper low)
+LDR_PCT_TARGET  = $04DA ; flash progress percentage (0-100) for OAM bar
+LDR_PCT_DRAWN   = $04DB ; last drawn progress percentage
 LDR_ARGC        = $04E6 ; cc65 main() argc slot
 LDR_ARGV        = $04E8 ; cc65 main() argv slot
 
 ; --- $0800-$0FFF: Extended 2 KiB VT36x RAM (relocated SPI flasher + handoff) ---
-LDR_SPI_RAM     = $0800 ; relocated SPI NOR flasher & launch code ($0800-$0F70)
-LDR_HDR_BASE_LO = $08D4 ; saved $FFF4 byte (menu base low for VT_BASE_LO)
-LDR_HDR_BASE_HI = $08D5 ; saved $FFF5 byte (menu base high for VT_BASE_HI)
-LDR_HDR_SLOT    = $08D6 ; saved $FFF6 byte ($10 = staging slot base block)
-LDR_HDR_RESV    = $08D7 ; saved $FFF7 byte ($10)
+LDR_SPI_RAM     = $0800 ; relocated SPI NOR flasher, progress bar & launch code
+LDR_HDR_BASE_LO = $08D4 ; saved $FFF4 byte (reboot base low for VT_BASE_LO)
+LDR_HDR_BASE_HI = $08D5 ; saved $FFF5 byte (reboot base high for VT_BASE_HI)
+LDR_HDR_SLOT    = $08D6 ; saved $FFF6 byte ($10 = staging base 0x100000)
+LDR_HDR_RESV    = $08D7 ; saved $FFF7 byte ($10 = 16 x 64 KiB = 1 MiB staging cap)
 HANDOFF_NAME    = $0FE0 ; 16-byte SD filename (SYS/POTS.DLL on cold $F6E2)
-HANDOFF_MODE    = $0FF0 ; menu handoff marker ($FF when launched from menu)
+HANDOFF_MODE    = $0FF0 ; handoff mode ($66C8 cold, $A5 SD menu, $FFFF launch)
+HANDOFF_FLAG    = $0FF1 ; handoff mode high byte (bit 7 set = menu launch)
 
 ; --- $5000-$53FF: VT36x extended palette/attribute RAM (written at $C37E) ---
 VT_EXT_PAL_5000 = $5000 ; 256-byte extended palette/attribute RAM bank 0
 VT_EXT_PAL_5200 = $5200 ; 256-byte extended palette/attribute RAM bank 1
 
-; --- $6000-$7FFF: 8 KiB WRAM (relocated FAT/SD library and cc65 runtime) ---
+; --- $6000-$7FFF: 8 KiB WRAM (relocated FAT/SD library, runtime, and buffers) ---
 LDR_WRAM_LIB    = $6000 ; relocated library code ($6000-$7239 from bank $3B)
 LDR_WRAM_CRT    = $723A ; relocated cc65 runtime ($723A-$79E7 from bank $3A)
+LDR_SEC_BUF     = $7A00 ; 512-byte SD sector / FAT / iNES read buffer ($7A00-$7BFF)
+LDR_PAGE_BUF    = $7C00 ; 512-byte shifted payload / GAMETABL buffer ($7C00-$7DFF)

@@ -1,5 +1,5 @@
 # Bank $3F (file 0x07E000-0x07FFFF -> CPU $E000-$FFFF)
-# cc65 TF-card loader fixed upper bank (launched with $410B=$88, $410A=$3F).
+# Power-on cold-boot bank ($4160=$00, $410B=$00 = 512 KiB window) and TF loader CRT0.
 
 GLOBAL {
     CPU         "6502";
@@ -12,7 +12,9 @@ GLOBAL {
 ASMINC { FILE "disasm/hw.inc"; };
 ASMINC { FILE "disasm/loader_ram.inc"; };
 
-LABEL { NAME "bss_clear";         ADDR $E38E; COMMENT "Zero cc65 BSS region $0430-$04F5"; };
+LABEL { NAME "cc65_printf";        ADDR $E225; COMMENT "cc65 printf() front-end routed to cc65_write_uart"; };
+LABEL { NAME "cc65_write_uart";    ADDR $E2D4; COMMENT "cc65 stdout writer streaming bytes to uart_putc ($D04F)"; };
+LABEL { NAME "bss_clear";          ADDR $E38E; COMMENT "Zero cc65 BSS region $0430-$04F5"; };
 LABEL { NAME "ram_stub_src";      ADDR $F69D; COMMENT "48-byte helper block copied to $0400-$042F"; };
 LABEL { NAME "default_path_src";  ADDR $F6CD; COMMENT "18-byte default path (SYS/POTS.DLL) copied to $0FE0"; };
 LABEL { NAME "menu_handoff_entry"; ADDR $F6DF; COMMENT "Entry via JMP ($FFF8) from menu: preserves $0FE0"; };

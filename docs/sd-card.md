@@ -31,9 +31,22 @@ Some files use iNES headers; others replace parts of those headers.
 | PRG / CHR ROM | 32 KiB / 32 KiB |
 | Allocation | Contiguous in reference analysis |
 
-The firmware maps menu entries to existing payloads. Its exact lookup
-rules still need verification on a live console. Adding files may not
-add menu entries.
+## Loader rules (reference dump)
+
+Reference disassembly decoded how `bank_3e` and `bank_7f` handle cards.
+Card detection uses SD/MMC commands (`$4310–$4328`), with no card-detect GPIO.
+Hot-inserting a card after reaching the menu has no effect until reset.
+
+- **Stock card (`/SYS/POTS.DLL` present):** Sets `HANDOFF_MODE=$A5` for `bank_7f`.
+  The stock menu enables its SD list and XOR-decodes paths (`0x0E8000`).
+- **Custom card (`/SYS/POTS.DLL` absent):** Stays in `bank_3e` and opens `/GAMES`.
+  Its built-in file browser supports FAT16/32 and long filenames (LFN).
+- **Header bug and mapper filter:** The loader overwrites bytes `0–3` with
+  `NES\x1A` instead of comparing them.
+  It accepts only `(flags6 & 0xF0)` equal to `0x00` (NROM) or `0x40` (MMC3).
+- **Size cap:** Non-system files are limited to 1 MiB (16 × 64 KiB blocks).
+- **Firmware updater:** `/GAMES/SDSYSTEM.BIN` bypasses the 1 MiB cap and
+  flashes raw NOR from `0x000000` (see [hazards](boot.md#firmware-updater-hazards)).
 
 ## Replacement strategy
 
@@ -42,6 +55,9 @@ Use a replacement with matching mapper, flags and payload length.
 The [injector](../tools/README.md#rom-injection) enforces these constraints.
 
 Use a copy of the image. Never update the original card or flash first.
+Do not place an unverified `SDSYSTEM.BIN` inside `/GAMES`.
 
-The stock loader may write internal NOR when selecting a replaced entry.
-No injection has yet been confirmed on the physical console.
+Selecting a replaced entry reprograms NOR `0x100000–0x1FFFFF` on cache miss.
+See [boot](boot.md#staging-and-gametabl-cache) for staging and
+[debug](debug.md#de-bricking-spi-nor) for recovery.
+No injection or `/GAMES` boot has yet been confirmed on hardware.

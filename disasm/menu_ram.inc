@@ -1,4 +1,4 @@
-; Runtime RAM and zero-page equates for the cold-boot menu (bank_7e, bank_7f).
+; Runtime RAM and zero-page equates for the stock menu (bank_7e, bank_7f).
 ; Every equate must keep an inline ";" comment (da65 ASMINC requirement).
 ; All roles are observed/inferred from w25q64jv.u3 unless noted otherwise.
 

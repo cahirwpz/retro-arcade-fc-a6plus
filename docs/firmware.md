@@ -1,9 +1,11 @@
 # Reference flash firmware
 
-This page describes the known reference dump for reverse engineers.
+This page identifies the reference SPI NOR dump and its physical layout.
 The owner has not supplied a verified readback of their physical flash.
 
-**Table 1.** Reference fingerprint
+## Reference identity
+
+**Table 1.** Reference fingerprint (R1)
 
 | Field | Value |
 | --- | --- |
@@ -13,17 +15,30 @@ The owner has not supplied a verified readback of their physical flash.
 | CRC32 | `c62f9570` |
 | SHA-1 | `eed64d7b022a1274892992ec53d41f189679ebd3` |
 
-The supplied file matches the MAME entry (R1). The reference contains
-6502 code and embedded data. It is not a distributable project asset.
+The supplied file matches the MAME entry (R1).
+It holds 6502 code and proprietary data, so it stays outside Git.
 
-The LCD routines use GPIO and VT LCDC registers. See [panel](panel.md)
-for table offsets and signal inference.
+## Physical flash map
 
-## Loading
+Offsets below are raw SPI NOR byte addresses in `w25q64jv.u3` (observed).
 
-The stock menu runs from SPI NOR. The firmware reportedly loads TF card games into flash before execution (R1, R8).
-The MAME driver is not proof of exact flash programming behavior.
+**Table 2.** Physical regions in the 8 MiB reference dump
 
-The card format and safe substitution limits live in [sd-card](sd-card.md).
-Bank and RAM annotations live in the [disassembly map](../disasm/README.md).
-Inspect a private dump with the [host tool](../tools/README.md#flash-inspection).
+| Range | Size | Role |
+| --- | --- | --- |
+| `0x000000–0x05FFFF` | 384 KiB | All `0x00` padding |
+| `0x060000–0x06FFFF` | 64 KiB | Small asset span (`0x060012–0x061ABE`), rest zero |
+| `0x070000–0x07FFFF` | 64 KiB | Cold-boot TF loader, SD/FAT driver and SPI flasher |
+| `0x080000–0x0FFFFF` | 512 KiB | Stock menu, LCD/I²C routines, A+B bank (`0x0E0000`) |
+| `0x100000–0x1FFFFF` | 1 MiB | SD game staging area (16 × 64 KiB blocks) |
+| `0x200000–0x68FFFF` | ~4.6 MiB | Built-in game banks |
+| `0x690000–0x7FFFFF` | ~1.4 MiB | Unused zero-filled tail |
+
+## Related owners
+
+- Cold boot, `"GAMETABL"` staging and `SDSYSTEM.BIN` live in [boot](boot.md) (R8).
+- LCD tables and GPIO signals live in [panel](panel.md).
+- Debug UART and external SPI recovery live in [debug](debug.md).
+- Card layout and header rules live in [sd-card](sd-card.md).
+- Bank and RAM annotations live in the [disassembly map](../disasm/README.md).
+- Inspect a private dump with the [host tool](../tools/README.md#flash-inspection).

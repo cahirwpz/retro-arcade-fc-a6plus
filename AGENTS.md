@@ -30,12 +30,15 @@ checking its license.
 ## Evidence and writing
 
 - Each fact has one owner page; other pages link to it.
+- When a finding changes, update its owner and search docs for stale values.
 - Separate local observations, reference dumps and inferences.
 - Use the evidence labels in [references](docs/references.md).
 - State the source and date or revision of each external finding.
 - Number tables and put a caption immediately above each table.
 - Write short, active sentences; split documents instead of loosening checks.
-- Keep open questions in [todo](docs/todo.md).
+
+Keep open tasks and questions only in [todo](docs/todo.md). Delete finished
+items there and record the result on the owner page.
 
 Consult existing analysis maps before inspecting raw dumps. Fold verified
 ranges, labels, RAM layouts and register roles back into their owner files.
@@ -43,17 +46,19 @@ After read-only questions, propose those updates rather than editing silently.
 
 ## Tools and checks
 
-Use Python's standard library for host tools. Keep setup in `.venv`.
+Use Python's standard library for host tools. Run `source ./activate` in
+new shells and keep setup in `.venv` without `sudo`.
 
 Use ca65 and ld65 for original 6502 code. Do not assume NES mapper behavior
 equals VT369 behavior.
 
-Run `make check` before committing. Test each format and each refusal
-with synthetic data.
+Run `make check` and keep `pre-commit` hooks green before committing.
+Test each format and each refusal with synthetic data.
 
-Never modify a source dump or a physical card
-from a host tool. Pin external setup dependencies.
+Never modify a source dump or a physical card from a host tool.
+Pin external setup dependencies.
 
-Keep diffs minimal. State the trade-offs of proposed options.
+Keep diffs minimal, avoid unrequested features and split commits by concern.
+When presenting options, state pros and cons and mark the cleanest choice.
 
 Commit only with the user's approval. Never push without being asked.

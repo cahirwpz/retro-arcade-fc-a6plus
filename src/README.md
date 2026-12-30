@@ -24,9 +24,10 @@ It probes `$1000–$1FFF`, SPI NOR (`$4160`/`$4161`) and read-only SD DMA (`$434
 ## Dumper card image
 
 `make dumper-card` runs `src/dumper/mkcard.py` to build `build/dumper-card.img`.
-It creates a 32 MiB MBR + FAT16 image with `/GAMES/DUMPER.NES`, `/MASKROM.BIN`
-and `/FLASH.BIN`.
-It stamps verification sentinels and patches slot LBAs into the ROM copy.
+It creates a 32 MiB FAT16 card with `/MASKROM.BIN`, `/FLASH.BIN` and
+a hashed `/GAMES/DMPxxxx.NES`.
+The hashed name busts the `GAMETABL` flash cache; sentinels and LBAs
+are stamped automatically.
 
 ## Run
 

@@ -49,13 +49,33 @@
     lda sd_is_sdhc
     bne @sdhc_str
     PUTS_ADDR str_ok_sdsc
-    jmp @sd_mbr
+    jmp @sd_pre
 @sdhc_str:
     PUTS_ADDR str_ok_sdhc
+@sd_pre:
+    PUTS_ADDR str_pre_pfx
+    lda res_pre_mbr
+    clc
+    adc #'0'
+    jsr putc
     jmp @sd_mbr
 @sd_fail:
-    PUTS_ADDR str_err_pfx
+    lda #'E'
+    jsr putc
     lda sd_err_step
+    jsr print_hex
+    PUTS_ADDR str_pre_pfx
+    lda res_pre_mbr
+    clc
+    adc #'0'
+    jsr putc
+    PUTS_ADDR str_rca_pfx
+    lda sd_rca_hi
+    jsr print_hex
+    lda sd_rca_lo
+    jsr print_hex
+    PUTS_ADDR str_stat_pfx
+    lda res_sd_stat
     jsr print_hex
 
 @sd_mbr:
@@ -201,7 +221,7 @@ ui_lba_hi:   .byte >slot_mask_lba,  >slot_flash_lba
 ui_raw_lo:   .byte <res_mask_raw,   <res_flash_raw
 ui_raw_hi:   .byte >res_mask_raw,   >res_flash_raw
 
-str_title:     .asciiz "A6PLUS PROBE STEP 1 (RO)"
+str_title:     .asciiz "A6PLUS PROBE V3 (RO)"
 str_rule:      .asciiz "----------------------------"
 str_mask_hdr:  .asciiz "MASK $1000 SUM:"
 str_m00:       .asciiz "00:"
@@ -214,7 +234,9 @@ str_sd_hdr:    .asciiz "SD CARD READ PROBE"
 str_sd_init:   .asciiz "INIT: "
 str_ok_sdhc:   .asciiz "OK SDHC"
 str_ok_sdsc:   .asciiz "OK SDSC"
-str_err_pfx:   .asciiz "ERR $"
+str_pre_pfx:   .asciiz " P"
+str_rca_pfx:   .asciiz " R"
+str_stat_pfx:  .asciiz " S"
 str_sd_mbr:    .asciiz "MBR : "
 str_ok_p1:     .asciiz "OK P1="
 str_fail:      .asciiz "FAIL/SKIP"

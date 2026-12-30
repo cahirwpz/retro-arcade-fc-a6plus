@@ -46,7 +46,10 @@ class DumperMkcardTests(unittest.TestCase):
 
         mask_lba = meta["files"]["/MASKROM.BIN"]["lba"]
         flash_lba = meta["files"]["/FLASH.BIN"]["lba"]
-        rom_lba = meta["files"]["/GAMES/DUMPER.NES"]["lba"]
+        rom_fat_path = meta["rom_path"]
+        self.assertTrue(rom_fat_path.startswith("/GAMES/DMP"))
+        self.assertTrue(rom_fat_path.endswith(".NES"))
+        rom_lba = meta["files"][rom_fat_path]["lba"]
         raw = card_path.read_bytes()
 
         m_sec = raw[mask_lba * SECTOR : (mask_lba + 1) * SECTOR]
@@ -71,9 +74,17 @@ class DumperMkcardTests(unittest.TestCase):
             size_mib=3,
             mask_bytes=4096,
             flash_bytes=65536,
+            rom_name="dumper.nes",
             force=True,
         )
+        self.assertEqual(meta2["rom_path"], "/GAMES/DUMPER.NES")
         self.assertEqual(meta2["files"]["/MASKROM.BIN"]["lba"], mask_lba)
+
+        # Changing 1 byte in the ROM changes the auto-hashed filename.
+        rom_bytes[-1] ^= 0xFF
+        self.assertNotEqual(
+            mkcard.default_rom_name(original_rom), mkcard.default_rom_name(rom_bytes)
+        )
 
     def test_patch_slot_cfg_and_sentinels(self):
         buf = bytearray(b"\x00" * 32)
@@ -100,6 +111,8 @@ class DumperMkcardTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             mkcard.make_dumper_card(bad_rom, card, size_mib=3)
+        with self.assertRaisesRegex(ValueError, r"\.NES"):
+            mkcard.make_dumper_card(self.rom, card, size_mib=3, rom_name="BAD.BIN")
 
         code, out, err = run_cli(
             ["--rom", str(self.rom), "--output", str(card), "--size-mib", "1"]
@@ -115,4 +128,4 @@ class DumperMkcardTests(unittest.TestCase):
         self.assertEqual(meta["sectors_per_cluster"], 8)
         self.assertTrue(meta["files"]["/MASKROM.BIN"]["contiguous"])
         self.assertTrue(meta["files"]["/FLASH.BIN"]["contiguous"])
-        self.assertTrue(meta["files"]["/GAMES/DUMPER.NES"]["contiguous"])
+        self.assertTrue(meta["files"][meta["rom_path"]]["contiguous"])

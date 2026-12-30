@@ -7,6 +7,7 @@ allocated LBAs into the ROM copy's embedded A6PCFG01 block.
 """
 
 import argparse
+import hashlib
 import json
 import struct
 import sys
@@ -51,6 +52,12 @@ def make_sentinel_sector(magic: bytes, lba: int, size: int) -> bytes:
     return bytes(sector)
 
 
+def default_rom_name(rom_data: bytes | bytearray) -> str:
+    """Derive a content-hashed 8.3 .NES name to bust the GAMETABL flash cache."""
+    digest = hashlib.sha1(rom_data).hexdigest()[:4].upper()
+    return f"DMP{digest}.NES"
+
+
 def make_dumper_card(
     rom_path: Path,
     output: Path,
@@ -58,6 +65,7 @@ def make_dumper_card(
     size_mib: int = DEFAULT_CARD_MIB,
     mask_bytes: int = DEFAULT_MASK_BYTES,
     flash_bytes: int = DEFAULT_FLASH_BYTES,
+    rom_name: str | None = None,
     force: bool = False,
 ) -> dict:
     """Create a fresh MBR+FAT16 card image with pre-allocated dump slots."""
@@ -74,13 +82,21 @@ def make_dumper_card(
     if rom_size > MAX_LOADER_ROM_BYTES:
         raise ValueError("ROM exceeds the stock loader 1 MiB staging limit")
 
+    chosen_name = (
+        default_rom_name(rom_data) if rom_name is None else rom_name.strip().upper()
+    )
+    fat.encode_short_name(chosen_name)
+    if not chosen_name.endswith(".NES"):
+        raise ValueError("--rom-name must end with .NES")
+    rom_fat_path = f"/GAMES/{chosen_name}"
+
     disk_sectors = (size_mib * 1024 * 1024) // fat.SECTOR
     layout = fat.plan_fat16(
         disk_sectors,
         [
             ("/MASKROM.BIN", mask_bytes),
             ("/FLASH.BIN", flash_bytes),
-            ("/GAMES/DUMPER.NES", rom_size),
+            (rom_fat_path, rom_size),
         ],
     )
     mask_alloc = layout.files["/MASKROM.BIN"]
@@ -94,7 +110,7 @@ def make_dumper_card(
         "/FLASH.BIN": make_sentinel_sector(
             FLASH_SENTINEL, flash_alloc.lba, flash_alloc.size
         ),
-        "/GAMES/DUMPER.NES": rom_data,
+        rom_fat_path: rom_data,
     }
     with fat.atomic_output(output, force=force) as dst:
         files_meta = fat.write_fat16_image(dst, layout, payloads)
@@ -104,6 +120,7 @@ def make_dumper_card(
         "image_bytes": disk_sectors * fat.SECTOR,
         "partition_lba": layout.geometry.start_lba,
         "sectors_per_cluster": layout.geometry.sectors_per_cluster,
+        "rom_path": rom_fat_path,
         "patched_slot_cfg": patched_cfg,
         "files": files_meta,
     }
@@ -122,6 +139,10 @@ def parser() -> argparse.ArgumentParser:
         help="total card image size in MiB (default 32)",
     )
     p.add_argument(
+        "--rom-name",
+        help="8.3 .NES name inside /GAMES/ (default: content-hashed DMPxxxx.NES)",
+    )
+    p.add_argument(
         "--force", action="store_true", help="overwrite existing output image"
     )
     return p
@@ -131,7 +152,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
         result = make_dumper_card(
-            args.rom, args.output, size_mib=args.size_mib, force=args.force
+            args.rom,
+            args.output,
+            size_mib=args.size_mib,
+            rom_name=args.rom_name,
+            force=args.force,
         )
         print(json.dumps(result, indent=2))
     except (OSError, ValueError) as exc:

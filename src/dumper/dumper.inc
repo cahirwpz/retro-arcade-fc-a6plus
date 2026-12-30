@@ -19,7 +19,7 @@
 .global flash_stub_ram, flash_tmp, sd_buf
 .global res_mask_head, res_mask_tail, res_mask_sum
 .global res_f3f, res_f7f, res_f20
-.global res_mbr_ok, res_mbr_p1
+.global res_mbr_ok, res_mbr_p1, res_pre_mbr, res_sd_stat
 .global res_mask_ok, res_mask_raw
 .global res_flash_ok, res_flash_raw
 .global res_gpio_b, res_gpio_f

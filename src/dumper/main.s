@@ -60,6 +60,8 @@ res_f7f:        .res 8          ; 0x0FFFF8 (menu vectors)
 res_f20:        .res 8          ; 0x200000 (built-in game bank start)
 res_mbr_ok:     .res 1          ; 1=55AA ok, 0=fail/skipped
 res_mbr_p1:     .res 4          ; partition 1 start LBA from MBR
+res_pre_mbr:    .res 1          ; 1=LBA 0 readable before sd_init
+res_sd_stat:    .res 1          ; VT_SD_4326 snapshot on init error
 res_mask_ok:    .res 1          ; 1=sentinel+LBA match, 0=mismatch/err
 res_mask_raw:   .res 4          ; first 4 bytes read from mask_lba
 res_flash_ok:   .res 1          ; 1=sentinel+LBA match, 0=mismatch/err

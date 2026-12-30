@@ -21,13 +21,35 @@ CMD_ACMD6      = 8
     lda #0
     sta sd_is_sdhc
     sta sd_err_step
+    sta res_pre_mbr
+    sta res_sd_stat
     sta res_mbr_ok
     sta res_mask_ok
     sta res_flash_ok
 
+    ; Pre-check: can we read LBA 0 using the loader's already-initialized card?
+    ; LBA 0 argument is 0x00000000 on both SDHC and SDSC.
+    sta sd_lba+0
+    sta sd_lba+1
+    sta sd_lba+2
+    sta sd_lba+3
+    jsr sd_read_sector
+    bcs @do_init
+    lda sd_buf+$1FE
+    cmp #$55
+    bne @do_init
+    lda sd_buf+$1FF
+    cmp #$AA
+    bne @do_init
+    lda #1
+    sta res_pre_mbr
+
+@do_init:
     jsr sd_init
     lda sd_err_step
     beq @init_ok
+    lda VT_SD_4326
+    sta res_sd_stat
     rts
 @init_ok:
     ; 1) Read LBA 0 (MBR) and check $55/$AA + partition 1 start LBA.
@@ -150,10 +172,13 @@ CMD_ACMD6      = 8
     ora #$10
     sta VT_GPIO_415E
 
-    ; Slow init clock + soft reset.
+    ; Slow init clock + reset 4-bit/HS mode back to cold-boot defaults.
+    lda #$00
+    sta VT_SD_431E
     lda #$81
     sta VT_PERIPH_4213
     lda VT_SD_431F
+    and #$FC
     ora #$01
     sta VT_SD_431F
     lda #$01
@@ -176,11 +201,10 @@ CMD_ACMD6      = 8
     jsr sd_send_cmd
     bcs @fail
 
-    ; Step 2: CMD8 (SEND_IF_COND)
+    ; Step 2: CMD8 (SEND_IF_COND) — abort on $4327 bit 7 or timeout (bank_3d:$AE83)
     inc sd_err_step
     lda #CMD_SEND_IF
-    clc
-    jsr sd_send_cmd
+    jsr sd_send_cmd_strict
     bcs @fail
 
     ; Step 3: ACMD41 loop (bounded to 128 retries for emulator/no-card safety)
@@ -294,10 +318,8 @@ CMD_ACMD6      = 8
     rts
 .endproc
 
-; Send 6-byte descriptor #A from sd_cmd_tbl.
-; C=0 uses ARG2/ARG3 from table; C=1 substitutes (sd_rca_lo, sd_rca_hi).
-; Returns C=1 on error/timeout.
-.proc sd_send_cmd
+; Load 6-byte descriptor #A into $4310-$4315 (C=1 substitutes RCA in ARG2/ARG3).
+.proc sd_load_cmd
     php
     asl a
     sta tmp2
@@ -319,24 +341,85 @@ CMD_ACMD6      = 8
     sta VT_SD_ARG2
     lda sd_cmd_tbl+5,x
     sta VT_SD_ARG3
-    jmp sd_poll_cmd
+    rts
 @use_rca:
     lda sd_rca_lo
     sta VT_SD_ARG2
     lda sd_rca_hi
     sta VT_SD_ARG3
-    jmp sd_poll_cmd
+    rts
 .endproc
 
-.proc sd_poll_cmd
+; Send command #A matching bank_3d:$AD7A/$ADBD:
+;   C=0 -> wait $4326 bit 0 first, clear $4328 on $4327 bit 7 and continue.
+;   C=1 -> RCA args, poll $4327 bit 7 / $4326 bit 0, clear $4328 and continue.
+; Returns C=1 only on poll timeout.
+.proc sd_send_cmd
+    php
+    jsr sd_load_cmd
+    plp
+    bcs @poll_rca
+    lda #$20
+    sta tmp0
+    ldx #0
+@wait_done:
+    lda VT_SD_4326
+    and #$01
+    bne @done_chk
+    dex
+    bne @wait_done
+    dec tmp0
+    bne @wait_done
+    sec
+    rts
+@done_chk:
+    lda VT_SD_4327
+    and #$80
+    beq @ok
+    lda VT_SD_4328
+@ok:
+    clc
+    rts
+
+@poll_rca:
+    lda #$20
+    sta tmp0
+    ldx #0
+@wait_rca:
+    lda VT_SD_4326
+    tay
+    lda VT_SD_4327
+    and #$80
+    bne @rca_err
+    tya
+    and #$01
+    bne @ok
+    dex
+    bne @wait_rca
+    dec tmp0
+    bne @wait_rca
+    sec
+    rts
+@rca_err:
+    lda VT_SD_4328
+    clc
+    rts
+.endproc
+
+; Send table command #A and return C=1 on $4327 bit 7 OR timeout (CMD8).
+.proc sd_send_cmd_strict
+    clc
+    jsr sd_load_cmd
     lda #$20
     sta tmp0
     ldx #0
 @loop:
+    lda VT_SD_4326
+    tay
     lda VT_SD_4327
     and #$80
     bne @err
-    lda VT_SD_4326
+    tya
     and #$01
     bne @ok
     dex

@@ -11,8 +11,7 @@ Linked pages explain how. When finished, update the owner page and delete here.
 
 ## Flash and recovery
 
-- [ ] Save two matching offline backups of the owner's [SPI NOR](debug.md#de-bricking-spi-nor).
-- [ ] Compare the owner's full flash dump against [firmware](firmware.md).
+- [ ] Save a second matching offline backup of the owner's [SPI NOR](debug.md#de-bricking-spi-nor).
 
 ## Card and homebrew
 
@@ -25,4 +24,3 @@ Linked pages explain how. When finished, update the owner page and delete here.
 - Which crystal frequency clocks the VT369 UART divider (`$057B`)?
 - Does the VT03 second APU (`$4020–$4035`) produce audio alongside `$4024` DMA?
 - What is the hardware device on bit-banged I²C `$E0/$E1` (reg `$C1`)?
-- Does the physical board match the MAME reference panel table and I²C stubs?

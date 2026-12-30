@@ -19,7 +19,9 @@ Both ROMs use legacy iNES, mapper 4, 32 KiB PRG and 32 KiB CHR.
 They use horizontal mirroring and no trainer or battery.
 
 `dumper.nes` uses the MIT-0 Base Seven font (`src/dumper/assets/`).
-It probes `$1000–$1FFF`, SPI NOR (`$4160`/`$4161`) and read-only SD DMA (`$4340–$4347`).
+On boot it probes `$1000–$1FFF` and SPI NOR, then dumps `/MASKROM.BIN`.
+Press `START` to blank the LCD (`PPUMASK=$00`) and dump verified 8 MiB
+`/FLASH.BIN`.
 
 ## Dumper card image
 
@@ -38,5 +40,6 @@ to capture screenshots under `build/snap/`.
 Then use the [card injector](../tools/README.md#rom-injection) on a spare image.
 Check the reference slot in [sd-card](../docs/sd-card.md).
 
-A successful NES emulation does not prove A6 Plus compatibility.
-The stock loader and VT LCD setup are still hardware validation tasks.
+Live VT369 hardware verified FAT16 `/GAMES` boot, mask ROM dumping and
+8 MiB SPI NOR dumping.
+The LCD stays solid while `PPUMASK=$00` avoids SD write DMA bus contention.

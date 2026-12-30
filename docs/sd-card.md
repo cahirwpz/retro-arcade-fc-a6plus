@@ -63,5 +63,11 @@ Selecting a replaced entry reprograms NOR `0x100000–0x1FFFFF` on cache miss.
 See [boot](boot.md#staging-and-gametabl-cache) for staging and
 [debug](debug.md#de-bricking-spi-nor) for recovery.
 
-Live hardware testing confirmed custom FAT16 `/GAMES` boot and SDHC DMA reads.
-Reads via `$4340–$4347` target `$7A00` WRAM and require `VT_CTRL_411C=$A1`.
+Hardware testing confirmed custom FAT16 `/GAMES` boot, SDHC reads
+(`$4340–$4347`) and SDHC writes (`$4330–$4337`).
+Both DMA engines target `$7A00` WRAM, require `VT_CTRL_411C=$A1` and clear
+completion via `VT_SD_431C` bit 0 (`$01`).
+
+Disable PPU rendering (`PPUMASK=$00`) during SD write DMA.
+Active scanline fetches contend with the RAM bus, glitching the display and
+duplicating 4-byte DMA words.

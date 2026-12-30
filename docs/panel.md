@@ -25,7 +25,7 @@ No physical failure analysis confirms the cause.
 ## Firmware evidence
 
 The flash fingerprint lives in [firmware](firmware.md). Two routines parse
-LCD tables at file offsets `0x07c263` and `0x0fe5b7`.
+LCD tables at `0x07c263` and `0x0fe5b7` (owner dump: `0x07c263` and `0x0feb6a`).
 The [decoder](../tools/README.md#lcd-initialization) reads the private dump.
 
 The decoded commands match the ST7789 family (R4). The power setup,

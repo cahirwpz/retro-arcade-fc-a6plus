@@ -1,7 +1,7 @@
 # Reference flash firmware
 
 This page identifies the reference SPI NOR dump and its physical layout.
-The owner has not supplied a verified readback of their physical flash.
+Live hardware readback confirmed how the owner's unit compares below.
 
 ## Reference identity
 
@@ -33,6 +33,20 @@ Offsets below are raw SPI NOR byte addresses in `w25q64jv.u3` (observed).
 | `0x100000–0x1FFFFF` | 1 MiB | SD game staging area (16 × 64 KiB blocks) |
 | `0x200000–0x68FFFF` | ~4.6 MiB | Built-in game PRG banks (185 entries) and CHR |
 | `0x690000–0x7FFFFF` | ~1.4 MiB | Built-in game CHR graphics banks |
+
+## Owner flash comparison
+
+Readback via [dumper.nes](../src/README.md) verified an 8 MiB dump of the
+owner's flash (observed on hardware).
+The dump stays outside Git.
+
+- `0x000000–0x07FFFF` (full 512 KiB boot, SD/FAT loader and `bank_3e` LCD
+  driver) matches `w25q64jv.u3` byte-for-byte.
+- `110/128` 8 KiB banks in the first 1 MiB match identically.
+- Menu code (`bank_7f`, `RESET=$EBC4` vs `$E611`) and built-in games
+  (`0x200000–0x7FFFFF`) are a different factory revision.
+- Both ST7789 LCD tables (`0x07c263` and `0x0feb6a`) match the reference
+  tables byte-for-byte. The owner's `bank_7f` omits the reference I²C stubs.
 
 ## Related owners
 

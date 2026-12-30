@@ -1,7 +1,7 @@
-; A6Plus Step 1 read-only diagnostic & card-read probe ROM.
-; Legacy iNES mapper 4 (MMC3), 32 KiB PRG + 32 KiB CHR, horizontal mirroring.
-; Safe on standard NES emulators and real A6Plus VT36x hardware (zero writes
-; to SPI NOR flash or SD card).
+; A6Plus VT369 diagnostic, 4 KiB internal mask ROM dumper, and 8 MiB SPI NOR
+; flash dumper (legacy iNES mapper 4 / MMC3, 32 KiB PRG + 32 KiB CHR).
+; Writes only to preallocated /MASKROM.BIN and /FLASH.BIN slots when their
+; sentinel and LBA stamps match; never writes to SPI NOR flash.
 
 .include "dumper.inc"
 
@@ -41,6 +41,10 @@ sd_rca_hi:      .res 1
 sd_err_step:    .res 1          ; 0=OK, 1..9=failed init/read step
 sd_lba:         .res 4
 sd_arg:         .res 4
+; 8 MiB flash dumper loop counters
+fl_blk:         .res 1          ; 0..127 (64 KiB block)
+fl_sub:         .res 1          ; 0..7 (8 KiB bank within 64 KiB block)
+fl_sec:         .res 1          ; sector counter within bank/block
 
 ; ----------------------------------------------------------------------------
 ; RAM ($0400-$07FF)
@@ -69,6 +73,10 @@ res_wr_err:     .res 1          ; mismatch/error count during read-back
 res_wr_sum:     .res 2          ; Fletcher-16 over read-back /MASKROM.BIN
 res_wr_431c:    .res 1          ; VT_SD_431C value observed on write DMA
 res_wr_431d:    .res 1          ; VT_SD_431D value observed on write DMA
+res_fl_done:    .res 1          ; 0=idle, 1=8M OK, 2=8M error
+res_fl_err:     .res 1          ; DMA timeout count during 8M dump/verify
+res_fl_wsum:    .res 2          ; Fletcher-16 over 8M read from SPI NOR
+res_fl_rsum:    .res 2          ; Fletcher-16 over 8M read back from SD
 res_gpio_b:     .res 1          ; VT_GPIO_B_IN ($414A)
 res_gpio_f:     .res 1          ; VT_GPIO_F_IN ($41EA)
 
@@ -149,7 +157,21 @@ main_loop:
     jsr wait_vblank
     jsr read_pad
     lda pad_new
-    and #$90                    ; A ($80) or START ($10): re-run probes
+    and #$10                    ; START ($10): dump 8 MiB SPI NOR to /FLASH.BIN
+    beq @chk_a
+    lda page_id
+    bne @chk_a
+    lda res_mbr_ok
+    beq @chk_a
+    lda res_flash_ok
+    beq @chk_a
+    jsr dump_flash_8m
+    jsr draw_current_page
+    jsr read_pad
+    jmp main_loop
+@chk_a:
+    lda pad_new
+    and #$80                    ; A ($80): re-run probes
     bne rerun_all
     lda pad_new
     and #$60                    ; B ($40) or SELECT ($20): cycle page

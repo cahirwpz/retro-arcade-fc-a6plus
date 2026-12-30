@@ -1,5 +1,5 @@
 ; Shared equates, zero-page/RAM symbols, and cross-module declarations
-; for the A6Plus Step 1 read-only diagnostic & card-read probe ROM.
+; for the A6Plus VT369 probe, 4 KiB mask ROM, and 8 MiB SPI NOR dumper ROM.
 
 .include "../../disasm/hw.inc"
 
@@ -14,6 +14,7 @@
 .globalzp fb_base_lo, fb_base_hi, fb_src_lo, fb_src_hi
 .globalzp sd_is_sdhc, sd_rca_lo, sd_rca_hi, sd_err_step
 .globalzp sd_lba, sd_arg
+.globalzp fl_blk, fl_sub, fl_sec
 
 ; RAM buffers ($0400-$07FF, defined in main.s)
 .global flash_stub_ram, flash_tmp
@@ -23,6 +24,7 @@
 .global res_mask_ok, res_mask_raw
 .global res_flash_ok, res_flash_raw
 .global res_wr_ok, res_wr_err, res_wr_sum, res_wr_431c, res_wr_431d
+.global res_fl_done, res_fl_err, res_fl_wsum, res_fl_rsum
 .global res_gpio_b, res_gpio_f
 
 ; 512-byte SD DMA sector buffer in WRAM (matches stock bank_3d LDR_SEC_BUF)
@@ -34,20 +36,20 @@ SD_DMA_BUF = $7A00
 
 ; Console / PPU / joypad (console.s)
 .global wait_vblank, read_pad
-.global ppu_off, ppu_on, clear_screen, set_cursor
+.global ppu_off, ppu_on, set_backdrop, clear_screen, set_cursor
 .global putc, puts, print_hex, print_8hex, print_u32, print_4raw
 
 ; Memory & flash probes (probe_mem.s)
-.global probe_mask_rom, probe_flash_xip
+.global probe_mask_rom, probe_flash_xip, install_flash_512_stub
 
 ; Read-only SD/MMC driver and probes (sd_mmc.s)
 .global probe_sd_card, sd_init, sd_read_sector
 
-; SD write DMA and 4 KiB mask ROM dumper (sd_write.s)
-.global dump_mask_rom, sd_write_sector
+; SD write DMA, 4 KiB mask ROM dumper, and 8 MiB flash dumper (sd_write.s)
+.global dump_mask_rom, dump_flash_8m, sd_write_sector
 
 ; Screen renderers (ui.s)
-.global draw_current_page
+.global draw_current_page, draw_flash_progress
 
 .macro SET_PTR addr
     lda #<addr

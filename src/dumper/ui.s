@@ -97,7 +97,45 @@
     lda #1
     jsr draw_slot_status
 
-    ; 4 KiB /MASKROM.BIN dump & read-back verification (row 21)
+    ; Row 21: 8 MiB flash dump status (if run) or 4 KiB /MASKROM.BIN status
+    lda res_fl_done
+    bne @show_8m
+    jmp @show_mask_wr
+@show_8m:
+    PRINT_STR 21, 3, str_fl_pfx
+    lda res_fl_done
+    cmp #1
+    bne @fl_err
+    PUTS_ADDR str_fl_ok
+    lda res_fl_wsum+1
+    jsr print_hex
+    lda res_fl_wsum+0
+    jsr print_hex
+    PUTS_ADDR str_fl_r
+    lda res_fl_rsum+1
+    jsr print_hex
+    lda res_fl_rsum+0
+    jsr print_hex
+    jmp @gpio
+@fl_err:
+    PUTS_ADDR str_wr_er
+    lda res_fl_err
+    jsr print_hex
+    lda #' '
+    jsr putc
+    lda res_fl_wsum+1
+    jsr print_hex
+    lda res_fl_wsum+0
+    jsr print_hex
+    lda #'/'
+    jsr putc
+    lda res_fl_rsum+1
+    jsr print_hex
+    lda res_fl_rsum+0
+    jsr print_hex
+    jmp @gpio
+
+@show_mask_wr:
     PRINT_STR 21, 3, str_sd_wr
     lda res_wr_ok
     beq @wr_fail
@@ -239,7 +277,23 @@
     jmp ppu_on
 .endproc
 
+; Update backdrop ($3F00) while PPU rendering is OFF during 8 MiB dump/verify
+; (A = 0 -> blue $02/$12 for WR, A = 1 -> green $0A/$1A for VF).
+; Note: the A6Plus LCD holds solid while PPUMASK = $00 until ppu_on restores it.
+.proc draw_flash_progress
+    asl a
+    sta tmp0
+    lda fl_blk
+    and #$01
+    ora tmp0
+    tax
+    lda fl_heartbeat_pal,x
+    jmp set_backdrop
+.endproc
+
 .segment "RODATA"
+
+fl_heartbeat_pal: .byte $02, $12, $0A, $1A
 
 ui_slot_row: .byte 17, 19
 ui_lbl_lo:   .byte <str_sd_mask,    <str_sd_flsh
@@ -251,7 +305,7 @@ ui_lba_hi:   .byte >slot_mask_lba,  >slot_flash_lba
 ui_raw_lo:   .byte <res_mask_raw,   <res_flash_raw
 ui_raw_hi:   .byte >res_mask_raw,   >res_flash_raw
 
-str_title:     .asciiz "A6PLUS DUMPER V6 (4K)"
+str_title:     .asciiz "A6PLUS DUMPER V8 (4K+8M)"
 str_rule:      .asciiz "----------------------------"
 str_mask_hdr:  .asciiz "MASK $1000 SUM:"
 str_m00:       .asciiz "00:"
@@ -281,9 +335,12 @@ str_wr_er:     .asciiz "ER="
 str_wr_s:      .asciiz " S="
 str_wr_c:      .asciiz " C="
 str_wr_d:      .asciiz " D="
+str_fl_pfx:    .asciiz "8M  : "
+str_fl_ok:     .asciiz "OK W="
+str_fl_r:      .asciiz " R="
 str_gpio_b:    .asciiz "GPIO B=$"
 str_gpio_f:    .asciiz " F=$"
-str_keys:      .asciiz "A/ST:RERUN  B/SEL:HEX $1000"
+str_keys:      .asciiz "ST:DUMP 8M  A:RUN  B:HEX"
 str_hex_title: .asciiz "MASK ROM "
 str_hex_lo:    .asciiz "$1000-$107F"
 str_hex_hi:    .asciiz "$1080-$10FF"

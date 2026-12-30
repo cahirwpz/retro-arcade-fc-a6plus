@@ -61,6 +61,24 @@
     rts
 .endproc
 
+; Set universal backdrop color ($3F00) while PPU rendering is OFF.
+; Leaves PPUADDR outside $3Fxx so the PPU displays $3F00.
+.proc set_backdrop
+    pha
+    bit PPUSTATUS
+    lda #$3F
+    sta PPUADDR
+    lda #$00
+    sta PPUADDR
+    pla
+    sta PPUDATA
+    lda #$20
+    sta PPUADDR
+    lda #$00
+    sta PPUADDR
+    rts
+.endproc
+
 .proc clear_screen
     bit PPUSTATUS
     lda #$20

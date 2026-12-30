@@ -127,6 +127,59 @@ flash_stub_src:
     rts
 flash_stub_end:
 
+; Copy the 512-byte flash sector reader stub to flash_stub_ram ($0400).
+.proc install_flash_512_stub
+    ldx #0
+@copy:
+    lda flash_512_stub_src,x
+    sta flash_stub_ram,x
+    inx
+    cpx #(flash_512_stub_end - flash_512_stub_src)
+    bne @copy
+    rts
+.endproc
+
+; Position-independent routine copied to flash_stub_ram ($0400).
+; Reads 512 bytes from flash bank (fb_base_hi:fb_base_lo) at (fb_src_hi:fb_src_lo)
+; into SD_DMA_BUF ($7A00-$7BFF), then restores VT_BASE=$0080 (0x100000 staging).
+flash_512_stub_src:
+    lda #$00
+    sta VT_PRG_SIZE
+    sta VT_PRG_BANK0
+    lda fb_base_lo
+    sta VT_BASE_LO
+    lda fb_base_hi
+    sta VT_BASE_HI
+    ldy #0
+@p0:
+    lda (fb_src_lo),y
+    sta SD_DMA_BUF,y
+    iny
+    bne @p0
+    inc fb_src_hi
+@p1:
+    lda (fb_src_lo),y
+    sta SD_DMA_BUF+$100,y
+    iny
+    bne @p1
+    ; Restore 0x100000 staging slot (VT_BASE=$0080, 32K MMC3 window).
+    lda #$80
+    sta VT_BASE_LO
+    lda #$00
+    sta VT_BASE_HI
+    lda #$04
+    sta VT_PRG_SIZE
+    lda #$00
+    sta VT_PRG_BANK0
+    lda #$01
+    sta VT_PRG_BANK1
+    lda #$02
+    sta VT_PRG_BANK2
+    lda #$03
+    sta VT_PRG_BANK3
+    rts
+flash_512_stub_end:
+
 .segment "RODATA"
 
 xip_probes:

@@ -9,7 +9,7 @@ BUILD := build
 ROM := $(BUILD)/hello.nes
 DUMPER_ROM := $(BUILD)/dumper.nes
 DUMPER_CARD := $(BUILD)/dumper-card.img
-DUMPER_SRCS := main console probe_mem sd_mmc ui
+DUMPER_SRCS := main console probe_mem sd_mmc sd_write ui
 DUMPER_OBJS := $(patsubst %,$(BUILD)/dumper/%.o,$(DUMPER_SRCS))
 DOCS := README.md AGENTS.md docs disasm .agents tools src checks
 

@@ -1,13 +1,13 @@
-; VT369 hardware SD Write DMA ($4330-$4337) and 4 KiB /MASKROM.BIN dumper.
-; Writes ONLY to the 8 pre-allocated sectors at slot_mask_lba..slot_mask_lba+7
-; after MBR ($55/$AA) and the MASKROM sentinel have been verified.
+; VT369 hardware SD Write DMA ($4330-$4337), 4 KiB /MASKROM.BIN dumper,
+; and 8 MiB SPI NOR /FLASH.BIN dumper with full read-back verification.
 
 .include "dumper.inc"
 
 .segment "CODE"
 
-; Write all 8 sectors (4096 bytes) of $1000-$1FFF to /MASKROM.BIN, then read
-; all 8 sectors back via $4340-$4347 and verify byte-for-byte + Fletcher-16.
+; ----------------------------------------------------------------------------
+; Dump 4 KiB VT369 internal mask ROM ($1000-$1FFF) to /MASKROM.BIN
+; ----------------------------------------------------------------------------
 .proc dump_mask_rom
     lda #0
     sta res_wr_ok
@@ -31,7 +31,6 @@
     lda #0
     sta hex_off                 ; sector index 0..7
 @wr_loop:
-    ; Copy 512 bytes from ($1000 + hex_off * $200) to SD_DMA_BUF ($7A00-$7BFF).
     lda #0
     sta ptr_lo
     lda hex_off
@@ -65,7 +64,6 @@
     lda #0
     sta hex_off
 @rd_loop:
-    ; Clear SD_DMA_BUF before reading back from card.
     lda #0
     tax
 @clr_buf:
@@ -108,7 +106,6 @@
     cmp #8
     bne @rd_loop
 
-    ; Mark OK only if zero mismatches and checksum equals probe_mask_rom.
     lda res_wr_err
     bne @exit
     lda res_wr_sum+0
@@ -120,6 +117,161 @@
     lda #1
     sta res_wr_ok
 @exit:
+    rts
+.endproc
+
+; ----------------------------------------------------------------------------
+; Dump full 8 MiB SPI NOR flash (0x000000-0x7FFFFF) to /FLASH.BIN
+; 128 x 64 KiB blocks = 1024 x 8 KiB banks = 16384 sectors of 512 bytes.
+; ----------------------------------------------------------------------------
+.proc dump_flash_8m
+    lda #0
+    sta res_fl_done
+    sta res_fl_err
+    sta res_fl_wsum+0
+    sta res_fl_wsum+1
+    sta res_fl_rsum+0
+    sta res_fl_rsum+1
+
+    ; Disarm sentinel flag so START cannot accidentally re-dump twice.
+    sta res_flash_ok
+
+    ; Disable PPU rendering for the entire dump + verify so scanline fetches
+    ; never contend with VT369 SD DMA ($4330-$4347) or SPI NOR XIP reads.
+    jsr ppu_off
+    jsr install_flash_512_stub
+
+    ; --- Pass 1: stream all 16,384 flash sectors -> /FLASH.BIN ---
+    jsr load_flash_start_lba
+    lda #0
+    sta fb_base_lo
+    sta fb_base_hi
+    sta fl_blk
+@wr_blk:
+    lda #0                      ; phase 0 = WR
+    jsr draw_flash_progress
+
+    lda #8                      ; 8 x 8 KiB banks = 64 KiB
+    sta fl_sub
+@wr_bank:
+    lda #0
+    sta fl_sec                  ; 16 x 512-byte sectors per 8 KiB bank
+@wr_sec:
+    lda #0
+    sta fb_src_lo
+    lda fl_sec
+    asl a
+    clc
+    adc #$80
+    sta fb_src_hi
+    jsr flash_stub_ram          ; copy 512 B from flash bank -> SD_DMA_BUF
+
+    ; Fold 512 bytes into res_fl_wsum (Fletcher-16 mod 256).
+    lda res_fl_wsum+0
+    ldx res_fl_wsum+1
+    jsr fold_512_buf
+    sta res_fl_wsum+0
+    stx res_fl_wsum+1
+
+    jsr sd_write_sector
+    bcc @wr_ok
+    jsr inc_fl_err
+@wr_ok:
+    jsr inc_sd_lba
+    inc fl_sec
+    lda fl_sec
+    cmp #16
+    bne @wr_sec
+
+    inc fb_base_lo
+    bne @no_bhi
+    inc fb_base_hi
+@no_bhi:
+    dec fl_sub
+    bne @wr_bank
+
+    inc fl_blk
+    lda fl_blk
+    cmp #128
+    bne @wr_blk
+
+    ; --- Pass 2: read back all 16,384 sectors from /FLASH.BIN & checksum ---
+    jsr load_flash_start_lba
+    lda #0
+    sta fl_blk
+@vf_blk:
+    lda #1                      ; phase 1 = VF
+    jsr draw_flash_progress
+
+    lda #128                    ; 128 sectors = 64 KiB
+    sta fl_sec
+@vf_sec:
+    jsr sd_read_sector
+    bcc @vf_ok
+    jsr inc_fl_err
+    jmp @vf_next
+@vf_ok:
+    lda res_fl_rsum+0
+    ldx res_fl_rsum+1
+    jsr fold_512_buf
+    sta res_fl_rsum+0
+    stx res_fl_rsum+1
+@vf_next:
+    jsr inc_sd_lba
+    dec fl_sec
+    bne @vf_sec
+
+    inc fl_blk
+    lda fl_blk
+    cmp #128
+    bne @vf_blk
+
+    ; Verify zero DMA errors and identical write/read Fletcher-16 checksums.
+    lda res_fl_err
+    bne @fail
+    lda res_fl_wsum+0
+    cmp res_fl_rsum+0
+    bne @fail
+    lda res_fl_wsum+1
+    cmp res_fl_rsum+1
+    bne @fail
+    lda #1
+    sta res_fl_done
+    jmp @restore
+@fail:
+    lda #2
+    sta res_fl_done
+@restore:
+    lda #$02                    ; restore normal dark-blue UI backdrop
+    jmp set_backdrop
+.endproc
+
+; Fold 512 bytes in SD_DMA_BUF ($7A00-$7BFF) into Fletcher-16 (A=sum0, X=sum1).
+; Returns updated A=sum0, X=sum1.
+.proc fold_512_buf
+    stx tmp1                    ; tmp1 = sum1
+    ldy #0
+@p0:
+    clc
+    adc SD_DMA_BUF,y
+    sta tmp0                    ; save sum0
+    clc
+    adc tmp1
+    sta tmp1
+    lda tmp0
+    iny
+    bne @p0
+@p1:
+    clc
+    adc SD_DMA_BUF+$100,y
+    sta tmp0
+    clc
+    adc tmp1
+    sta tmp1
+    lda tmp0
+    iny
+    bne @p1
+    ldx tmp1
     rts
 .endproc
 
@@ -143,7 +295,15 @@
 .proc inc_wr_err
     inc res_wr_err
     bne @ok
-    dec res_wr_err              ; saturate at $FF
+    dec res_wr_err
+@ok:
+    rts
+.endproc
+
+.proc inc_fl_err
+    inc res_fl_err
+    bne @ok
+    dec res_fl_err
 @ok:
     rts
 .endproc
@@ -166,8 +326,33 @@
     rts
 .endproc
 
+; Set sd_lba = slot_flash_lba.
+.proc load_flash_start_lba
+    ldx #3
+@cp:
+    lda slot_flash_lba,x
+    sta sd_lba,x
+    dex
+    bpl @cp
+    rts
+.endproc
+
+; Increment 32-bit sd_lba by 1.
+.proc inc_sd_lba
+    inc sd_lba+0
+    bne @done
+    inc sd_lba+1
+    bne @done
+    inc sd_lba+2
+    bne @done
+    inc sd_lba+3
+@done:
+    rts
+.endproc
+
 ; Write 512 bytes from SD_DMA_BUF ($7A00) to sd_lba via $4330-$4337.
-; Snapshots observed VT_SD_431C and VT_SD_431D bits for tuning 8 MiB dumps.
+; Polls confirmed VT_SD_431C bit 0 ($01) and VT_SD_STAT0 bit 0 (busy).
+; Returns C=0 on success, C=1 on timeout.
 .proc sd_write_sector
     lda sd_is_sdhc
     bne @sdhc
@@ -218,48 +403,42 @@
     lda sd_arg+3
     sta VT_DMA_WR_4337
 
-    ; Poll VT_SD_431C (any bit) for up to ~135 ms and record observed flags.
-    lda #$60
+    ; Poll confirmed VT_SD_431C bit 0 (bounded ~180 ms for SD card wear leveling).
+    lda #$80
     sta tmp0
     ldx #0
 @wait:
     lda VT_SD_431C
+    and #$01
     bne @got_431c
     dex
     bne @wait
     dec tmp0
     bne @wait
-    jmp @snap_d
+    sec
+    rts
 @got_431c:
-    sta VT_SD_431C              ; ack status bits
+    lda #$01
+    sta VT_SD_431C
     ora res_wr_431c
     sta res_wr_431c
-@snap_d:
     lda VT_SD_431D
     ora res_wr_431d
     sta res_wr_431d
 
-    ; Bounded wait for VT_SD_STAT0 bit 0 clear + brief card-programming settle.
-    lda #$20
+    ; Wait for SD controller busy flag (VT_SD_STAT0 bit 0) to clear.
+    lda #$40
     sta tmp0
     ldx #0
 @busy:
     lda VT_SD_STAT0
     and #$01
-    beq @settle
+    beq @ok
     dex
     bne @busy
     dec tmp0
     bne @busy
-@settle:
-    lda #$28
-    sta tmp0
-    ldx #0
-@dly:
-    dex
-    bne @dly
-    dec tmp0
-    bne @dly
+@ok:
     clc
     rts
 .endproc

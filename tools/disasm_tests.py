@@ -120,3 +120,116 @@ class DisasmMapTests(unittest.TestCase):
                 allow_unknown=True,
             )
             self.assertEqual(len(written2), 1)
+
+    def test_static_info_validation_rejects_bad_ranges_and_labels(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            base = (
+                'GLOBAL { CPU "6502"; STARTADDR $E000; INPUTOFFS $0000; '
+                "INPUTSIZE $0010; COMMENTS 4; };\n"
+            )
+            cases = [
+                (
+                    "overlap.info",
+                    base
+                    + "RANGE { START $E000; END $E005; TYPE Code; };\n"
+                    + "RANGE { START $E005; END $E00F; TYPE Code; };\n",
+                ),
+                (
+                    "oob_range.info",
+                    base + "RANGE { START $E000; END $E010; TYPE Code; };\n",
+                ),
+                (
+                    "oob_label.info",
+                    base
+                    + 'LABEL { NAME "bad"; ADDR $E010; };\n'
+                    + "RANGE { START $E000; END $E00F; TYPE Code; };\n",
+                ),
+                (
+                    "skip_label.info",
+                    base
+                    + 'LABEL { NAME "in_skip"; ADDR $E008; };\n'
+                    + "RANGE { START $E000; END $E007; TYPE Code; };\n"
+                    + "RANGE { START $E008; END $E00F; TYPE Skip; };\n",
+                ),
+                (
+                    "dup_label.info",
+                    base
+                    + 'LABEL { NAME "a"; ADDR $E000; };\n'
+                    + 'LABEL { NAME "b"; ADDR $E000; };\n',
+                ),
+            ]
+            for name, content in cases:
+                with self.subTest(case=name):
+                    path = root / name
+                    path.write_text(content, encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        disasm.parse_segment(path)
+
+    def test_rejects_asminc_label_collision(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            map_dir = root / "disasm"
+            map_dir.mkdir()
+            (map_dir / "hw.inc").write_text(
+                "SHARED_PORT = $E000 ; collides with segment label\n", encoding="utf-8"
+            )
+            (map_dir / "dup.info").write_text(
+                'GLOBAL { CPU "6502"; STARTADDR $E000; INPUTOFFS $0000; '
+                "INPUTSIZE $0004; COMMENTS 4; };\n"
+                'ASMINC { FILE "disasm/hw.inc"; };\n'
+                'LABEL { NAME "seg_entry"; ADDR $E000; };\n'
+                "RANGE { START $E000; END $E003; TYPE Code; };\n",
+                encoding="utf-8",
+            )
+            img = root / "synth.u3"
+            img.write_bytes(bytes([0xEA] * 4))
+            with self.assertRaisesRegex(ValueError, "collides"):
+                disasm.render(
+                    img, "dup", disasm_dir=map_dir, cwd=root, allow_unknown=True
+                )
+
+    def test_lint_catches_mid_instruction_labels_and_illegal_bytes(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            map_dir = root / "disasm"
+            map_dir.mkdir()
+            # $E000: A9 00 (LDA #$00), $E002: 4C 05 E0 (JMP $E005 -> mid-insn!),
+            # $E005: 02 02 (illegal NMOS opcodes), $E007: 60 (RTS)
+            # Named label bad_entry sits at $E001 (inside LDA #$00).
+            (map_dir / "linty.info").write_text(
+                'GLOBAL { CPU "6502"; STARTADDR $E000; INPUTOFFS $0000; '
+                "INPUTSIZE $0008; COMMENTS 4; };\n"
+                'LABEL { NAME "bad_entry"; ADDR $E001; };\n'
+                "RANGE { START $E000; END $E007; TYPE Code; };\n",
+                encoding="utf-8",
+            )
+            img = root / "synth.u3"
+            img.write_bytes(bytes([0xA9, 0x00, 0x4C, 0x01, 0xE0, 0x02, 0x02, 0x60]))
+
+            reports = disasm.lint_segments(
+                img, ["linty"], disasm_dir=map_dir, cwd=root, allow_unknown=True
+            )
+            self.assertEqual(len(reports), 1)
+            rep = reports[0]
+            err_kinds = [e["kind"] for e in rep["errors"]]
+            warn_kinds = [w["kind"] for w in rep["warnings"]]
+            self.assertIn("named-mid-instruction", err_kinds)
+            self.assertIn("code-illegal-byte", warn_kinds)
+
+            # Fix the label ($E000) and split $E005-$E006 as ByteTable -> clean!
+            (map_dir / "linty.info").write_text(
+                'GLOBAL { CPU "6502"; STARTADDR $E000; INPUTOFFS $0000; '
+                "INPUTSIZE $0008; COMMENTS 4; };\n"
+                'LABEL { NAME "good_entry"; ADDR $E000; };\n'
+                "RANGE { START $E000; END $E004; TYPE Code; };\n"
+                "RANGE { START $E005; END $E006; TYPE ByteTable; };\n"
+                "RANGE { START $E007; END $E007; TYPE Code; };\n",
+                encoding="utf-8",
+            )
+            img.write_bytes(bytes([0xA9, 0x00, 0x4C, 0x00, 0xE0, 0x02, 0x02, 0x60]))
+            clean = disasm.lint_segments(
+                img, ["linty"], disasm_dir=map_dir, cwd=root, allow_unknown=True
+            )[0]
+            self.assertEqual(clean["errors"], [])
+            self.assertEqual(clean["warnings"], [])

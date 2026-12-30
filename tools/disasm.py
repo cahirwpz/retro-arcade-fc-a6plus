@@ -1,9 +1,12 @@
 """Run da65 against tracked segment .info maps without modifying source dumps.
 
 Each tracked .info file under disasm/ defines GLOBAL bounds (STARTADDR,
-INPUTOFFS, INPUTSIZE) and references shared .inc symbol files via ASMINC.
+INPUTOFFS, INPUTSIZE), LABEL/RANGE entries, and shared .inc symbol files via
+ASMINC. The module also provides static .info validation and listing linting
+to catch misaligned labels and unsplit inline data tables.
 """
 
+import itertools
 import re
 import shutil
 import subprocess
@@ -21,12 +24,36 @@ _GLOBAL_RE = re.compile(r"\bGLOBAL\s*\{([^}]*)\}\s*;", re.IGNORECASE | re.DOTALL
 _ASMINC_RE = re.compile(
     r'\bASMINC\s*\{[^}]*\bFILE\s+"([^"]+)"[^}]*\}\s*;', re.IGNORECASE | re.DOTALL
 )
+_RANGE_RE = re.compile(r"\bRANGE\s*\{([^}]*)\}\s*;", re.IGNORECASE | re.DOTALL)
+_LABEL_RE = re.compile(r"\bLABEL\s*\{([^}]*)\}\s*;", re.IGNORECASE | re.DOTALL)
 _FIELD_RE = {
     "start_addr": re.compile(r"\bSTARTADDR\s+(\$[0-9A-Fa-f]+|\d+)\s*;", re.IGNORECASE),
     "input_offs": re.compile(r"\bINPUTOFFS\s+(\$[0-9A-Fa-f]+|\d+)\s*;", re.IGNORECASE),
     "input_size": re.compile(r"\bINPUTSIZE\s+(\$[0-9A-Fa-f]+|\d+)\s*;", re.IGNORECASE),
 }
-_EQUATE_RE = re.compile(r"^\s*[A-Za-z_][A-Za-z0-9_]*\s*:?=\s*([^;]+?)(?:;(.*))?$")
+_RANGE_START_RE = re.compile(r"\bSTART\s+(\$[0-9A-Fa-f]+|\d+)\s*;", re.IGNORECASE)
+_RANGE_END_RE = re.compile(r"\bEND\s+(\$[0-9A-Fa-f]+|\d+)\s*;", re.IGNORECASE)
+_RANGE_TYPE_RE = re.compile(r"\bTYPE\s+([A-Za-z_][A-Za-z0-9_]*)\s*;", re.IGNORECASE)
+_LABEL_NAME_RE = re.compile(r'\bNAME\s+"([^"]+)"\s*;', re.IGNORECASE)
+_LABEL_ADDR_RE = re.compile(r"\bADDR\s+(\$[0-9A-Fa-f]+|\d+)\s*;", re.IGNORECASE)
+_EQUATE_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:?=\s*([^;]+?)(?:;(.*))?$")
+_MID_INSN_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:=\s*\*\s*\+\s*(\d+)\b")
+_BYTE_LINE_RE = re.compile(
+    r"^(?:[A-Za-z_][A-Za-z0-9_]*:\s*)?\.byte\s+.*;\s*([0-9A-Fa-f]{4})\b"
+)
+
+
+@dataclass(frozen=True)
+class RangeSpec:
+    start: int
+    end: int
+    kind: str
+
+
+@dataclass(frozen=True)
+class LabelSpec:
+    name: str
+    addr: int
 
 
 @dataclass(frozen=True)
@@ -37,6 +64,12 @@ class Segment:
     input_offs: int
     input_size: int
     asmincs: tuple[str, ...]
+    ranges: tuple[RangeSpec, ...] = ()
+    labels: tuple[LabelSpec, ...] = ()
+
+    @property
+    def end_addr(self) -> int:
+        return self.start_addr + self.input_size - 1
 
     def to_dict(self) -> dict:
         return {
@@ -50,18 +83,24 @@ class Segment:
 
 
 def _parse_da65_int(token: str) -> int:
-    if token.startswith("$"):
-        return int(token[1:], 16)
-    return int(token, 10)
+    text = token.strip()
+    if text.startswith("$"):
+        return int(text[1:], 16)
+    return int(text, 10)
 
 
-def validate_inc(path: Path) -> None:
+def _strip_info_comments(text: str) -> str:
+    return "\n".join(line.split("#", 1)[0] for line in text.splitlines())
+
+
+def validate_inc(path: Path) -> dict[int, str]:
     """Verify every equate line has a non-empty inline ';' comment.
 
     Pinned da65 (eebf54af) passes NULL to SetComment() when an ASMINC equate
-    has no trailing comment, causing a crash.
+    has no trailing comment, causing a crash. Returns {addr: name} for equates.
     """
     text = path.read_text(encoding="utf-8")
+    equates: dict[int, str] = {}
     for lineno, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith(";"):
@@ -69,16 +108,88 @@ def validate_inc(path: Path) -> None:
         match = _EQUATE_RE.match(raw)
         if not match:
             raise ValueError(f"{path.name}:{lineno}: unsupported ASMINC line")
-        comment = match.group(2)
+        name, val_str, comment = match.group(1), match.group(2), match.group(3)
         if comment is None or not comment.strip():
             raise ValueError(
                 f"{path.name}:{lineno}: missing inline ';' comment (da65 ASMINC crash)"
             )
+        try:
+            addr = _parse_da65_int(val_str)
+        except ValueError:
+            continue
+        equates[addr] = name
+    return equates
+
+
+def _parse_ranges(text: str, info_name: str, lo: int, hi: int) -> tuple[RangeSpec, ...]:
+    ranges: list[RangeSpec] = []
+    for match in _RANGE_RE.finditer(text):
+        body = match.group(1)
+        m_start = _RANGE_START_RE.search(body)
+        m_end = _RANGE_END_RE.search(body)
+        m_type = _RANGE_TYPE_RE.search(body)
+        if not (m_start and m_end and m_type):
+            raise ValueError(f"{info_name}: RANGE requires START, END, and TYPE")
+        start = _parse_da65_int(m_start.group(1))
+        end = _parse_da65_int(m_end.group(1))
+        kind = m_type.group(1)
+        if start > end:
+            raise ValueError(f"{info_name}: RANGE ${start:04x}-${end:04x} inverted")
+        if start < lo or end > hi:
+            raise ValueError(
+                f"{info_name}: RANGE ${start:04x}-${end:04x} outside "
+                f"segment ${lo:04x}-${hi:04x}"
+            )
+        ranges.append(RangeSpec(start=start, end=end, kind=kind))
+    ordered = sorted(ranges, key=lambda r: (r.start, r.end))
+    for prev, curr in itertools.pairwise(ordered):
+        if curr.start <= prev.end:
+            raise ValueError(
+                f"{info_name}: overlapping RANGEs "
+                f"${prev.start:04x}-${prev.end:04x} and "
+                f"${curr.start:04x}-${curr.end:04x}"
+            )
+    return tuple(ordered)
+
+
+def _parse_labels(
+    text: str, info_name: str, lo: int, hi: int, ranges: tuple[RangeSpec, ...]
+) -> tuple[LabelSpec, ...]:
+    labels: list[LabelSpec] = []
+    skip_ranges = [r for r in ranges if r.kind.lower() == "skip"]
+    seen_addrs: dict[int, str] = {}
+    for match in _LABEL_RE.finditer(text):
+        body = match.group(1)
+        m_name = _LABEL_NAME_RE.search(body)
+        m_addr = _LABEL_ADDR_RE.search(body)
+        if not (m_name and m_addr):
+            raise ValueError(f"{info_name}: LABEL requires NAME and ADDR")
+        name = m_name.group(1)
+        addr = _parse_da65_int(m_addr.group(1))
+        if addr < lo or addr > hi:
+            raise ValueError(
+                f"{info_name}: LABEL {name} (${addr:04x}) outside "
+                f"segment ${lo:04x}-${hi:04x}"
+            )
+        if addr in seen_addrs:
+            raise ValueError(
+                f"{info_name}: duplicate LABEL address ${addr:04x} "
+                f"({seen_addrs[addr]} and {name})"
+            )
+        for skip in skip_ranges:
+            if skip.start <= addr <= skip.end:
+                raise ValueError(
+                    f"{info_name}: LABEL {name} (${addr:04x}) inside "
+                    f"Skip range ${skip.start:04x}-${skip.end:04x}"
+                )
+        seen_addrs[addr] = name
+        labels.append(LabelSpec(name=name, addr=addr))
+    return tuple(labels)
 
 
 def parse_segment(info_path: Path) -> Segment:
-    """Parse GLOBAL bounds and ASMINC paths from a da65 .info file."""
-    text = info_path.read_text(encoding="utf-8")
+    """Parse and statically validate GLOBAL, ASMINC, RANGE, and LABEL blocks."""
+    text = _strip_info_comments(info_path.read_text(encoding="utf-8"))
     glob = _GLOBAL_RE.search(text)
     if not glob:
         raise ValueError(f"{info_path.name}: missing GLOBAL block")
@@ -95,14 +206,20 @@ def parse_segment(info_path: Path) -> Segment:
         raise ValueError(f"{info_path.name}: STARTADDR out of 16-bit range")
     if values["start_addr"] + values["input_size"] > 0x10000:
         raise ValueError(f"{info_path.name}: segment overflows 6502 address space")
+    lo = values["start_addr"]
+    hi = lo + values["input_size"] - 1
     asmincs = tuple(_ASMINC_RE.findall(text))
+    ranges = _parse_ranges(text, info_path.name, lo, hi)
+    labels = _parse_labels(text, info_path.name, lo, hi, ranges)
     return Segment(
         name=info_path.stem,
         info_path=info_path,
-        start_addr=values["start_addr"],
+        start_addr=lo,
         input_offs=values["input_offs"],
         input_size=values["input_size"],
         asmincs=asmincs,
+        ranges=ranges,
+        labels=labels,
     )
 
 
@@ -151,11 +268,20 @@ def _run_da65(
     da65_bin: Path,
     cwd: Path,
 ) -> str:
+    inc_equates: dict[int, tuple[str, str]] = {}
     for rel in segment.asmincs:
         inc_path = (cwd / rel).resolve()
         if not inc_path.is_file():
             raise ValueError(f"{segment.info_path.name}: missing ASMINC file {rel}")
-        validate_inc(inc_path)
+        for addr, name in validate_inc(inc_path).items():
+            inc_equates[addr] = (name, inc_path.name)
+    for lbl in segment.labels:
+        if lbl.addr in inc_equates:
+            inc_name, inc_file = inc_equates[lbl.addr]
+            raise ValueError(
+                f"{segment.info_path.name}: LABEL {lbl.name} (${lbl.addr:04x}) "
+                f"collides with {inc_name} in {inc_file}"
+            )
     cmd = [str(da65_bin), "-i", str(segment.info_path.resolve()), str(image_path)]
     proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=False)
     if proc.returncode != 0:
@@ -164,36 +290,96 @@ def _run_da65(
     return proc.stdout
 
 
-def render(
-    image_path: Path,
-    segment_name: str,
-    *,
-    disasm_dir: Path = DISASM_DIR,
-    da65_bin: Path | None = None,
-    cwd: Path = REPO_ROOT,
-    allow_unknown: bool = False,
-) -> str:
-    segments = {s.name: s for s in list_segments(disasm_dir)}
-    if segment_name not in segments:
-        known = ", ".join(sorted(segments))
-        raise ValueError(f"unknown segment '{segment_name}'; known: {known}")
-    seg = segments[segment_name]
-    resolved = _validate_image(image_path, [seg], allow_unknown=allow_unknown)
-    exe = da65_bin if da65_bin is not None else find_da65()
-    return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
+def _in_code_range(addr: int, segment: Segment) -> bool:
+    if not segment.ranges:
+        return segment.start_addr <= addr <= segment.end_addr
+    for rng in segment.ranges:
+        if rng.start <= addr <= rng.end:
+            return rng.kind.lower() == "code"
+    return False
 
 
-def write_listings(
-    image_path: Path,
-    segment_names: list[str] | None,
-    output_dir: Path,
-    *,
-    disasm_dir: Path = DISASM_DIR,
-    da65_bin: Path | None = None,
-    cwd: Path = REPO_ROOT,
-    force: bool = False,
-    allow_unknown: bool = False,
-) -> list[dict]:
+def lint_listing(listing: str, segment: Segment) -> dict:
+    """Inspect a da65 listing for misaligned labels and unsplit inline data.
+
+    Returns {"segment": name, "errors": [...], "warnings": [...]}.
+    - errors: named .info LABEL emitted as 'name := * + N' (off-by-N or table).
+    - warnings: auto 'Lxxxx := * + N' labels and '.byte' spans inside Code.
+    """
+    named_labels = {lbl.name: lbl.addr for lbl in segment.labels}
+    errors: list[dict] = []
+    warnings: list[dict] = []
+    byte_hits: list[tuple[int, int]] = []
+
+    for lineno, raw in enumerate(listing.splitlines(), 1):
+        mid = _MID_INSN_RE.match(raw)
+        if mid:
+            sym = mid.group(1)
+            offset = int(mid.group(2))
+            if sym in named_labels:
+                errors.append(
+                    {
+                        "kind": "named-mid-instruction",
+                        "line": lineno,
+                        "symbol": sym,
+                        "addr": f"${named_labels[sym]:04x}",
+                        "detail": f"{sym} := * + {offset}",
+                    }
+                )
+            else:
+                warnings.append(
+                    {
+                        "kind": "auto-mid-instruction",
+                        "line": lineno,
+                        "symbol": sym,
+                        "detail": f"{sym} := * + {offset}",
+                    }
+                )
+            continue
+        bmatch = _BYTE_LINE_RE.match(raw.strip())
+        if bmatch:
+            addr = int(bmatch.group(1), 16)
+            if _in_code_range(addr, segment):
+                byte_hits.append((lineno, addr))
+
+    # Group nearby illegal-opcode .byte hits inside Code ranges into spans.
+    if byte_hits:
+        span_start_line, span_start_addr = byte_hits[0]
+        span_end_addr = span_start_addr
+        count = 1
+        for lineno, addr in byte_hits[1:]:
+            if addr <= span_end_addr + 4:
+                span_end_addr = addr
+                count += 1
+            else:
+                warnings.append(
+                    {
+                        "kind": "code-illegal-byte",
+                        "line": span_start_line,
+                        "start": f"${span_start_addr:04x}",
+                        "end": f"${span_end_addr:04x}",
+                        "count": count,
+                    }
+                )
+                span_start_line, span_start_addr = lineno, addr
+                span_end_addr = addr
+                count = 1
+        warnings.append(
+            {
+                "kind": "code-illegal-byte",
+                "line": span_start_line,
+                "start": f"${span_start_addr:04x}",
+                "end": f"${span_end_addr:04x}",
+                "count": count,
+            }
+        )
+
+    return {"segment": segment.name, "errors": errors, "warnings": warnings}
+
+
+def _select_segments(
+    segment_names: list[str] | None, disasm_dir: Path
+) -> list[Segment]:
     all_segments = {s.name: s for s in list_segments(disasm_dir)}
     if segment_names is None:
         selected = [all_segments[name] for name in sorted(all_segments)]
@@ -206,7 +392,56 @@ def write_listings(
             selected.append(all_segments[name])
     if not selected:
         raise ValueError("no segments selected")
+    return selected
 
+
+def render(
+    image_path: Path,
+    segment_name: str,
+    *,
+    disasm_dir: Path = DISASM_DIR,
+    da65_bin: Path | None = None,
+    cwd: Path = REPO_ROOT,
+    allow_unknown: bool = False,
+) -> str:
+    seg = _select_segments([segment_name], disasm_dir)[0]
+    resolved = _validate_image(image_path, [seg], allow_unknown=allow_unknown)
+    exe = da65_bin if da65_bin is not None else find_da65()
+    return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
+
+
+def lint_segments(
+    image_path: Path,
+    segment_names: list[str] | None,
+    *,
+    disasm_dir: Path = DISASM_DIR,
+    da65_bin: Path | None = None,
+    cwd: Path = REPO_ROOT,
+    allow_unknown: bool = False,
+) -> list[dict]:
+    selected = _select_segments(segment_names, disasm_dir)
+    resolved = _validate_image(image_path, selected, allow_unknown=allow_unknown)
+    exe = da65_bin if da65_bin is not None else find_da65()
+    reports: list[dict] = []
+    for seg in selected:
+        listing = _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
+        reports.append(lint_listing(listing, seg))
+    return reports
+
+
+def write_listings(
+    image_path: Path,
+    segment_names: list[str] | None,
+    output_dir: Path,
+    *,
+    disasm_dir: Path = DISASM_DIR,
+    da65_bin: Path | None = None,
+    cwd: Path = REPO_ROOT,
+    force: bool = False,
+    allow_unknown: bool = False,
+    lint: bool = False,
+) -> list[dict]:
+    selected = _select_segments(segment_names, disasm_dir)
     resolved = _validate_image(image_path, selected, allow_unknown=allow_unknown)
     exe = da65_bin if da65_bin is not None else find_da65()
 
@@ -221,11 +456,14 @@ def write_listings(
     for seg, dst in targets:
         listing = _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
         dst.write_text(listing, encoding="utf-8")
-        written.append(
-            {
-                "segment": seg.name,
-                "output": str(dst),
-                "bytes": len(listing.encode("utf-8")),
-            }
-        )
+        entry: dict = {
+            "segment": seg.name,
+            "output": str(dst),
+            "bytes": len(listing.encode("utf-8")),
+        }
+        if lint:
+            report = lint_listing(listing, seg)
+            entry["errors"] = report["errors"]
+            entry["warnings"] = report["warnings"]
+        written.append(entry)
     return written

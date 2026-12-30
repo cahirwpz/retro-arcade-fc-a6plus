@@ -23,7 +23,7 @@ LABEL { NAME "handoff_to_menu";     ADDR $C2BD; COMMENT "Set HANDOFF_MODE, VT_BA
 LABEL { NAME "handoff_to_menu_raw"; ADDR $C2E5; COMMENT "Jump to menu at VT_BASE=$0040 without updating $0FF0"; };
 LABEL { NAME "ldr_sfx_play";        ADDR $C307; COMMENT "Map bank $38/$39 audio driver and trigger SFX"; };
 LABEL { NAME "ldr_draw_loading_ui"; ADDR $C334; COMMENT "Load progress-bar tiles, OAM, and extended palette"; };
-LABEL { NAME "ldr_load_ext_pal";    ADDR $C370; COMMENT "OAM DMA and copy 256-byte palette table to $5000/$5200"; };
+LABEL { NAME "ldr_load_ext_pal";    ADDR $C36F; COMMENT "OAM DMA and copy 256-byte palette table to $5000/$5200"; };
 LABEL { NAME "ldr_ui_data";         ADDR $C3AF; COMMENT "Loader UI tiles, attributes, and palette tables"; };
 LABEL { NAME "ldr_ext_pal_table";   ADDR $C9C0; COMMENT "256-byte palette data copied to VT_EXT_PAL_5000/5200"; };
 LABEL { NAME "ldr_oam_clear";       ADDR $CAC0; COMMENT "Hide OAM sprites and clear loader state"; };

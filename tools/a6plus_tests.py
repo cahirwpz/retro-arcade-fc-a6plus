@@ -163,3 +163,30 @@ class CliTests(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(json.loads(out)["segment"], "bank_7f")
         self.assertTrue(out_file.is_file())
+
+    def test_disasm_lint_and_strict_flags(self):
+        flash = self.root / "synth.u3"
+        flash.write_bytes(bytes([0xEA]) * 0x100000)
+
+        code, out, err = run_cli(
+            ["disasm", str(flash), "--segment", "bank_7f", "--strict"]
+        )
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--lint", err)
+
+        code, out, err = run_cli(
+            [
+                "disasm",
+                str(flash),
+                "--segment",
+                "ram_0800",
+                "--allow-unknown",
+                "--lint",
+                "--strict",
+            ]
+        )
+        self.assertEqual((code, err), (0, ""))
+        lint_rep = json.loads(out)["lint"][0]
+        self.assertEqual(lint_rep["segment"], "ram_0800")
+        self.assertEqual(lint_rep["errors"], [])
+        self.assertEqual(lint_rep["warnings"], [])

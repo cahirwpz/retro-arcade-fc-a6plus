@@ -103,6 +103,16 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="allow disassembling a dump that does not match the reference SHA-1",
     )
+    dis.add_argument(
+        "--lint",
+        action="store_true",
+        help="check rendered listings for mid-instruction labels and inline data",
+    )
+    dis.add_argument(
+        "--strict",
+        action="store_true",
+        help="with --lint, fail on warnings as well as errors",
+    )
     return p
 
 
@@ -135,26 +145,46 @@ def run(args: argparse.Namespace) -> dict:
     )
 
 
-def run_disasm(args: argparse.Namespace) -> dict | str:
+def _lint_failed(reports: list[dict], *, strict: bool) -> bool:
+    for rep in reports:
+        if rep.get("errors"):
+            return True
+        if strict and rep.get("warnings"):
+            return True
+    return False
+
+
+def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
+    if args.strict and not args.lint:
+        raise ValueError("--strict requires --lint")
     if args.list:
-        return {"segments": [seg.to_dict() for seg in disasm.list_segments()]}
+        return {"segments": [seg.to_dict() for seg in disasm.list_segments()]}, 0
     if args.image is None:
         raise ValueError("image path required unless --list is specified")
     if bool(args.segment) == bool(args.all):
         raise ValueError("specify exactly one of --segment or --all (or use --list)")
+    if args.lint and args.output is None and args.output_dir is None:
+        names = None if args.all else [args.segment]
+        reports = disasm.lint_segments(
+            args.image, names, allow_unknown=args.allow_unknown
+        )
+        code = 1 if _lint_failed(reports, strict=args.strict) else 0
+        return {"lint": reports}, code
     if args.all:
         if args.output is not None:
             raise ValueError("use --output-dir (not --output) with --all")
         if args.output_dir is None:
-            raise ValueError("--output-dir is required with --all")
+            raise ValueError("--output-dir is required with --all (unless --lint)")
         written = disasm.write_listings(
             args.image,
             None,
             args.output_dir,
             force=args.force,
             allow_unknown=args.allow_unknown,
+            lint=args.lint,
         )
-        return {"written": written}
+        code = 1 if args.lint and _lint_failed(written, strict=args.strict) else 0
+        return {"written": written}, code
     if args.output is not None and args.output_dir is not None:
         raise ValueError("specify at most one of --output or --output-dir")
     if args.output_dir is not None:
@@ -164,26 +194,39 @@ def run_disasm(args: argparse.Namespace) -> dict | str:
             args.output_dir,
             force=args.force,
             allow_unknown=args.allow_unknown,
+            lint=args.lint,
         )
-        return {"written": written}
+        code = 1 if args.lint and _lint_failed(written, strict=args.strict) else 0
+        return {"written": written}, code
     listing = disasm.render(args.image, args.segment, allow_unknown=args.allow_unknown)
     if args.output is not None:
         if args.output.exists() and not args.force:
             raise ValueError(f"output already exists: {args.output} (use --force)")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(listing, encoding="utf-8")
-        return {
+        out: dict = {
             "segment": args.segment,
             "output": str(args.output),
             "bytes": len(listing.encode("utf-8")),
         }
-    return listing
+        code = 0
+        if args.lint:
+            seg = disasm.parse_segment(disasm.DISASM_DIR / f"{args.segment}.info")
+            rep = disasm.lint_listing(listing, seg)
+            out["errors"] = rep["errors"]
+            out["warnings"] = rep["warnings"]
+            code = 1 if _lint_failed([rep], strict=args.strict) else 0
+        return out, code
+    return listing, 0
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
         result = run(args)
+        exit_code = 0
+        if args.command == "disasm":
+            result, exit_code = result
         if isinstance(result, str):
             print(result, end="")
         else:
@@ -191,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as exc:
         print(f"a6plus: {exc}", file=sys.stderr)
         return 1
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":

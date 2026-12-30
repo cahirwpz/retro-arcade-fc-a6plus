@@ -34,7 +34,8 @@ See [hardware](docs/hardware.md) for what we know.
 On Debian or Ubuntu, install the host prerequisites:
 
 ```sh
-sudo apt install git python3 python3-venv make gcc
+sudo apt install git git-lfs python3 python3-venv make gcc
+git lfs install
 source ./activate
 make check
 ```

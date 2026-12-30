@@ -1,0 +1,62 @@
+; Shared equates, zero-page/RAM symbols, and cross-module declarations
+; for the A6Plus Step 1 read-only diagnostic & card-read probe ROM.
+
+.include "../../disasm/hw.inc"
+
+; Zero page (defined in main.s)
+.globalzp ptr_lo, ptr_hi
+.globalzp tmp0, tmp1, tmp2, tmp3
+.globalzp cur_lo, cur_hi
+.globalzp hex_off, hex_rows
+.globalzp row_cur, col_cur
+.globalzp page_id
+.globalzp pad_cur, pad_prev, pad_new
+.globalzp fb_base_lo, fb_base_hi, fb_src_lo, fb_src_hi
+.globalzp sd_is_sdhc, sd_rca_lo, sd_rca_hi, sd_err_step
+.globalzp sd_lba, sd_arg
+
+; RAM buffers ($0400-$07FF, defined in main.s)
+.global flash_stub_ram, flash_tmp, sd_buf
+.global res_mask_head, res_mask_tail, res_mask_sum
+.global res_f3f, res_f7f, res_f20
+.global res_mbr_ok, res_mbr_p1
+.global res_mask_ok, res_mask_raw
+.global res_flash_ok, res_flash_raw
+.global res_gpio_b, res_gpio_f
+
+; Patched card-slot config and sentinels (defined in main.s)
+.global slot_mask_lba, slot_flash_lba
+.global mask_sentinel, flash_sentinel
+
+; Console / PPU / joypad (console.s)
+.global wait_vblank, read_pad
+.global ppu_off, ppu_on, clear_screen, set_cursor
+.global putc, puts, print_hex, print_8hex, print_u32, print_4raw
+
+; Memory & flash probes (probe_mem.s)
+.global probe_mask_rom, probe_flash_xip
+
+; Read-only SD/MMC driver and probes (sd_mmc.s)
+.global probe_sd_card, sd_init, sd_read_sector
+
+; Screen renderers (ui.s)
+.global draw_current_page
+
+.macro SET_PTR addr
+    lda #<addr
+    sta ptr_lo
+    lda #>addr
+    sta ptr_hi
+.endmacro
+
+.macro PUTS_ADDR label
+    SET_PTR label
+    jsr puts
+.endmacro
+
+.macro PRINT_STR row, col, label
+    ldy #row
+    ldx #col
+    jsr set_cursor
+    PUTS_ADDR label
+.endmacro

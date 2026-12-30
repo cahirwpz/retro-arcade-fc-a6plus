@@ -1,0 +1,450 @@
+; Read-only VT36x SD/MMC host driver and card/sentinel verification probe.
+
+.include "dumper.inc"
+
+CMD_GO_IDLE    = 0
+CMD_SEND_IF    = 1
+CMD_APP        = 2
+CMD_ACMD41     = 3
+CMD_ALL_CID    = 4
+CMD_SEND_RCA   = 5
+CMD_SELECT     = 6
+CMD_SET_BLKLEN = 7
+CMD_ACMD6      = 8
+
+.segment "CODE"
+
+; ----------------------------------------------------------------------------
+; Probe 3: Read-only SD/MMC init + MBR / sentinel verification
+; ----------------------------------------------------------------------------
+.proc probe_sd_card
+    lda #0
+    sta sd_is_sdhc
+    sta sd_err_step
+    sta res_mbr_ok
+    sta res_mask_ok
+    sta res_flash_ok
+
+    jsr sd_init
+    lda sd_err_step
+    beq @init_ok
+    rts
+@init_ok:
+    ; 1) Read LBA 0 (MBR) and check $55/$AA + partition 1 start LBA.
+    lda #0
+    sta sd_lba+0
+    sta sd_lba+1
+    sta sd_lba+2
+    sta sd_lba+3
+    jsr sd_read_sector
+    bcs @slots
+    lda sd_buf+$1FE
+    cmp #$55
+    bne @slots
+    lda sd_buf+$1FF
+    cmp #$AA
+    bne @slots
+    lda #1
+    sta res_mbr_ok
+    ldx #3
+@cp_p1:
+    lda sd_buf+$1C6,x
+    sta res_mbr_p1,x
+    dex
+    bpl @cp_p1
+
+@slots:
+    ; 2) Verify /MASKROM.BIN (slot 0) and /FLASH.BIN (slot 1) sector 0 sentinels.
+    lda #0
+    jsr verify_slot_sentinel
+    lda #1
+    jmp verify_slot_sentinel
+.endproc
+
+; Read and verify sector 0 of dump slot A (0=MASK, 1=FLASH).
+.proc verify_slot_sentinel
+    sta tmp1
+    tax
+    lda slot_lba_lo,x
+    sta ptr_lo
+    lda slot_lba_hi,x
+    sta ptr_hi
+    ldy #3
+@ld_lba:
+    lda (ptr_lo),y
+    sta sd_lba,y
+    dey
+    bpl @ld_lba
+
+    jsr sd_read_sector
+    bcs @done
+
+    ldx tmp1
+    lda slot_raw_lo,x
+    sta ptr_lo
+    lda slot_raw_hi,x
+    sta ptr_hi
+    ldy #3
+@cp_raw:
+    lda sd_buf,y
+    sta (ptr_lo),y
+    dey
+    bpl @cp_raw
+
+    ldx tmp1
+    lda slot_sent_lo,x
+    sta ptr_lo
+    lda slot_sent_hi,x
+    sta ptr_hi
+    ldy #15
+@cmp_sent:
+    lda sd_buf,y
+    cmp (ptr_lo),y
+    bne @done
+    dey
+    bpl @cmp_sent
+
+    ldx tmp1
+    lda slot_lba_lo,x
+    sta ptr_lo
+    lda slot_lba_hi,x
+    sta ptr_hi
+    ldy #3
+@cmp_lba:
+    lda sd_buf+16,y
+    cmp (ptr_lo),y
+    bne @done
+    dey
+    bpl @cmp_lba
+
+    ldx tmp1
+    lda slot_ok_lo,x
+    sta ptr_lo
+    lda slot_ok_hi,x
+    sta ptr_hi
+    ldy #0
+    lda #1
+    sta (ptr_lo),y
+@done:
+    rts
+.endproc
+
+; Initialize VT36x SD/MMC host (matching bank_3d:$AE00-$AF6D, read-only).
+; Sets sd_err_step = 0 on success, or failing step 1..9 on timeout/error.
+.proc sd_init
+    ; Pin-mux Port B bits 2-5 and Port F bits 4-5 to SD/MMC controller.
+    lda VT_GPIO_B_DIR
+    ora #$3C
+    sta VT_GPIO_B_DIR
+    lda VT_PINMUX_4156
+    ora #$3C
+    sta VT_PINMUX_4156
+    lda VT_GPIO_F_DIR
+    ora #$30
+    sta VT_GPIO_F_DIR
+    lda VT_PINMUX_415B
+    ora #$30
+    sta VT_PINMUX_415B
+    lda VT_GPIO_415E
+    and #$FE
+    ora #$10
+    sta VT_GPIO_415E
+
+    ; Slow init clock + soft reset.
+    lda #$81
+    sta VT_PERIPH_4213
+    lda VT_SD_431F
+    ora #$01
+    sta VT_SD_431F
+    lda #$01
+    sta VT_SD_4322
+    lda #$FF
+    sta VT_SD_4324
+    lda #$EF
+    sta VT_SD_4325
+    lda #$00
+    sta VT_SD_4322
+    jsr sd_delay
+
+    lda #0
+    sta sd_err_step
+
+    ; Step 1: CMD0 (GO_IDLE_STATE)
+    inc sd_err_step
+    lda #CMD_GO_IDLE
+    clc
+    jsr sd_send_cmd
+    bcs @fail
+
+    ; Step 2: CMD8 (SEND_IF_COND)
+    inc sd_err_step
+    lda #CMD_SEND_IF
+    clc
+    jsr sd_send_cmd
+    bcs @fail
+
+    ; Step 3: ACMD41 loop (bounded to 128 retries for emulator/no-card safety)
+    inc sd_err_step
+    lda #128
+    sta tmp1
+@acmd41:
+    jsr sd_delay
+    lda #CMD_APP
+    clc
+    jsr sd_send_cmd
+    bcs @fail
+    lda #CMD_ACMD41
+    clc
+    jsr sd_send_cmd
+    bcs @fail
+    jsr sd_drain_resp
+    bmi @ready
+    dec tmp1
+    bne @acmd41
+@fail:
+    rts
+
+@ready:
+    and #$40                    ; CCS bit 6 -> SDHC/SDXC block addressing
+    beq @not_sdhc
+    lda #1
+    sta sd_is_sdhc
+@not_sdhc:
+    ; Step 4: CMD2 (ALL_SEND_CID)
+    inc sd_err_step
+    lda #CMD_ALL_CID
+    clc
+    jsr sd_send_cmd
+    bcs @fail
+    jsr sd_drain_resp
+
+    ; Step 5: CMD3 (SEND_RELATIVE_ADDR)
+    inc sd_err_step
+    lda #CMD_SEND_RCA
+    clc
+    jsr sd_send_cmd
+    bcs @fail
+    lda VT_SD_RESP0
+    lda VT_SD_RESP1
+    lda VT_SD_RESP2
+    sta sd_rca_lo
+    lda VT_SD_RESP3
+    sta sd_rca_hi
+
+    ; Switch to high-speed 4-bit clock ($4213=$5A, $431F, $431E=$01).
+    lda #$5A
+    sta VT_PERIPH_4213
+    lda VT_SD_431F
+    and #$FC
+    ora #$02
+    sta VT_SD_431F
+    lda #$01
+    sta VT_SD_431E
+    lda VT_SD_431E
+
+    ; Step 6: CMD7 (SELECT_CARD, RCA)
+    inc sd_err_step
+    lda #CMD_SELECT
+    sec
+    jsr sd_send_cmd
+    bcs @fail
+
+    ; Step 7: CMD16 (SET_BLOCKLEN = 512)
+    inc sd_err_step
+    lda #CMD_SET_BLKLEN
+    clc
+    jsr sd_send_cmd
+    bcs @fail
+
+    ; Step 8: CMD55 (APP_CMD, RCA)
+    inc sd_err_step
+    lda #CMD_APP
+    sec
+    jsr sd_send_cmd
+    bcs @fail
+
+    ; Step 9: ACMD6 (SET_BUS_WIDTH = 4-bit)
+    inc sd_err_step
+    lda #CMD_ACMD6
+    clc
+    jsr sd_send_cmd
+    bcs @fail
+    jsr sd_drain_resp
+
+    lda #0
+    sta sd_err_step
+    rts
+.endproc
+
+; Drain 4 response bytes; returns VT_SD_RESP3 in A with N/Z flags set.
+.proc sd_drain_resp
+    lda VT_SD_RESP0
+    lda VT_SD_RESP1
+    lda VT_SD_RESP2
+    lda VT_SD_RESP3
+    rts
+.endproc
+
+.proc sd_delay
+    ldx #$80
+@loop:
+    nop
+    dex
+    bne @loop
+    rts
+.endproc
+
+; Send 6-byte descriptor #A from sd_cmd_tbl.
+; C=0 uses ARG2/ARG3 from table; C=1 substitutes (sd_rca_lo, sd_rca_hi).
+; Returns C=1 on error/timeout.
+.proc sd_send_cmd
+    php
+    asl a
+    sta tmp2
+    asl a
+    clc
+    adc tmp2
+    tax
+    lda sd_cmd_tbl+0,x
+    sta VT_SD_CMD
+    lda sd_cmd_tbl+1,x
+    sta VT_SD_CTRL
+    lda sd_cmd_tbl+2,x
+    sta VT_SD_ARG0
+    lda sd_cmd_tbl+3,x
+    sta VT_SD_ARG1
+    plp
+    bcs @use_rca
+    lda sd_cmd_tbl+4,x
+    sta VT_SD_ARG2
+    lda sd_cmd_tbl+5,x
+    sta VT_SD_ARG3
+    jmp sd_poll_cmd
+@use_rca:
+    lda sd_rca_lo
+    sta VT_SD_ARG2
+    lda sd_rca_hi
+    sta VT_SD_ARG3
+    jmp sd_poll_cmd
+.endproc
+
+.proc sd_poll_cmd
+    lda #$20
+    sta tmp0
+    ldx #0
+@loop:
+    lda VT_SD_4327
+    and #$80
+    bne @err
+    lda VT_SD_4326
+    and #$01
+    bne @ok
+    dex
+    bne @loop
+    dec tmp0
+    bne @loop
+@err:
+    lda VT_SD_4328
+    sec
+    rts
+@ok:
+    clc
+    rts
+.endproc
+
+; Read 512-byte sector at sd_lba[0..3] into sd_buf ($0500) via $4340-$4347.
+; Returns C=0 on success, C=1 on timeout.
+.proc sd_read_sector
+    lda sd_is_sdhc
+    bne @sdhc
+    ; SDSC: byte address = LBA << 9.
+    lda #0
+    sta sd_arg+0
+    lda sd_lba+0
+    asl a
+    sta sd_arg+1
+    lda sd_lba+1
+    rol a
+    sta sd_arg+2
+    lda sd_lba+2
+    rol a
+    sta sd_arg+3
+    jmp @dma
+@sdhc:
+    ldx #3
+@cp:
+    lda sd_lba,x
+    sta sd_arg,x
+    dex
+    bpl @cp
+@dma:
+    lda #<sd_buf
+    sta VT_DMA_4340
+    lda #>sd_buf
+    sta VT_DMA_4341
+    lda #$00
+    sta VT_DMA_4342
+    sta VT_DMA_4343
+    lda sd_arg+0
+    sta VT_DMA_4344
+    lda sd_arg+1
+    sta VT_DMA_4345
+    lda sd_arg+2
+    sta VT_DMA_4346
+    ; Bounded sync on VT_PPU_2030 (matching ram_0800:$0F05).
+    ldx #0
+@sync:
+    lda VT_PPU_2030
+    cmp #$80
+    bcs @kick
+    cmp #$39
+    bcc @kick
+    dex
+    bne @sync
+@kick:
+    lda sd_arg+3
+    sta VT_DMA_4347
+    ; Bounded poll on VT_SD_431C bit 0.
+    lda #$40
+    sta tmp0
+    ldx #0
+@wait:
+    lda VT_SD_431C
+    and #$01
+    bne @done
+    dex
+    bne @wait
+    dec tmp0
+    bne @wait
+    sec
+    rts
+@done:
+    lda #$01
+    sta VT_SD_431C
+    clc
+    rts
+.endproc
+
+.segment "RODATA"
+
+; Slot verification pointer tables (index 0 = /MASKROM.BIN, 1 = /FLASH.BIN).
+slot_lba_lo:  .byte <slot_mask_lba, <slot_flash_lba
+slot_lba_hi:  .byte >slot_mask_lba, >slot_flash_lba
+slot_sent_lo: .byte <mask_sentinel, <flash_sentinel
+slot_sent_hi: .byte >mask_sentinel, >flash_sentinel
+slot_raw_lo:  .byte <res_mask_raw,  <res_flash_raw
+slot_raw_hi:  .byte >res_mask_raw,  >res_flash_raw
+slot_ok_lo:   .byte <res_mask_ok,   <res_flash_ok
+slot_ok_hi:   .byte >res_mask_ok,   >res_flash_ok
+
+; Flat 6-byte SD/MMC command descriptors (matching bank_3d:$AD2E-$AD79, RO).
+sd_cmd_tbl:
+    .byte $00, $00, $00, $00, $00, $00  ; 0: CMD0
+    .byte $0A, $08, $AA, $01, $00, $00  ; 1: CMD8
+    .byte $1A, $37, $00, $00, $00, $00  ; 2: CMD55 (RCA substituted when C=1)
+    .byte $02, $29, $00, $80, $FF, $40  ; 3: ACMD41
+    .byte $01, $02, $00, $00, $00, $00  ; 4: CMD2
+    .byte $1A, $03, $00, $00, $00, $00  ; 5: CMD3
+    .byte $12, $07, $00, $00, $00, $00  ; 6: CMD7  (RCA substituted when C=1)
+    .byte $1A, $10, $00, $02, $00, $00  ; 7: CMD16
+    .byte $1A, $06, $02, $00, $00, $00  ; 8: ACMD6

@@ -1,0 +1,231 @@
+; Screen renderers (summary page and $1000-$10FF hex pages) and UI strings.
+
+.include "dumper.inc"
+
+.macro PRINT_HEX8_ROW row, col, label, buf
+    PRINT_STR row, col, label
+    SET_PTR buf
+    jsr print_8hex
+.endmacro
+
+.segment "CODE"
+
+.proc draw_current_page
+    jsr ppu_off
+    jsr clear_screen
+    lda page_id
+    beq @summary
+    jmp draw_mask_hex_page
+@summary:
+    jsr draw_summary_page
+    jmp ppu_on
+.endproc
+
+.proc draw_summary_page
+    PRINT_STR 2, 2, str_title
+    PRINT_STR 3, 2, str_rule
+
+    ; Mask ROM summary
+    PRINT_STR 5, 2, str_mask_hdr
+    lda res_mask_sum+1
+    jsr print_hex
+    lda res_mask_sum
+    jsr print_hex
+    PRINT_HEX8_ROW 6, 3, str_m00, res_mask_head
+    PRINT_HEX8_ROW 7, 3, str_mf8, res_mask_tail
+
+    ; SPI NOR Flash XIP probes
+    PRINT_STR 9, 2, str_flash_hdr
+    PRINT_HEX8_ROW 10, 3, str_f3f, res_f3f
+    PRINT_HEX8_ROW 11, 3, str_f7f, res_f7f
+    PRINT_HEX8_ROW 12, 3, str_f20, res_f20
+
+    ; SD card read probe
+    PRINT_STR 14, 2, str_sd_hdr
+
+    PRINT_STR 15, 3, str_sd_init
+    lda sd_err_step
+    bne @sd_fail
+    lda sd_is_sdhc
+    bne @sdhc_str
+    PUTS_ADDR str_ok_sdsc
+    jmp @sd_mbr
+@sdhc_str:
+    PUTS_ADDR str_ok_sdhc
+    jmp @sd_mbr
+@sd_fail:
+    PUTS_ADDR str_err_pfx
+    lda sd_err_step
+    jsr print_hex
+
+@sd_mbr:
+    ; MBR status
+    PRINT_STR 16, 3, str_sd_mbr
+    lda res_mbr_ok
+    beq @mbr_bad
+    PUTS_ADDR str_ok_p1
+    SET_PTR res_mbr_p1
+    jsr print_u32
+    jmp @slots
+@mbr_bad:
+    PUTS_ADDR str_fail
+
+@slots:
+    ; /MASKROM.BIN (rows 17-18) and /FLASH.BIN (rows 19-20) sentinel status
+    lda #0
+    jsr draw_slot_status
+    lda #1
+    jsr draw_slot_status
+
+    ; GPIO Port B/F inputs
+    PRINT_STR 22, 2, str_gpio_b
+    lda res_gpio_b
+    jsr print_hex
+    PUTS_ADDR str_gpio_f
+    lda res_gpio_f
+    jsr print_hex
+
+    PRINT_STR 24, 2, str_rule
+    PRINT_STR 25, 2, str_keys
+    rts
+.endproc
+
+; Render 2-row sentinel + LBA + RAW status for slot A (0=MASK, 1=FLASH).
+.proc draw_slot_status
+    sta tmp1
+    tax
+    ldy ui_slot_row,x
+    ldx #3
+    jsr set_cursor
+    ldx tmp1
+    lda ui_lbl_lo,x
+    sta ptr_lo
+    lda ui_lbl_hi,x
+    sta ptr_hi
+    jsr puts
+
+    ldx tmp1
+    lda ui_ok_lo,x
+    sta ptr_lo
+    lda ui_ok_hi,x
+    sta ptr_hi
+    ldy #0
+    lda (ptr_lo),y
+    beq @bad
+    PUTS_ADDR str_ok_lba
+    jmp @lba
+@bad:
+    PUTS_ADDR str_bad_lba
+@lba:
+    ldx tmp1
+    lda ui_lba_lo,x
+    sta ptr_lo
+    lda ui_lba_hi,x
+    sta ptr_hi
+    jsr print_u32
+
+    ldx tmp1
+    ldy ui_slot_row,x
+    iny
+    ldx #9
+    jsr set_cursor
+    PUTS_ADDR str_raw
+    ldx tmp1
+    lda ui_raw_lo,x
+    sta ptr_lo
+    lda ui_raw_hi,x
+    sta ptr_hi
+    jmp print_4raw
+.endproc
+
+; Page 1 ($1000-$107F) or Page 2 ($1080-$10FF) hex view of VT369 mask ROM.
+.proc draw_mask_hex_page
+    PRINT_STR 2, 2, str_hex_title
+    lda page_id
+    cmp #1
+    beq @p1
+    lda #$80
+    sta hex_off
+    PUTS_ADDR str_hex_hi
+    jmp @hdr
+@p1:
+    lda #$00
+    sta hex_off
+    PUTS_ADDR str_hex_lo
+@hdr:
+    PRINT_STR 3, 2, str_rule
+
+    lda #5
+    sta row_cur
+    lda #16
+    sta hex_rows                ; 16 rows * 8 bytes = 128 bytes
+@row:
+    ldy row_cur
+    ldx #2
+    jsr set_cursor
+    lda #$10
+    jsr print_hex
+    lda hex_off
+    jsr print_hex
+    lda #':'
+    jsr putc
+    lda #' '
+    jsr putc
+    lda hex_off
+    sta ptr_lo
+    lda #$10
+    sta ptr_hi
+    jsr print_8hex
+    lda hex_off
+    clc
+    adc #8
+    sta hex_off
+    inc row_cur
+    dec hex_rows
+    bne @row
+
+    PRINT_STR 24, 2, str_rule
+    PRINT_STR 25, 2, str_keys
+    jmp ppu_on
+.endproc
+
+.segment "RODATA"
+
+ui_slot_row: .byte 17, 19
+ui_lbl_lo:   .byte <str_sd_mask,    <str_sd_flsh
+ui_lbl_hi:   .byte >str_sd_mask,    >str_sd_flsh
+ui_ok_lo:    .byte <res_mask_ok,    <res_flash_ok
+ui_ok_hi:    .byte >res_mask_ok,    >res_flash_ok
+ui_lba_lo:   .byte <slot_mask_lba,  <slot_flash_lba
+ui_lba_hi:   .byte >slot_mask_lba,  >slot_flash_lba
+ui_raw_lo:   .byte <res_mask_raw,   <res_flash_raw
+ui_raw_hi:   .byte >res_mask_raw,   >res_flash_raw
+
+str_title:     .asciiz "A6PLUS PROBE STEP 1 (RO)"
+str_rule:      .asciiz "----------------------------"
+str_mask_hdr:  .asciiz "MASK $1000 SUM:"
+str_m00:       .asciiz "00:"
+str_mf8:       .asciiz "F8:"
+str_flash_hdr: .asciiz "FLASH XIP ($4160/$4161)"
+str_f3f:       .asciiz "3F:"
+str_f7f:       .asciiz "7F:"
+str_f20:       .asciiz "20:"
+str_sd_hdr:    .asciiz "SD CARD READ PROBE"
+str_sd_init:   .asciiz "INIT: "
+str_ok_sdhc:   .asciiz "OK SDHC"
+str_ok_sdsc:   .asciiz "OK SDSC"
+str_err_pfx:   .asciiz "ERR $"
+str_sd_mbr:    .asciiz "MBR : "
+str_ok_p1:     .asciiz "OK P1="
+str_fail:      .asciiz "FAIL/SKIP"
+str_sd_mask:   .asciiz "MASK: "
+str_sd_flsh:   .asciiz "FLSH: "
+str_ok_lba:    .asciiz "OK  LBA="
+str_bad_lba:   .asciiz "BAD LBA="
+str_raw:       .asciiz "RAW="
+str_gpio_b:    .asciiz "GPIO B=$"
+str_gpio_f:    .asciiz " F=$"
+str_keys:      .asciiz "A/ST:RERUN  B/SEL:HEX $1000"
+str_hex_title: .asciiz "MASK ROM "
+str_hex_lo:    .asciiz "$1000-$107F"
+str_hex_hi:    .asciiz "$1080-$10FF"

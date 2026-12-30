@@ -10,7 +10,7 @@ if ! [ -e /etc/debian_version ]; then
 fi
 missing=()
 # COMMAND:PACKAGE
-for need in git:git python3:python3 venv:python3-venv make:make gcc:gcc; do
+for need in git:git git-lfs:git-lfs python3:python3 venv:python3-venv make:make gcc:gcc; do
   if [ "${need%%:*}" = venv ]; then
     python3 -c "import ensurepip, venv" 2>/dev/null && continue
   else

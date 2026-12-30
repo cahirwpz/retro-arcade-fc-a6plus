@@ -1,6 +1,8 @@
 # Boot loader and flash staging
 
 Cold boot flow, menu handoff, flash staging cache and raw updater rules.
+See [init](init.md) for per-peripheral hardware bring-up and game handoff.
+
 All details come from static disassembly of the reference [firmware](firmware.md).
 None are confirmed on the physical console yet.
 

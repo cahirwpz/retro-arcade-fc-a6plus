@@ -25,8 +25,10 @@ LABEL { NAME "vec_templates";     ADDR $F7BF; COMMENT "Initial JMP $F7BE templat
 LABEL { NAME "map_loader_banks";  ADDR $F7C5; COMMENT "Map banks $3C/$3D into $8000-$BFFF via MMC3"; };
 LABEL { NAME "relocate_ram_code"; ADDR $F7DC; COMMENT "Copy bank $3B->$6000, $3A->$723A, $3B+$123A->$0800"; };
 LABEL { NAME "irq_ack_handler";   ADDR $F88A; COMMENT "Clear OneBus IRQ registers $4101-$4103 and RTI"; };
-LABEL { NAME "nmi_handler";       ADDR $F89F; COMMENT "Loader NMI handler (OAM DMA and PPU update flags)"; };
-LABEL { NAME "flash_slot_hdr";    ADDR $FFF4; COMMENT "4-byte base/slot config (00 00 10 10) copied to $08D4"; };
+LABEL { NAME "nmi_handler";        ADDR $F89F; COMMENT "Loader NMI handler (OAM DMA and PPU update flags)"; };
+LABEL { NAME "raster_nmi_handler"; ADDR $FC8A; COMMENT "Loader NMI handler arming OneBus $4101-$4104 raster splits"; };
+LABEL { NAME "raster_irq_handler"; ADDR $FEB8; COMMENT "Scanline IRQ handler swapping CHR banks $2012-$2018 mid-frame"; };
+LABEL { NAME "flash_slot_hdr";     ADDR $FFF4; COMMENT "4-byte base/slot config (00 00 10 10) copied to $08D4"; };
 LABEL { NAME "vectors";           ADDR $FFF8; COMMENT "MENU=$F6DF, NMI=$0100, RESET=$F6E2, IRQ=$0103"; };
 
 RANGE { START $E000; END $F69C; TYPE Code; };

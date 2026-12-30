@@ -13,8 +13,8 @@ Pick the path that matches your goal:
   [firmware](firmware.md).
 - **Working with dumps or cards:** [firmware](firmware.md), [boot](boot.md),
   [sd-card](sd-card.md), then the [disassembly map](../disasm/README.md).
-- **Writing homebrew:** [src](../src/README.md), [sd-card](sd-card.md) and
-  [tools](../tools/README.md).
+- **Writing homebrew:** [src](../src/README.md), [init](init.md),
+  [sd-card](sd-card.md) and [tools](../tools/README.md).
 
 ## All documents
 
@@ -34,6 +34,7 @@ Each fact has one owner page below. Other pages link to it.
 | Page | Why should I read this? |
 | --- | --- |
 | [boot.md](boot.md) | Trace cold boot, menu handoff, `"GAMETABL"` cache and `SDSYSTEM.BIN` |
+| [init.md](init.md) | See which firmware stage brings up each peripheral and game handoff |
 | [sd-card.md](sd-card.md) | Check card layout, `/GAMES` browser, header rules and safe injection |
 | [todo.md](todo.md) | Find the next open hardware measurement or test |
 | [references.md](references.md) | Check provenance and evidence labels for all claims |

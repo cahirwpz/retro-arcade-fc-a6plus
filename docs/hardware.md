@@ -25,8 +25,9 @@ These include LCDC (`$2040–$2049`), 4 KiB RAM (`$3000–$3FFF`) and
 RGB555 palettes (`$5000`/`$5200`).
 It also drives hardware UART (`$4198–$419D`), SD/MMC and SPI XIP DMA (`$4300–$4363`).
 
-The firmware never reads the VT369 internal mask ROM (`$1000–$1FFF`).
-Exact die markings still need a hardware check or `$1000–$1FFF` probe.
+The VT369 4 KiB internal ROM maps to `$1000–$1FFF` on the main CPU (R3).
+It also maps to `$4000–$4FFF` on the sound CPU for audio code (R3).
+Stock firmware never reads it; a hardware probe will confirm the die.
 
 ## Observed VT36x extensions
 

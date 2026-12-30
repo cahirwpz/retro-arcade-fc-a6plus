@@ -20,10 +20,10 @@ It matched byte-for-byte on read-back (observed on hardware).
 The ROM divides cleanly into two 2 KiB halves:
 
 - **`0x000–0x7FF` (`$1000` main / `$4000` SPU):**
-  Sound-CPU firmware with custom opcodes (`$62`, `$5A`, `$A7`, `$C2`,
-  `$D2`, `$7A`).
-  It holds a `$4000–$400D` vector table, four stream fetchers (`$400E–$40AD`)
-  and a `$40AE` ISR (`$2205`/`$2400`).
+  4-channel ADPCM/synth and 16-bit DAC firmware (`$4000–$46C9`).
+  Reset enters `$45E2`; IRQs enter `$40AE` (ADPCM) and `$430D` (synth).
+  It uses custom SPU opcodes (`vtadcx`, `vtsetdbk`, `vtldabank`) over
+  `$1800–$18FF` ([SPU disassembly](../disasm/README.md#vt3xx-spu-disassembly-mame)).
 - **`0x800–0xFFF` (`$1800–$1FFF` main CPU):**
   Standard 6502 on-die cold-boot ROM (`NMI=$1F19`, `RESET=$1800`, `IRQ=$1F18`).
 

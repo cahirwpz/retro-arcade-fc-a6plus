@@ -45,3 +45,36 @@ da65 -i disasm/bank_7f.info private/flash.u3 > build/bank_7f.s
 Follow the [firmware-re workflow](../.agents/skills/firmware-re/SKILL.md)
 when adding labels or new segments. Never commit listings, raw bytes
 or commercial game names.
+
+## VT3xx SPU disassembly (MAME)
+
+The [VT369 mask ROM](../docs/mask-rom.md) has two 2 KiB halves.
+Disassemble the main-CPU boot half (`0x800–0xFFF`) with `a6plus disasm`:
+
+```sh
+a6plus disasm private/vt369_mask.bin \
+  --offset 0x800 --size 0x800 --start-addr 0x1800 --allow-unknown
+```
+
+`da65` and `unidasm` omit VT3xx SPU opcodes (`vtadcx`, `vtsetdbk`,
+`vtgetdbk`, `vtldabank`).
+Use optional MAME (`:soc:soundcpu`) with a short Lua script to
+disassemble `0x000–0x7FF` into `build/vt369_spu.s`:
+
+```lua
+-- build/dasm_spu.lua (load 0x000-0x7FF into soundcpu RAM, skip 14-byte table)
+local sp = manager.machine.devices[":soc:soundcpu"].spaces["program"]
+local f = assert(io.open("private/vt369_mask.bin", "rb"))
+local data = f:read(0x800); f:close()
+for i = 0, #data - 1 do sp:write_u8(i, data:byte(i + 1)) end
+manager.machine.debugger:command("dasm build/vt369_spu.s,000e,7f2,1,:soc:soundcpu")
+manager.machine:exit()
+```
+
+```sh
+mame a6plus -rompath private/mameroms -video none -sound none \
+  -seconds_to_run 5 -debug -debugger none -autoboot_script build/dasm_spu.lua
+```
+
+`private/mameroms/a6plus/` needs `w25q64jv.u3` and `a6plus.chd`.
+Add `$4000` to each listed address to match the SPU runtime window.

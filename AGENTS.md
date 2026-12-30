@@ -49,6 +49,9 @@ After read-only questions, propose those updates rather than editing silently.
 Use Python's standard library for host tools. Run `source ./activate` in
 new shells and keep setup in `.venv` without `sudo`.
 
+Use repo tools and generated outputs before writing ad-hoc scripts.
+When a raw-dump query repeats, propose extending the tool or map.
+
 Use ca65 and ld65 for original 6502 code. Do not assume NES mapper behavior
 equals VT369 behavior.
 

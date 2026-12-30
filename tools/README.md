@@ -35,14 +35,26 @@ python3 tools/a6plus.py disasm --list
 python3 tools/a6plus.py disasm private/flash.u3 --segment bank_7f
 python3 tools/a6plus.py disasm private/flash.u3 --all --output-dir build/disasm
 python3 tools/a6plus.py disasm private/flash.u3 --all --lint
+python3 tools/a6plus.py disasm private/flash.u3 \
+  --offset 0x0e6000 --size 0x2000 --start-addr 0xe000
 ```
 
-This runs `da65` with the tracked [disassembly map](../disasm/README.md).
+This runs `da65` with the tracked [disassembly map](../disasm/README.md)
+or an ad-hoc `--offset`/`--size`/`--start-addr` range.
 It checks the reference fingerprint unless `--allow-unknown` is passed.
 The source stays read-only; existing outputs require `--force`.
 
 Pass `--lint` to catch misaligned labels (error) and inline `.byte` runs
 in code (warnings). Add `--strict` to fail on warnings too.
+
+## Built-in game list
+
+```sh
+python3 tools/a6plus.py games private/flash.u3 --format tsv --output build/games.tsv
+```
+
+This decodes the stock menu descriptor table (`0x0f8000`) to JSON or TSV.
+Keep generated lists outside Git (for example under `build/`).
 
 ## Card inspection
 

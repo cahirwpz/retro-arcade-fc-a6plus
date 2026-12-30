@@ -10,6 +10,7 @@ from pathlib import Path
 
 import a6plus
 from firmware_tests import fixture as lcd_fixture
+from firmware_tests import games_fixture
 from ines_tests import HEADER, SIZE
 from sdcard_tests import SLOT, make_fixture
 
@@ -190,3 +191,143 @@ class CliTests(unittest.TestCase):
         self.assertEqual(lint_rep["segment"], "ram_0800")
         self.assertEqual(lint_rep["errors"], [])
         self.assertEqual(lint_rep["warnings"], [])
+
+    def test_disasm_adhoc_range_and_refusals(self):
+        flash = self.root / "synth.u3"
+        # STA $410B; RTS at offset 0x10
+        flash.write_bytes(bytes(0x10) + bytes([0x8D, 0x0B, 0x41, 0x60]))
+
+        # Missing --start-addr refused
+        code, out, err = run_cli(
+            ["disasm", str(flash), "--offset", "0x10", "--size", "4", "--allow-unknown"]
+        )
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--start-addr", err)
+
+        # Combining with --segment refused
+        code, out, err = run_cli(
+            [
+                "disasm",
+                str(flash),
+                "--segment",
+                "bank_7f",
+                "--offset",
+                "0x10",
+                "--size",
+                "4",
+                "--start-addr",
+                "0x8000",
+                "--allow-unknown",
+            ]
+        )
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("combine", err)
+
+        # Stdout rendering succeeds
+        code, out, err = run_cli(
+            [
+                "disasm",
+                str(flash),
+                "--offset",
+                "0x10",
+                "--size",
+                "4",
+                "--start-addr",
+                "0x8000",
+                "--allow-unknown",
+            ]
+        )
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("VT_PRG_SIZE", out)
+
+        # File output + overwrite refusal
+        dst = self.root / "adhoc.s"
+        code, out, err = run_cli(
+            [
+                "disasm",
+                str(flash),
+                "--offset",
+                "0x10",
+                "--size",
+                "4",
+                "--start-addr",
+                "0x8000",
+                "--allow-unknown",
+                "--output",
+                str(dst),
+            ]
+        )
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out)["start_addr"], "$8000")
+        self.assertTrue(dst.is_file())
+
+        code, out, err = run_cli(
+            [
+                "disasm",
+                str(flash),
+                "--offset",
+                "0x10",
+                "--size",
+                "4",
+                "--start-addr",
+                "0x8000",
+                "--allow-unknown",
+                "--output",
+                str(dst),
+            ]
+        )
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--force", err)
+
+    def test_games_cli_json_tsv_and_refusals(self):
+        flash = self.root / "games.u3"
+        flash.write_bytes(games_fixture())
+
+        # Unknown flash refused without --allow-unknown
+        code, out, err = run_cli(["games", str(flash), "--offset", "0x0"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--allow-unknown", err)
+
+        # JSON output to stdout
+        code, out, err = run_cli(
+            ["games", str(flash), "--offset", "0x0", "--allow-unknown"]
+        )
+        self.assertEqual((code, err), (0, ""))
+        parsed = json.loads(out)
+        self.assertEqual(parsed["count"], 2)
+        self.assertEqual(parsed["games"][0]["title"], "Synth Alpha")
+
+        # TSV output to file + overwrite refusal
+        dst = self.root / "games.tsv"
+        code, out, err = run_cli(
+            [
+                "games",
+                str(flash),
+                "--offset",
+                "0x0",
+                "--allow-unknown",
+                "--format",
+                "tsv",
+                "--output",
+                str(dst),
+            ]
+        )
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out)["format"], "tsv")
+        self.assertIn("Synth Beta", dst.read_text(encoding="utf-8"))
+
+        code, out, err = run_cli(
+            [
+                "games",
+                str(flash),
+                "--offset",
+                "0x0",
+                "--allow-unknown",
+                "--format",
+                "tsv",
+                "--output",
+                str(dst),
+            ]
+        )
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--force", err)

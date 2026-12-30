@@ -10,6 +10,7 @@ import itertools
 import re
 import shutil
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -408,6 +409,53 @@ def render(
     resolved = _validate_image(image_path, [seg], allow_unknown=allow_unknown)
     exe = da65_bin if da65_bin is not None else find_da65()
     return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
+
+
+def render_range(
+    image_path: Path,
+    *,
+    offset: int,
+    size: int,
+    start_addr: int,
+    asmincs: tuple[str, ...] = ("disasm/hw.inc",),
+    da65_bin: Path | None = None,
+    cwd: Path = REPO_ROOT,
+    allow_unknown: bool = False,
+) -> str:
+    """Disassemble an arbitrary unmapped byte range using a temporary da65 map."""
+    if offset < 0:
+        raise ValueError("offset must be non-negative")
+    if size <= 0:
+        raise ValueError("size must be positive")
+    if not 0 <= start_addr <= 0xFFFF or start_addr + size > 0x10000:
+        raise ValueError("range overflows 6502 16-bit address space")
+    end_addr = start_addr + size - 1
+    lines = [
+        "GLOBAL {",
+        '    CPU         "6502";',
+        f"    STARTADDR   ${start_addr:04X};",
+        f"    INPUTOFFS   ${offset:X};",
+        f"    INPUTSIZE   ${size:X};",
+        "    COMMENTS    4;",
+        "};",
+    ]
+    for inc in asmincs:
+        lines.append(f'ASMINC {{ FILE "{inc}"; }};')
+    if end_addr == 0xFFFF and size >= 6:
+        if start_addr < 0xFFFA:
+            lines.append(f"RANGE {{ START ${start_addr:04X}; END $FFF9; TYPE Code; }};")
+        lines.append("RANGE { START $FFFA; END $FFFF; TYPE AddrTable; };")
+    else:
+        lines.append(
+            f"RANGE {{ START ${start_addr:04X}; END ${end_addr:04X}; TYPE Code; }};"
+        )
+    with tempfile.TemporaryDirectory() as td:
+        tmp_info = Path(td) / f"range_{offset:x}.info"
+        tmp_info.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        seg = parse_segment(tmp_info)
+        resolved = _validate_image(image_path, [seg], allow_unknown=allow_unknown)
+        exe = da65_bin if da65_bin is not None else find_da65()
+        return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
 
 
 def lint_segments(

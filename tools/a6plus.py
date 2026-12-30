@@ -90,7 +90,20 @@ def parser() -> argparse.ArgumentParser:
     dis.add_argument("--segment", help="single mapped segment name to disassemble")
     dis.add_argument("--all", action="store_true", help="disassemble all segments")
     dis.add_argument(
-        "--output", type=Path, help="output file path for --segment (default stdout)"
+        "--offset", type=number, help="file offset for ad-hoc unmapped disassembly"
+    )
+    dis.add_argument(
+        "--size", type=number, help="byte count for ad-hoc unmapped disassembly"
+    )
+    dis.add_argument(
+        "--start-addr",
+        type=number,
+        help="6502 CPU start address for ad-hoc unmapped disassembly",
+    )
+    dis.add_argument(
+        "--output",
+        type=Path,
+        help="output file path for --segment or --offset (default stdout)",
     )
     dis.add_argument(
         "--output-dir", type=Path, help="output directory for --all or --segment"
@@ -112,6 +125,30 @@ def parser() -> argparse.ArgumentParser:
         "--strict",
         action="store_true",
         help="with --lint, fail on warnings as well as errors",
+    )
+    gms = sub.add_parser("games")
+    gms.add_argument("image", type=Path, help="private flash dump image")
+    gms.add_argument(
+        "--offset",
+        type=number,
+        help="menu bank file offset (defaults to 0x0f8000 on reference flash)",
+    )
+    gms.add_argument(
+        "--format",
+        choices=("json", "tsv"),
+        default="json",
+        help="output format (default json)",
+    )
+    gms.add_argument(
+        "--output", type=Path, help="write report to file instead of stdout"
+    )
+    gms.add_argument(
+        "--force", action="store_true", help="overwrite existing output file"
+    )
+    gms.add_argument(
+        "--allow-unknown",
+        action="store_true",
+        help="allow decoding a dump that does not match the reference SHA-1",
     )
     return p
 
@@ -140,9 +177,37 @@ def run(args: argparse.Namespace) -> dict:
         return inspect_card(args.image, args.start_lba, args.path)
     if args.command == "disasm":
         return run_disasm(args)
+    if args.command == "games":
+        return run_games(args)
     return sdcard.inject(
         args.image, args.path, args.rom, args.output, args.start_lba, args.expect_offset
     )
+
+
+def run_games(args: argparse.Namespace) -> dict | str:
+    data = read_regular(args.image)
+    if not args.allow_unknown and not firmware.identify(data)["matches_reference"]:
+        raise ValueError("unknown flash fingerprint; pass --allow-unknown to decode")
+    table_offset = args.offset if args.offset is not None else firmware.MENU_BANK_OFFSET
+    games = firmware.decode_games(data, table_offset=table_offset)
+    payload = (
+        firmware.format_games_tsv(games)
+        if args.format == "tsv"
+        else json.dumps({"count": len(games), "games": games}, indent=2) + "\n"
+    )
+    if args.output is not None:
+        if args.output.exists() and not args.force:
+            raise ValueError(f"output already exists: {args.output} (use --force)")
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(payload, encoding="utf-8")
+        return {
+            "count": len(games),
+            "format": args.format,
+            "output": str(args.output),
+        }
+    if args.format == "tsv":
+        return payload
+    return {"count": len(games), "games": games}
 
 
 def _lint_failed(reports: list[dict], *, strict: bool) -> bool:
@@ -161,8 +226,41 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
         return {"segments": [seg.to_dict() for seg in disasm.list_segments()]}, 0
     if args.image is None:
         raise ValueError("image path required unless --list is specified")
+    range_args = (args.offset, args.size, args.start_addr)
+    has_range = any(v is not None for v in range_args)
+    if has_range:
+        if not all(v is not None for v in range_args):
+            raise ValueError("--offset, --size, and --start-addr must be set together")
+        if args.segment or args.all:
+            raise ValueError("cannot combine --offset/--size with --segment or --all")
+        if args.output_dir is not None or args.lint:
+            raise ValueError(
+                "--output-dir and --lint are not supported with ad-hoc --offset"
+            )
+        listing = disasm.render_range(
+            args.image,
+            offset=args.offset,
+            size=args.size,
+            start_addr=args.start_addr,
+            allow_unknown=args.allow_unknown,
+        )
+        if args.output is not None:
+            if args.output.exists() and not args.force:
+                raise ValueError(f"output already exists: {args.output} (use --force)")
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(listing, encoding="utf-8")
+            return {
+                "offset": f"{args.offset:#x}",
+                "size": f"{args.size:#x}",
+                "start_addr": f"${args.start_addr:04x}",
+                "output": str(args.output),
+                "bytes": len(listing.encode("utf-8")),
+            }, 0
+        return listing, 0
     if bool(args.segment) == bool(args.all):
-        raise ValueError("specify exactly one of --segment or --all (or use --list)")
+        raise ValueError(
+            "specify exactly one of --segment, --all, or --offset/--size/--start-addr"
+        )
     if args.lint and args.output is None and args.output_dir is None:
         names = None if args.all else [args.segment]
         reports = disasm.lint_segments(

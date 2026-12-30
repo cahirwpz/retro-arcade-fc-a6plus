@@ -233,3 +233,33 @@ class DisasmMapTests(unittest.TestCase):
             )[0]
             self.assertEqual(clean["errors"], [])
             self.assertEqual(clean["warnings"], [])
+
+    def test_render_range_and_refusals(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            # 16-byte image: padding + STA $410B; RTS + vectors at $FFFA-$FFFF
+            img = root / "range.u3"
+            body = bytes([0xEA, 0xEA, 0x8D, 0x0B, 0x41, 0x60]) + bytes(
+                [0x00, 0xE0, 0xF0, 0xFF, 0x03, 0xE0]
+            )
+            img.write_bytes(b"\x00\x00\x00\x00" + body)
+
+            # Refuses unknown image without allow_unknown
+            with self.assertRaises(ValueError):
+                disasm.render_range(img, offset=4, size=len(body), start_addr=0xFFF4)
+
+            listing = disasm.render_range(
+                img, offset=4, size=len(body), start_addr=0xFFF4, allow_unknown=True
+            )
+            self.assertIn("VT_PRG_SIZE", listing)
+            self.assertIn(".addr", listing)
+
+            # Refuses invalid offset, size, or 6502 address overflow
+            for kwargs in [
+                {"offset": -1, "size": 4, "start_addr": 0x8000},
+                {"offset": 0, "size": 0, "start_addr": 0x8000},
+                {"offset": 0, "size": 16, "start_addr": 0xFFF8},
+                {"offset": 100, "size": 4, "start_addr": 0x8000},
+            ]:
+                with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                    disasm.render_range(img, allow_unknown=True, **kwargs)

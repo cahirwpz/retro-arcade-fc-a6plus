@@ -13,13 +13,23 @@ Use this workflow to build persistent knowledge across sessions.
 ## Steps
 
 1. Read [disasm/README.md](../../../disasm/README.md) and shared `*.inc` files first.
-2. Render target segments with `a6plus disasm` instead of ad-hoc scripts.
-3. Inspect unannotated `Lxxxx` targets, RAM buffers and register accesses read-only.
+2. Render mapped segments once with `a6plus disasm`, then read or grep `build/disasm/*.s`.
+3. Inspect `Lxxxx` targets, RAM buffers and registers without ad-hoc binary scripts.
 4. Track active `VT_BASE` (`$4161:$4160`, 8 KiB units) and `VT_PRG_SIZE` (`$410B`)
    before mapping bank numbers.
 5. Run `a6plus disasm <dump> --all --lint` to flag misaligned labels and inline data.
 6. Cross-check `$20xx` and `$4xxx` registers against [references](../../../docs/references.md).
 7. Keep VT369 behavior distinct from NES and VT03 until verified.
+
+## Unmapped regions
+
+Check both direct and indexed 6502 writes (`abs`, `abs,X`, `abs,Y`) before
+claiming a register is unused. Confirm raw hits are real code, not tile
+or table bytes.
+
+For multi-entry regions, decode local entry titles with `a6plus games`
+into gitignored `build/` files. Use `a6plus disasm --offset` for ad-hoc
+banks, or propose a new `.info` segment.
 
 ## Promoting findings
 

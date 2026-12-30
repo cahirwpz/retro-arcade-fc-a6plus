@@ -46,7 +46,9 @@ The dump stays outside Git.
 - Menu code (`bank_7f`, `RESET=$EBC4` vs `$E611`) and built-in games
   (`0x200000–0x7FFFFF`) are a different factory revision.
 - Both ST7789 LCD tables (`0x07c263` and `0x0feb6a`) match the reference
-  tables byte-for-byte. The owner's `bank_7f` omits the reference I²C stubs.
+  tables byte-for-byte.
+- The owner's `bank_7f` keeps the bit-banged I²C `$E0/$E1` loader
+  (`$E540–$E6EF`) and executes `JSR $0126`/`$012E`/`$0132` from reg `$C1`.
 
 ## Related owners
 

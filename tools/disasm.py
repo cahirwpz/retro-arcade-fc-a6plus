@@ -14,8 +14,8 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+import fat
 import firmware
-import sdcard
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DISASM_DIR = REPO_ROOT / "disasm"
@@ -246,15 +246,15 @@ def _validate_image(
     image_path: Path, segments: list[Segment], *, allow_unknown: bool
 ) -> Path:
     resolved = image_path.resolve()
-    with sdcard.open_regular(resolved) as stream:
-        size = sdcard.regular_size(stream)
+    with fat.open_regular(resolved) as stream:
+        size = fat.regular_size(stream)
         needed = max(s.input_offs + s.input_size for s in segments)
         if size < needed:
             raise ValueError(
                 f"image too small ({size:#x} bytes); need at least {needed:#x}"
             )
         if not allow_unknown:
-            data = sdcard.read_at(stream, 0, size)
+            data = fat.read_at(stream, 0, size)
             if not firmware.identify(data)["matches_reference"]:
                 raise ValueError(
                     "unknown flash fingerprint; pass --allow-unknown to disassemble"

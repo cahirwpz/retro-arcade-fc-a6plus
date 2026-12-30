@@ -7,6 +7,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+import fat
 import firmware
 import ines
 import sdcard
@@ -30,13 +31,13 @@ def rom_info(header: bytes, size: int) -> dict:
 
 
 def read_regular(path: Path) -> bytes:
-    with sdcard.open_regular(path) as stream:
-        return sdcard.read_at(stream, 0, sdcard.regular_size(stream))
+    with fat.open_regular(path) as stream:
+        return fat.read_at(stream, 0, fat.regular_size(stream))
 
 
 def inspect_card(path: Path, start_lba: int | None, short_path: str | None) -> dict:
-    with sdcard.open_regular(path) as stream:
-        volume = sdcard.Volume(stream, start_lba)
+    with fat.open_regular(path) as stream:
+        volume = fat.Volume(stream, start_lba)
         result = asdict(volume.g)
         if short_path:
             entry = volume.lookup(short_path)
@@ -48,7 +49,7 @@ def inspect_card(path: Path, start_lba: int | None, short_path: str | None) -> d
                 "contiguous": contiguous,
             }
             if contiguous and entry.size >= ines.HEADER_BYTES:
-                header = sdcard.read_at(stream, offset, ines.HEADER_BYTES)
+                header = fat.read_at(stream, offset, ines.HEADER_BYTES)
                 try:
                     result["file"]["ines"] = rom_info(header, entry.size)
                 except ValueError as exc:
@@ -170,9 +171,9 @@ def run(args: argparse.Namespace) -> dict:
             ]
         }
     if args.command == "rom":
-        with sdcard.open_regular(args.image) as stream:
-            size = sdcard.regular_size(stream)
-            return rom_info(sdcard.read_at(stream, 0, ines.HEADER_BYTES), size)
+        with fat.open_regular(args.image) as stream:
+            size = fat.regular_size(stream)
+            return rom_info(fat.read_at(stream, 0, ines.HEADER_BYTES), size)
     if args.command == "card":
         return inspect_card(args.image, args.start_lba, args.path)
     if args.command == "disasm":

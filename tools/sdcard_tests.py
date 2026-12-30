@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import fat
 import sdcard
 from ines_tests import HEADER, SIZE
 
@@ -117,20 +118,18 @@ class SDCardTests(unittest.TestCase):
     def test_fat32_mbr(self):
         offset = make_fixture(self.source, fat32=True, mbr=True)
         with self.source.open("rb") as source:
-            volume = sdcard.Volume(source)
+            volume = fat.Volume(source)
             self.assertEqual(volume.g.bits, 32)
             self.assertEqual(volume.g.start_lba, 1)
             self.assertEqual(volume.extent(volume.lookup(SLOT.lower())), (offset, True))
         self.inject(expected_offset=offset)
         with self.output.open("rb") as output:
-            self.assertEqual(
-                sdcard.read_at(output, offset, SIZE), self.new.read_bytes()
-            )
+            self.assertEqual(fat.read_at(output, offset, SIZE), self.new.read_bytes())
 
     def test_explicit_partition(self):
         make_fixture(self.source, mbr=True)
         with self.source.open("rb") as source:
-            self.assertEqual(sdcard.Volume(source, 1).g.bits, 16)
+            self.assertEqual(fat.Volume(source, 1).g.bits, 16)
 
     def test_invalid_allocation(self):
         for kwargs in (

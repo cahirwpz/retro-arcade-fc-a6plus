@@ -1,34 +1,34 @@
 # Open tasks and questions
 
-Everything still to measure or verify on the live console.
-Linked pages explain how. When finished, update the owner page and delete here.
+Everything still to measure or verify on live hardware.
+When finished, update the owning page and delete the item here.
 
-## First probe
+## CPU, banking and VRAM
 
-- [ ] Measure the [panel](panel.md) supply, backlight and physical FPC pinout.
-- [ ] Confirm the LCD controller variant or read its panel ID.
-- [ ] Tap Port A bit 7 and measure the live [UART](debug.md#uart-debug-log) baud rate.
+- [ ] Run [tester](../src/README.md) tests 1–4: `$3000`/`$5000` mirrors, `$4119`, [ALU](cpu.md) (`$4130–$4137`) and [bulk DMA](vram.md) (`$4024/$4034`).
+- [ ] Check whether `$5000–$53FF` reads back or is write-only (R14), and whether `$5800–$59FF` direct OAM exists.
+- [ ] Identify `VT_DMA_EXT` (`$412D`) bit roles and whether VT03 2nd APU (`$4020–$4035`) outputs audio alongside DMA.
+- [ ] Probe `$411F` bits 0–1 (CPU 2× clock, XIP handoff bit) and `VT_EXT_ROM_BANK` (`$411E`).
+- [ ] Probe [banking](banking.md) CHR-RAM bits (`$4105` b5, `$411D` b2) and HSYNC IRQ (`$410B` b7, `$411C` b5 delay).
 
-## Homebrew extensions
+## Video
 
-Run the [tester](../src/README.md) on the console for these items.
-
-- [ ] Test [extended video](video.md) (tests 5–6) and `$4024/$4034` DMA (test 4).
-- [ ] Probe [memory-map](memory-map.md) mirrors (`$3000–$3FFF`, `$5000–$53FF`), `$4119` and ALU (`$4130–$4137`).
+- [ ] Run [tester](../src/README.md) tests 5–6: RGB555, packed 4bpp/8bpp, `$2008` vs. `$4201` 128-sprite DMA and VT03 4bpp sprites.
+- [ ] Check whether the `$2010=$80` split palette is RGB555 (R14) or VT03 12-bit (R1).
+- [ ] Confirm `$201E` bit 3 gates `$5200` aliasing on silicon, and identify `$201E` bit 1.
 - [ ] Check whether `$201E` bit 4 mutes the APU (test 7); the launcher sets it.
-- [ ] Match the printed buttons to pad bits (test 10); the owner reports a mismatch.
+- [ ] Test `$2050` bit 0 (16-bit nametables) and `$201C` bit 2 (high-resolution [video](video.md)).
 
-## Open questions
+## SPU
 
-- Which crystal frequency clocks the VT369 UART divider (`$057B`)?
-- Does the VT03 second APU (`$4020–$4035`) produce audio alongside `$4024` DMA?
-- Is `$5000–$53FF` readable, or write-only as in R14?
-- Is the `$2010=$80` split palette RGB555 (R14) or VT03 12-bit (R1)?
+- [ ] Check SPU flash bank-end wrap (R14) vs. carry (R1), and test `$B7` (`spu_ldabank_aby`).
+- [ ] Map faster-than-6502 SPU instructions and test the `$2114–$2117` Port B mirror (R14).
+- [ ] Verify 2× ADPCM volume scaling (test 9) and run the stock [SPU ROM](spu-rom.md) on hardware.
+- [ ] Decode SPU DSP registers `$2810–$2832` and the synth voice waveform format ([spu-rom](spu-rom.md#unclear-behavior)).
 
-## Open SPU questions
+## Hardware probing
 
-- What do SPU registers `$2810–$2832` do?
-- How does the [SPU](spu-rom.md#unclear-behavior) form synth voices?
-- Do SPU flash reads wrap (R14) or carry (R1) at a bank end?
-- Which SPU instructions take fewer cycles than on a 6502?
-- Does the [SPU ROM driver](spu-rom.md) play samples as its code suggests?
+- [ ] Match printed A6Plus buttons to `$4016` pad bits (`tester` test 10; owner reports mismatch).
+- [ ] Measure [panel](panel.md) supply, backlight, FPC pinout, bus width/polarity and read panel ID.
+- [ ] Tap Port A bit 7 to measure [UART](uart.md) baud rate and clock crystal (`$057B`).
+- [ ] Confirm `W25Q64JV` JEDEC RDID (`EF 40 17`) and test external 24C16 TF-slot [recovery](recovery.md).

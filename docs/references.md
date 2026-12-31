@@ -1,6 +1,7 @@
 # References and provenance
 
 This page records the sources for hardware and format claims.
+Baseline 6502 and NES architecture come from the [NESdev Wiki](https://www.nesdev.org/wiki/Nesdev_Wiki).
 Reference dumps and physical measurements describe different specimens.
 
 ## Evidence

@@ -1,7 +1,8 @@
-# LCD panel
+# A6Plus LCD panel
 
-This page identifies the panel and explains what a replacement must match.
-The controller family follows from the reference firmware, not a read ID.
+Hardware-hacking and repair notes for the A6Plus display panel and replacement candidates.
+Stock firmware initializes the LCD before game handoff ([init](init.md)), so homebrew inherits a live screen.
+Logical GPIO pin assignments live in [regs/vt_gpio.inc](../src/inc/regs/vt_gpio.inc) and [vt_gpio.inc](../src/inc/vt_gpio.inc).
 
 **Table 1.** Owner's specimen, 2026-12-29
 
@@ -16,22 +17,21 @@ The controller family follows from the reference firmware, not a read ID.
 | Host interface | MCU 8080, 16-bit RGB565 | Strong inference |
 | Physical FPC pinout | Unknown | Not measured |
 
-The specimen shows fixed vertical lines across games. Reseating its
-FPC does not change them.
+The specimen shows fixed vertical lines across games; reseating its FPC does not change them.
+That suggests internal panel damage, though no physical failure analysis confirms the cause.
 
-That suggests damage inside the panel.
-No physical failure analysis confirms the cause.
+## Firmware initialization model
 
-## Firmware evidence
+Two routines parse LCD tables at `0x07c263` and `0x0fe5b7` (owner dump: `0x07c263`, `0x0feb6a`).
+Decode a private dump with [a6plus lcd](../tools/README.md#lcd-initialization); flash identity lives in [firmware](firmware.md).
 
-The flash fingerprint lives in [firmware](firmware.md). Two routines parse
-LCD tables at `0x07c263` and `0x0fe5b7` (owner dump: `0x07c263` and `0x0feb6a`).
-The [decoder](../tools/README.md#lcd-initialization) reads the private dump.
+During init, helpers bit-bang a 16-bit 8080 bus across Ports A, B, C, E and F.
+Afterward, firmware switches pin-muxes to VT369 LCDC (`$2040–$2049`) for continuous scanout and enables backlight (`$41BA`).
+Physical bus width and signal polarity await board measurement ([todo](todo.md)).
 
-The decoded commands match the ST7789 family (R4). The power setup,
-porch control and two 14-byte gamma curves form a distinctive signature.
+The decoded command signature—power setup, porch control and two 14-byte gamma curves—matches the ST7789 family (R4).
 
-**Table 2.** Selected observed command facts
+**Table 2.** Selected observed ST7789 command facts
 
 | Command | Data (hex) | Meaning |
 | --- | --- | --- |
@@ -41,40 +41,15 @@ porch control and two 14-byte gamma curves form a distinctive signature.
 | D0 | A4 A1 | Power control |
 | D6 | A1 | Gate setting in compatible variants |
 | E0, E1 | 14 bytes each | Positive and negative gamma |
-| 2A | 00 00 01 3F | Column range, second table |
+| 2A | 00 00 01 3F | Column range, second table (`0x0140` in first) |
 | 2B | 00 00 00 EF | Row range |
 | 2C | — | Memory write |
 
-The first table instead ends its column range at `0x0140`.
-Both indicate a landscape QVGA setup. Do not infer a 321-pixel panel.
-
-## Host signals
-
-Two GPIO helpers split the low and high data bytes. A separate set
-of bits strobes writes and toggles command/data. These are CPU-visible
-registers, not physical board pin numbers.
-
-**Table 3.** Logical GPIO mapping inferred from code at `0x07c1e2`
-
-| Signal | Register | Bits |
-| --- | --- | --- |
-| D0–D4 | `$414F` | 0–4 |
-| D5–D7 | `$41E7` | 2–4 |
-| D8–D10 | `$41E7` | 5–7 |
-| D11–D14 | `$41EB` | 0–3 |
-| D15 | `$4147` | 4 |
-| WR# | `$4147` | 5 |
-| CS# | `$4147` | 6 |
-| D/C | `$414B` | 1 |
-| RESET# | `$4147` | 1 |
-
-The physical bus width and signal polarity await measurement.
+Both tables describe a landscape QVGA panel; do not infer a 321-pixel width from `0x0140`.
 
 ## Replacement
 
 Ronbo RB032D24N18B and EYA E32018S are candidates (R6, R7).
-Both list QVGA, ST7789V and a 24-contact FPC at 0.5 mm pitch.
-Neither is a verified drop-in replacement.
+Both list QVGA, ST7789V and a 24-contact 0.5 mm FPC, but neither is verified as drop-in.
 
-Check the supply, LED wiring, contact side, exact pinout and flex geometry.
-Do not connect a candidate until these match.
+Verify supply rails, LED wiring, contact side, exact pinout and flex geometry before connecting a candidate.

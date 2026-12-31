@@ -1,67 +1,54 @@
 # VT3xx SPU (sound CPU)
 
-Architecture of the VT369 sound coprocessor (`vt3xx_spu`).
-Its [2 KiB ROM](spu-rom.md) holds a stock ADPCM and synth driver.
-System firmware holds the SPU in reset (`$4162=$00`).
+How to lay out code, data and audio pipelines on the VT369 sound coprocessor (`vt3xx_spu`).
+Equates live in [regs/spu.inc](../src/inc/regs/spu.inc), [spu_hw.inc](../src/inc/spu_hw.inc) and [vt_spu.inc](../src/inc/vt_spu.inc).
+For the stock on-die ADPCM/synth driver instead of custom code, see [spu-rom](spu-rom.md).
 
 ## Memory regions and isolation
 
-The [tester](../src/README.md) ran code on the console's SPU on 2026-12-31.
-Its timer runs at 10.74 MHz, as in R14; R1 assumes 21.48 MHz.
-A test loop took 7 cycles instead of the 8 of a 6502.
+Both CPUs have isolated buses bridged only by 2 KiB of shared RAM (`$4800–$4FFF` ↔ `$1800–$1FFF`).
+The SPU sees neither main RAM, PPU, APU nor storage.
+The main CPU sees neither SPU private RAM nor SPU MMIO (`$2100–$2832`).
 
-The core adds `phx`/`phy`/`plx`/`ply`, `vtadcx`, `vtsetdbk`, `vtgetdbk` and
-`vtldabank` for 24-bit flash reads.
-R1 swaps `plx` (`$34`) and `ply` (`$3C`); the live ROM interrupt handler matches R14.
+- **Private RAM (`$0000–$17FF`, 6 KiB):** Zero page, stack (`$0100`) and SPU-private buffers.
+- **Shared RAM (`$1800–$1FFF`, 2 KiB):** Uploaded SPU code, host mailbox and workspaces.
+  Top bytes hold SPU vectors: IRQ (`$1FF8`), NMI (`$1FFA`) and RESET (`$1FFC`).
+- **On-die ROM (`$4000–$47FF`, 2 KiB):** Stock driver (main CPU reads it at `$1000–$17FF`).
+- **24-bit flash (`extdata`):** Read-only sample bus from `VT_BASE`, paged via `spu_setdbk` and `spu_ldabank_*`.
 
-Opcode `$80` is `BRA` (console); R1 and R14 treat it as a two-byte `NOP`.
+Hold reset (`VT_SPU_HOLD_RESET`), copy code to `$4800+`, set vectors at `$4FF8–$4FFD`, then write `VT_SPU_RUN`.
+No SPU-to-main-CPU IRQ exists; both cores poll a shared-RAM mailbox.
 
-Only shared RAM (`$1800–$1FFF` ↔ `$4800–$4FFF`) bridges the two cores.
-R14 also maps GPIO port B (`$4148–$414B`) at SPU `$2114–$2117`.
-Main-CPU `$4162` controls SPU reset (`$0D` run, `$00` reset in R1).
+## Toolchain and ISA extensions
 
-**Table 1.** VT3xx SPU memory regions (MAME 0.285; live dump and tester)
+Assemble SPU code with `ca65 --cpu 6502` and the macros in [spu_hw.inc](../src/inc/spu_hw.inc).
+Never pass `--cpu 65C02`: VT3xx remaps `phx`/`phy`/`plx`/`ply` and uses `$5A`/`$7A` for the data bank.
 
-| SPU range | Main CPU | Role |
-| --- | --- | --- |
-| `$0000–$17FF` | — | Private SPU RAM (6 KiB on the console; R3 lists 2 KiB) |
-| `$1800–$1FFF` | `$4800–$4FFF` | 2 KiB shared RAM and vector backing |
-| `$4000–$47FF` | `$1000–$17FF` | On-die 2 KiB SPU ROM (`$4000–$46C9`; R3 lists 4 KiB) |
-| `$FFFA–$FFFF` | `$4FF8–$4FFD` | SPU vectors: NMI `$1FFA`, RESET `$1FFC`, IRQ `$1FF8` (R1) |
-| `extdata` 24-bit | SPI NOR | Read-only sample bus, relative to `VT_BASE` (R1, R14) |
+Over 6502, the core adds `BRA`, stack X/Y ops, `vtadcx` and 24-bit flash reads.
+It also runs faster than a 6502 (7 cycles vs. 8 in a test loop).
 
-## SPU peripherals and interrupts
+## Audio pipeline and timer IRQ
 
-All SPU MMIO peripherals (`$2100–$2832`) are invisible to the main CPU.
-See [spu_hw.inc](../src/inc/spu_hw.inc) (SPU-side) and
-[vt_spu.inc](../src/inc/vt_spu.inc) (main-CPU view).
+The 10.74 MHz sample timer is the only documented SPU IRQ source (R1).
+Load a negative 16-bit period low byte first (`65536 − reload` clocks, R14).
+Enable counting and IRQ, then ack inside the ISR before `RTI`.
 
-**Table 2.** SPU-only MMIO peripherals (MAME 0.285; live dump)
+All audio ports from `$2205` to `$2803` are big-endian; the low write triggers or latches.
+A multi-channel driver (like [spu-rom](spu-rom.md)) runs three stages per timer IRQ:
 
-| SPU range | Role |
-| --- | --- |
-| `$2100–$2103` | 16-bit timer reload (`$2100–$2101`), control (`$2102`), IRQ ack (`$2103`) |
-| `$2204–$22B6` | Hardware 16-bit channel summer (`$2210–$2211` signed output) |
-| `$2400–$2404` | ADPCM and synth decoder (`$2404` busy); page `$98` or `$18` |
-| `$2800–$2803` | Dual 16-bit signed R-2R stereo DACs (Ch 0 `$2800–$2801`, Ch 1 `$2802–$2803`) |
-| `$2810–$2832` | Extended filter/DSP register block (35 bytes) |
+1. **Decode:** Point the decoder at an 8-byte RAM slot ([spu_hw.inc](../src/inc/spu_hw.inc)).
+   Page `$98` decodes ADPCM and `$18` drives synth; poll busy and store samples little-endian.
+2. **Mix:** Point the summer at those contiguous little-endian words (low write clears) and strobe per channel.
+   The output register is writable, so double and clip in place.
+3. **Output:** Write high byte then low byte to each 16-bit signed stereo R-2R DAC.
 
-Each 16-bit port from `$2205` to `$2803` puts its high byte first (live ROM).
-The timer reload is low byte first and negative.
-It expires after `65536 − reload` clocks (R14).
+## Silicon vs emulator differences
 
-Writing `$2206` clears the sum.
-Each write to `$2288` or `$22B6` then adds one word (console).
-R1 and R14 add four words at once.
+Live [tester](../src/README.md) runs (2026-12-31) and the on-die ROM diverge from R1, R3 and R14:
 
-Page `$98` decodes ADPCM and page `$18` drives synth voices.
-The console confirms the split; R1 and R14 ignore the page.
-
-The ROM clips and doubles the sum in place, so `$2210–$2211` are writable.
-ADPCM output is twice the level of R14, which also ignores the second DAC.
-
-The sample timer is the only documented SPU IRQ source (R1).
-Set `$2102` bit 0 to start counting and bit 1 to assert SPU `IRQ` (`$FFFE` → `$1FF8`).
-Write `$2103` inside the ISR to clear the IRQ before `RTI`.
-
-No SPU-to-main-CPU interrupt is documented; both cores poll shared RAM.
+- **Clock and maps:** R1 assumes 21.48 MHz; R3 lists 2 KiB RAM and 4 KiB ROM.
+  R14 mirrors GPIO port B (`$4148–$414B`) at `$2114–$2117`.
+- **Opcodes:** R1 and R14 treat `$80` (`BRA`) as a 2-byte `NOP`.
+  R1 swaps `plx` and `ply`; the live ROM matches R14.
+- **Audio blocks:** R1 and R14 sum four words per strobe and ignore decoder page `$98`/`$18`.
+  ADPCM output is twice R14's level, and R14 ignores DAC 1.

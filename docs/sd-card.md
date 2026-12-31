@@ -1,75 +1,46 @@
-# TF card
+# TF card and SDHC DMA
 
-This page covers the reference card layout and the stock loader.
+How to boot `/GAMES` ROMs, use SDHC read/write DMA safely and work with stock cards.
 No card image or extracted game content belongs in Git.
+Register addresses live in [regs/vt_storage.inc](../src/inc/regs/vt_storage.inc); bits live in [vt_storage.inc](../src/inc/vt_storage.inc).
 
-## Reference image
+## Running homebrew
 
-**Table 1.** MAME disk identity (R1)
+Format a spare TF card as FAT16/32 without `/SYS/POTS.DLL`, and put `.NES` files in `/GAMES`.
+The cold-boot loader (`bank_3e`) opens a built-in `/GAMES` browser with long-filename (LFN) support.
+SD 2.0+ commands detect cards (R12) with no detect pin; hot-insert requires a reset.
 
-| Field | Value |
-| --- | --- |
-| Name | `a6plus.chd` |
-| Media | 512 MB card, per driver comment |
-| CHD SHA-1 | `ce8fb23443008c921c6541e71da37c1dc6a06e5f` |
+- **Header rules:** The loader accepts only `(flags6 & 0xF0)` equal to `0x00` (NROM) or `0x40` (MMC3).
+  It overwrites bytes `0–3` with `NES\x1A` and ignores bytes `7–15`, so NES 2.0 ROMs boot too.
+- **Size cap:** Non-system ROMs cannot exceed **1 MiB** (16 × 64 KiB NOR staging blocks).
+- **Flash cache:** Selected ROMs stage into NOR `0x100000–0x1FFFFF` and cache by path and name ([boot](boot.md#staging-and-gametabl-cache)).
+  Change filenames per build (`make card` / [mkcard.py](../tools/README.md#card-image-builder) hashes them automatically).
+- **Hazards:** The stock driver never writes to the card, but `/GAMES/SDSYSTEM.BIN` wipes NOR from `0x000000` ([hazards](boot.md#firmware-updater-hazards)).
 
-Use a legally obtained image or your own card backup. MAME does not
-supply the contents. Convert a CHD with `chdman extractraw` (R9).
+## SDHC sector DMA from homebrew
 
-Our earlier reference analysis found a FAT filesystem. Its short paths
-and file extensions hide NES payloads (R2).
-Some files use iNES headers; others replace parts of those headers.
+Live hardware verified raw 512-byte SDHC read (`$4340–$4347`) and write (`$4330–$4337`) DMA (`src/roms/dumper/`).
+The stock loader leaves the card initialized, or your ROM can re-initialize it over `$4310–$4328`.
 
-**Table 2.** Example reference region (R2)
+1. Enable `VT_CPU_FULL` (`$A1`), MMC3 WRAM (`$A001`) and `VT_MUX_DMA_EN` (`$415E` bit 2).
+2. Point DMA at WRAM (`$7A00`) and write the 32-bit LBA (byte 3 starts transfer).
+3. Poll `VT_SD_DMA_STAT` (`$431C`) bit 0 and write `$01` to acknowledge.
 
-| Field | Value |
-| --- | --- |
-| File path | `/BACK/CLTNE.JBQ` |
-| Byte offset | `0x00143000` |
-| File size | 65,552 bytes |
-| Header | Standard iNES, mapper 4, horizontal mirroring |
-| PRG / CHR ROM | 32 KiB / 32 KiB |
-| Allocation | Contiguous in reference analysis |
+**Blank the PPU (`PPUMASK=$00`) during SD write DMA.**
+Active scanline fetches contend with the RAM bus, glitching the display and duplicating 4-byte DMA words.
+Pre-allocate contiguous sentinel-tagged files (like `make card --dumper-slots`) when writing without a FAT driver.
 
-## Loader rules (reference dump)
+## Stock card layout and ROM injection
 
-Reference disassembly decoded how `bank_3e` and `bank_7f` handle cards.
-Card detection uses SD 2.0+ commands (`$4310–$4328`, R12), without a detect pin.
-Hot-inserting a card after reaching the menu has no effect until reset.
+With `/SYS/POTS.DLL` present, `bank_3e` sets `HANDOFF_MODE=$A5` for `bank_7f`'s stock SD list (XOR-decoded paths at `0x0E8000`).
+Convert a legally obtained CHD with `chdman extractraw` (R9); hardware testing verified both stock and `/GAMES` boot.
 
-- **Stock card (`/SYS/POTS.DLL` present):** Sets `HANDOFF_MODE=$A5` for `bank_7f`.
-  The stock menu enables its SD list and XOR-decodes paths (`0x0E8000`).
-- **Custom card (`/SYS/POTS.DLL` absent):** Stays in `bank_3e` and opens `/GAMES`.
-  Its built-in file browser supports FAT16/32 and long filenames (LFN).
-- **Header bug and mapper filter:** The loader overwrites bytes `0–3` with
-  `NES\x1A` instead of comparing them.
-  It accepts only `(flags6 & 0xF0)` equal to `0x00` (NROM) or `0x40` (MMC3).
-  It ignores bytes 7–15; the NES 2.0 tester starts on the console.
-- **Size cap:** Non-system files are limited to 1 MiB (16 × 64 KiB blocks).
-- **Read-only driver:** The SD/MMC and FAT16/32 code never writes to the card.
-  It issues only init, `CMD12` stop and DMA reads (no `CMD24`/`CMD25`).
-- **Firmware updater:** `/GAMES/SDSYSTEM.BIN` bypasses the 1 MiB cap and
-  flashes raw NOR from `0x000000` (see [hazards](boot.md#firmware-updater-hazards)).
+**Table 1.** Reference MAME disk identity (R1) and example slot (R2)
 
-## Replacement strategy
+| Field | Reference card (`a6plus.chd`) | Example slot (`/BACK/CLTNE.JBQ`) |
+| --- | --- | --- |
+| Identity / offset | 512 MB; SHA-1 `ce8fb23443008c921c6541e71da37c1dc6a06e5f` | Offset `0x00143000`, contiguous |
+| Payload / header | FAT with hidden NES payloads (R2) | 65,552 B; iNES mapper 4, 32+32 KiB, H-mirror |
 
-Preserve the existing directory entry, allocation and original header.
-Use a replacement with matching mapper, flags and payload length.
-The [injector](../tools/README.md#rom-injection) enforces these constraints.
-
-Use a copy of the image. Never update the original card or flash first.
-Do not place an unverified `SDSYSTEM.BIN` inside `/GAMES`.
-
-Selecting a replaced entry reprograms NOR `0x100000–0x1FFFFF` on cache miss.
-See [boot](boot.md#staging-and-gametabl-cache) for staging and
-[debug](debug.md#de-bricking-spi-nor) for recovery.
-
-Hardware testing confirmed the reference `a6plus.img` card (`/SYS/POTS.DLL`)
-and custom FAT16 `/GAMES` boot.
-It also confirmed SDHC reads (`$4340–$4347`) and writes (`$4330–$4337`).
-Both target `$7A00` WRAM, require `VT_CPU_CTRL=$A1` and ack `VT_SD_DMA_STAT`
-bit 0 (`$01`).
-
-Disable PPU rendering (`PPUMASK=$00`) during SD write DMA.
-Active scanline fetches contend with the RAM bus, glitching the display and
-duplicating 4-byte DMA words.
+To inject into a stock image copy, preserve entry, allocation and header via [a6plus inject](../tools/README.md#rom-injection).
+Back up your flash first; see [recovery](recovery.md) for de-bricking.

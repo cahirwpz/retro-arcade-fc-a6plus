@@ -1,45 +1,46 @@
 # Documentation guide
 
-Notes on the A6Plus hardware, reference flash dump and homebrew path.
-Check [evidence labels](references.md#evidence) before trusting any claim
-on live hardware.
+Primary audience: **homebrew authors** targeting VT369 consoles.
+Secondary audience: **hardware hackers** probing boards, reversing firmware or recovering flash.
+
+Familiarity with 6502 assembly and NES hardware ([NESdev Wiki](https://www.nesdev.org/wiki/Nesdev_Wiki)) is assumed.
+These pages document VT369 and board-specific mental models, data formats and protocols.
+Raw register addresses live in `src/inc/regs/`, bit masks in `src/inc/` and RAM maps in `disasm/*_ram.inc`.
+
+Check [evidence labels](references.md#evidence) before trusting any claim on live hardware.
 
 ## Start here
 
-Pick the path that matches your goal:
-
-- **New here:** [hardware](hardware.md), then [todo](todo.md) for open tasks.
-- **Probing and recovery:** [debug](debug.md), [panel](panel.md), then
-  [firmware](firmware.md).
-- **Working with dumps or cards:** [firmware](firmware.md), [boot](boot.md),
-  [sd-card](sd-card.md), then the [disassembly map](../disasm/README.md).
-- **Writing homebrew:** [src](../src/README.md), [memory-map](memory-map.md),
-  [video](video.md), [init](init.md), [spu](spu.md), [sd-card](sd-card.md) and
-  [tools](../tools/README.md).
+- **Homebrew authors:** [hardware](hardware.md), [init](init.md) and [sd-card](sd-card.md), then the VT369 programming reference below and [src](../src/README.md).
+- **Hardware hackers:** [hardware](hardware.md), [boot](boot.md) and [firmware](firmware.md), then [panel](panel.md), [recovery](recovery.md), [todo](todo.md), [disasm](../disasm/README.md) and [tools](../tools/README.md).
 
 ## All documents
 
-Each fact has one owner page below. Other pages link to it.
+Each fact has one owner page. VT369 SoC docs stay separate from concrete A6Plus board notes.
 
-**Table 1.** Hardware, flash and recovery documents
+**Table 1.** VT369 SoC programming reference
 
-| Page | Why should I read this? |
+| Page | Question answered |
 | --- | --- |
-| [hardware.md](hardware.md) | Identify the VT369 SoC, storage and AV output |
-| [memory-map.md](memory-map.md) | Check VT369 main CPU and PPU address spaces and evidence |
-| [video.md](video.md) | Set packed 4bpp/8bpp tiles, RGB555 palettes and 128-sprite modes |
-| [spu.md](spu.md) | Program the VT3xx sound CPU: memory map, opcodes and MMIO |
-| [spu-rom.md](spu-rom.md) | Use the stock ADPCM and synth driver in the SPU ROM |
-| [panel.md](panel.md) | Check the LCD controller, 8080 bus and replacement candidates |
-| [debug.md](debug.md) | Tap the TX-only debug UART and recover a bricked SPI flash |
-| [firmware.md](firmware.md) | Check the reference dump fingerprint and physical flash map |
+| [memory-map.md](memory-map.md) | Where do RAM, direct PPU windows, SPU RAM and ROM sit? |
+| [cpu.md](cpu.md) | How do I use 3× `CPU5M` speed, the mul/div ALU and region flags? |
+| [banking.md](banking.md) | How do MMC3, OneBus (`$4100–$410B`), `VT_BASE` and CHR banking interact? |
+| [vram.md](vram.md) | How do I update VRAM via direct windows or bulk VRAM/OAM DMA? |
+| [video.md](video.md) | How do I prepare and display 4bpp/8bpp tiles, RGB555 and 128 sprites? |
+| [spu.md](spu.md) | How do I write, build and boot custom audio code on the VT3xx SPU? |
+| [spu-rom.md](spu-rom.md) | How do I prepare 25-byte ADPCM frames and use the stock SPU ROM? |
+| [uart.md](uart.md) | How do I emit one-wire TX UART logs and read stock trace codes? |
 
-**Table 2.** Boot, storage and reference documents
+**Table 2.** A6Plus console, firmware, recovery and provenance
 
-| Page | Why should I read this? |
+| Page | Question answered |
 | --- | --- |
-| [boot.md](boot.md) | Trace on-die `$1800` boot ROM, SPI NOR loader, `"GAMETABL"` and `SDSYSTEM.BIN` |
-| [init.md](init.md) | See which firmware stage brings up each peripheral and game handoff |
-| [sd-card.md](sd-card.md) | Check card layout, `/GAMES` browser, header rules and safe injection |
-| [todo.md](todo.md) | Find the next open hardware measurement or test |
-| [references.md](references.md) | Check provenance and evidence labels for all claims |
+| [hardware.md](hardware.md) | What is on the A6Plus console, and where should homebrew start? |
+| [init.md](init.md) | What hardware state does my `RESET` vector inherit from stock firmware? |
+| [sd-card.md](sd-card.md) | How do I boot `/GAMES` ROMs, use SDHC DMA safely or inject stock cards? |
+| [boot.md](boot.md) | How does cold boot reach `"GAMETABL"` staging, and what bricks flash? |
+| [firmware.md](firmware.md) | What is the 8 MiB flash fingerprint, layout, toolchain and specimen diff? |
+| [panel.md](panel.md) | How is the A6Plus LCD driven, and what must a replacement match? |
+| [recovery.md](recovery.md) | How do I de-brick a board via 24C16 TF-slot boot or 3.3 V SPI? |
+| [todo.md](todo.md) | What SoC behavior or board measurements still need live verification? |
+| [references.md](references.md) | What are the external sources and evidence labels for all claims? |

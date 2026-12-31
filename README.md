@@ -1,64 +1,43 @@
 # retro-arcade-fc-a6plus
 
-Hardware notes, analysis tools and original homebrew for the Retro Arcade FC A6Plus.
-Also sold as Powkiddy A6 Plus.
+Homebrew documentation, tools and original 6502 ROMs for cheap VT369 consoles.
+First supported board: Retro Arcade FC A6Plus (also sold as Powkiddy A6 Plus).
 
-The goal is to turn a cheap VT369-based arcade console into a homebrew target.
-Live probing of the 4 KiB internal ROM confirmed VT369 silicon.
-See [hardware](docs/hardware.md) for what we know.
+## Why VT369?
 
-## What works and what is open
+Inside a budget handheld sits a 6502-compatible SoC built on a familiar NES/MMC3 core.
+If you know 6502 and NES architecture ([NESdev Wiki](https://www.nesdev.org/wiki/Nesdev_Wiki)), you get major upgrades:
 
-**Table 1.** Current reverse-engineering status (reference dump and one specimen)
+- **3× 6502 (`CPU5M`):** 4 KiB RAM, 8 KiB WRAM, direct VRAM/CGRAM, bulk DMA and mul/div ALU.
+- **Extended video:** packed 4bpp/8bpp tiles, 512-colour RGB555 palettes and 128 sprites.
+- **Second 6502-like SPU:** 6 KiB private RAM, hardware ADPCM/synth decoder, channel summer and stereo DACs.
+- **Zero-mod deployment:** boot `/GAMES/*.NES` from FAT16/32 TF cards, with raw SDHC DMA and TX UART.
 
-| Area | Status | Confidence |
+Reusable VT369 SoC docs live separately from board-specific notes, ready for future VT369/VT36x PCBs.
+
+## Real silicon status
+
+Live VT369 silicon already diverges from MAME and NintendulatorNRS on SPU timing, opcodes and audio blocks.
+
+**Table 1.** Verified silicon capabilities and open hardware work (A6Plus specimen)
+
+| Area | Status | Evidence |
 | --- | --- | --- |
-| CPU & SoC | 6502-compatible VT369 (4 KiB on-die [boot](docs/boot.md#stage-0-on-die-boot-rom) + [SPU](docs/spu.md) ROM dumped) | Verified on hardware (R1, R3) |
-| SPI NOR & boot | 8 MiB `W25Q64JV`; [cold boot](docs/boot.md), `0x100000` staging, `"GAMETABL"` | 8 MiB readback verified on hardware |
-| TF card | FAT16/32 stock & `/GAMES` boot; SDHC read/write DMA (`$4330–$4347`) | Verified on hardware ([sd-card](docs/sd-card.md)) |
-| Debug & recovery | TX-only [UART](docs/debug.md); [external 24C16 TF-slot boot or SPI flasher](docs/debug.md#de-bricking-spi-nor) | Disassembled; untested on board |
-| LCD panel | `FT32QV02BT3C24`; ST7789 family 16-bit 8080 ([panel](docs/panel.md)) | Strong inference; tables matched |
-| Disassembly & tools | 10 tracked `da65` maps (flash and SPU ROM) and `a6plus` CLI | Working via `source ./activate` |
-| Live hardware | MMC3 `/GAMES` boot, mask ROM, 8 MiB flash and I²C `$E0` dumps | Verified, with custom SPU code; UART and panel ID open |
+| Main CPU & banking | VT369 confirmed (4 KiB ROM dumped); 3× [CPU5M](docs/cpu.md); MMC3 `/GAMES` boot | Verified on hardware |
+| Video & VRAM | Direct `$3000`/`$5000` mirrors, [bulk DMA](docs/vram.md) and [extended video](docs/video.md) | Disassembled; live test open |
+| Sound CPU ([SPU](docs/spu.md)) | Custom SPU code, 6 KiB RAM, `BRA`, summer and 10.74 MHz timer | Verified on hardware |
+| Storage ([SD](docs/sd-card.md) / flash) | FAT16/32 `/GAMES` boot; SDHC read/write DMA; 8 MiB `W25Q64JV` readback | Verified on hardware |
+| Board & recovery | ST7789 [panel](docs/panel.md) tables; TX [UART](docs/uart.md); 24C16/SPI [recovery](docs/recovery.md) | Disassembled; probing open |
+| Toolchain & maps | `ca65`/`ld65` ROMs, `a6plus` CLI and 10 tracked `da65` maps | Working via `source ./activate` |
 
 ## Start here
 
-- [Documentation guide](docs/README.md): board, SPU, LCD, boot, UART, flash and card.
-- [Disassembly map](disasm/README.md): tracked `da65` segments, SPU ROM and register equates.
-- [Tools](tools/README.md): inspect dumps, disassemble banks and inject test ROMs.
-- [Homebrew](src/README.md): build the VT369 tester and mask-ROM / flash dumper.
-- [Working rules](AGENTS.md): evidence, scope and checks.
-
-## Quick start
-
-On Debian or Ubuntu, install the host prerequisites:
-
-```sh
-sudo apt install git git-lfs python3 python3-venv make gcc
-git lfs install
-source ./activate
-make check
-```
-
-`source ./activate` creates `.venv`, builds pinned `cc65`, installs Git
-hooks and puts `a6plus` on `PATH`.
-With optional `wine`, `7zip` and `curl`, it also installs the `nintendulator` emulator.
-
-The ROMs build under `build/`. Custom MMC3 `/GAMES` boot is verified on hardware.
-
-The CLI also works without the virtual environment via `python3 tools/a6plus.py`.
-
-```sh
-a6plus flash private/flash.u3
-a6plus lcd private/flash.u3
-a6plus disasm private/flash.u3 --all --output-dir build/disasm
-a6plus card private/card.img
-```
+- **Homebrew authors:** [Documentation guide](docs/README.md) and [Homebrew ROMs](src/README.md).
+- **Hardware hackers:** [Disassembly maps](disasm/README.md), [Host tools](tools/README.md) and [Open tasks](docs/todo.md).
+- **Environment & rules:** [Host setup](setup/README.md) and [Working rules](AGENTS.md).
 
 ## Scope
 
-We keep original documentation, tools and homebrew source. We do not
-distribute stock firmware, ROMs, extracted files or PCB design material.
-See [LICENSE](LICENSE).
-
-No affiliation with or endorsement by any retailer or chip vendor is implied.
+We publish only original documentation, tools and homebrew source; see [LICENSE](LICENSE).
+No stock firmware, commercial ROMs, extracted assets or PCB schematics belong in Git.
+No affiliation with any retailer or chip vendor is implied.

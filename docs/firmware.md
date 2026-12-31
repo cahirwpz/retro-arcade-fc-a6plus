@@ -1,7 +1,8 @@
 # Reference flash firmware
 
-This page identifies the reference SPI NOR dump and its physical layout.
-Live hardware readback confirmed how the owner's unit compares below.
+Hardware-hacking reference for the A6Plus SPI NOR dump and its physical flash layout.
+Homebrew authors only touch the 1 MiB staging window (`0x100000–0x1FFFFF`, see [boot](boot.md#staging-and-gametabl-cache)).
+Live hardware readback confirmed how the owner's specimen compares below.
 
 ## Reference identity
 
@@ -67,7 +68,7 @@ The dump stays outside Git.
 
 - Cold boot, `"GAMETABL"` staging and `SDSYSTEM.BIN` live in [boot](boot.md) (R8).
 - LCD tables and GPIO signals live in [panel](panel.md).
-- Debug UART and external SPI recovery live in [debug](debug.md).
+- Debug UART lives in [uart](uart.md); external SPI recovery lives in [recovery](recovery.md).
 - Card layout and header rules live in [sd-card](sd-card.md).
 - Bank and RAM annotations live in the [disassembly map](../disasm/README.md).
 - Inspect a private dump with the [host tool](../tools/README.md#flash-inspection).

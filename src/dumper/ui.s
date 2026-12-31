@@ -15,7 +15,11 @@
     jsr clear_screen
     lda page_id
     beq @summary
+    cmp #3
+    beq @i2c
     jmp draw_mask_hex_page
+@i2c:
+    jmp draw_i2c_page
 @summary:
     jsr draw_summary_page
     jmp ppu_on
@@ -165,12 +169,30 @@
     jsr print_hex
 
 @gpio:
-    ; GPIO Port B/F inputs
+    ; GPIO Port B/F inputs + compact I2C $E0/$E1 status on row 23
     PRINT_STR 22, 2, str_gpio_b
     lda res_gpio_b
     jsr print_hex
     PUTS_ADDR str_gpio_f
     lda res_gpio_f
+    jsr print_hex
+
+    PRINT_STR 23, 2, str_i2c_sum
+    lda res_i2c_ack
+    jsr print_hex
+    PUTS_ADDR str_i2c_08
+    lda res_i2c_08+0
+    jsr print_hex
+    lda res_i2c_08+1
+    jsr print_hex
+    lda res_i2c_08+2
+    jsr print_hex
+    PUTS_ADDR str_i2c_09
+    lda res_i2c_09+0
+    jsr print_hex
+    lda res_i2c_09+1
+    jsr print_hex
+    lda res_i2c_09+2
     jsr print_hex
 
     PRINT_STR 24, 2, str_rule
@@ -277,6 +299,58 @@
     jmp ppu_on
 .endproc
 
+; Page 3: Bit-banged I2C $E0/$E1 regs $08, $09, $C1 (64 B), and $00-$0F.
+.proc draw_i2c_page
+    PRINT_STR 2, 2, str_i2c_title
+    lda res_i2c_ack
+    jsr print_hex
+    PRINT_STR 3, 2, str_rule
+
+    PRINT_HEX8_ROW 5, 2, str_i2c_r08, res_i2c_08
+    PRINT_HEX8_ROW 6, 2, str_i2c_r09, res_i2c_09
+
+    PRINT_STR 8, 2, str_i2c_c1hdr
+    lda #9
+    sta row_cur
+    lda #0
+    sta hex_off
+    lda #8
+    sta hex_rows                ; 8 rows x 8 bytes = 64 bytes (reg $C1)
+@c1_row:
+    ldy row_cur
+    ldx #2
+    jsr set_cursor
+    lda hex_off
+    jsr print_hex
+    lda #':'
+    jsr putc
+    lda #' '
+    jsr putc
+    lda #<res_i2c_c1
+    clc
+    adc hex_off
+    sta ptr_lo
+    lda #>res_i2c_c1
+    adc #0
+    sta ptr_hi
+    jsr print_8hex
+    lda hex_off
+    clc
+    adc #8
+    sta hex_off
+    inc row_cur
+    dec hex_rows
+    bne @c1_row
+
+    PRINT_STR 18, 2, str_i2c_lowhdr
+    PRINT_HEX8_ROW 19, 2, str_i2c_l00, res_i2c_low
+    PRINT_HEX8_ROW 20, 2, str_i2c_l08, res_i2c_low+8
+
+    PRINT_STR 24, 2, str_rule
+    PRINT_STR 25, 2, str_keys
+    jmp ppu_on
+.endproc
+
 ; Update backdrop ($3F00) while PPU rendering is OFF during 8 MiB dump/verify
 ; (A = 0 -> blue $02/$12 for WR, A = 1 -> green $0A/$1A for VF).
 ; Note: the A6Plus LCD holds solid while PPUMASK = $00 until ppu_on restores it.
@@ -305,7 +379,7 @@ ui_lba_hi:   .byte >slot_mask_lba,  >slot_flash_lba
 ui_raw_lo:   .byte <res_mask_raw,   <res_flash_raw
 ui_raw_hi:   .byte >res_mask_raw,   >res_flash_raw
 
-str_title:     .asciiz "A6PLUS DUMPER V8 (4K+8M)"
+str_title:     .asciiz "A6PLUS DUMPER V9 (4K+8M+I2C)"
 str_rule:      .asciiz "----------------------------"
 str_mask_hdr:  .asciiz "MASK $1000 SUM:"
 str_m00:       .asciiz "00:"
@@ -340,7 +414,17 @@ str_fl_ok:     .asciiz "OK W="
 str_fl_r:      .asciiz " R="
 str_gpio_b:    .asciiz "GPIO B=$"
 str_gpio_f:    .asciiz " F=$"
-str_keys:      .asciiz "ST:DUMP 8M  A:RUN  B:HEX"
+str_i2c_sum:   .asciiz "I2C A="
+str_i2c_08:    .asciiz " 08="
+str_i2c_09:    .asciiz " 09="
+str_i2c_title: .asciiz "I2C $E0/$E1  ACK=$"
+str_i2c_r08:   .asciiz "08: "
+str_i2c_r09:   .asciiz "09: "
+str_i2c_c1hdr: .asciiz "REG $C1 (60B->$0106-$0141)"
+str_i2c_lowhdr:.asciiz "REGS $00-$0F (1B READS)"
+str_i2c_l00:   .asciiz "00: "
+str_i2c_l08:   .asciiz "08: "
+str_keys:      .asciiz "ST:DUMP 8M  A:RUN  B:PAGE"
 str_hex_title: .asciiz "MASK ROM "
 str_hex_lo:    .asciiz "$1000-$107F"
 str_hex_hi:    .asciiz "$1080-$10FF"

@@ -25,7 +25,7 @@ hex_off:        .res 1
 hex_rows:       .res 1
 row_cur:        .res 1
 col_cur:        .res 1
-page_id:        .res 1          ; 0=summary, 1=$1000..$107F, 2=$1080..$10FF
+page_id:        .res 1          ; 0=summary, 1-2=mask hex, 3=I2C $E0/$E1
 pad_cur:        .res 1
 pad_prev:       .res 1
 pad_new:        .res 1
@@ -45,6 +45,11 @@ sd_arg:         .res 4
 fl_blk:         .res 1          ; 0..127 (64 KiB block)
 fl_sub:         .res 1          ; 0..7 (8 KiB bank within 64 KiB block)
 fl_sec:         .res 1          ; sector counter within bank/block
+; Bit-banged I2C $E0/$E1 state
+i2c_dir:        .res 1
+i2c_byte:       .res 1
+i2c_cnt:        .res 1
+i2c_dly:        .res 1
 
 ; ----------------------------------------------------------------------------
 ; RAM ($0400-$07FF)
@@ -79,6 +84,11 @@ res_fl_wsum:    .res 2          ; Fletcher-16 over 8M read from SPI NOR
 res_fl_rsum:    .res 2          ; Fletcher-16 over 8M read back from SD
 res_gpio_b:     .res 1          ; VT_GPIO_B_IN ($414A)
 res_gpio_f:     .res 1          ; VT_GPIO_F_IN ($41EA)
+res_i2c_ack:    .res 1          ; bit0=$E0, bit1=reg08, bit2=$E1, bit3=$C1 ACK
+res_i2c_08:     .res 8          ; I2C $E0/$E1 reg $08 (8 bytes)
+res_i2c_09:     .res 8          ; I2C $E0/$E1 reg $09 (8 bytes)
+res_i2c_c1:     .res 64         ; I2C $E0/$E1 reg $C1 (60B stubs + 4B)
+res_i2c_low:    .res 16         ; I2C $E0/$E1 single-byte regs $00-$0F
 
 ; ----------------------------------------------------------------------------
 ; Entry point and probe runner
@@ -178,7 +188,7 @@ main_loop:
     beq main_loop
     inc page_id
     lda page_id
-    cmp #3
+    cmp #4
     bcc @draw
     lda #0
     sta page_id
@@ -197,6 +207,7 @@ main_loop:
     jsr probe_flash_xip
     jsr probe_sd_card
     jsr dump_mask_rom
+    jsr probe_i2c_e0
     lda VT_GPIO_B_IN
     sta res_gpio_b
     lda VT_GPIO_F_IN

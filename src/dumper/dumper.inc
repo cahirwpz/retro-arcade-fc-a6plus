@@ -15,6 +15,7 @@
 .globalzp sd_is_sdhc, sd_rca_lo, sd_rca_hi, sd_err_step
 .globalzp sd_lba, sd_arg
 .globalzp fl_blk, fl_sub, fl_sec
+.globalzp i2c_dir, i2c_byte, i2c_cnt, i2c_dly
 
 ; RAM buffers ($0400-$07FF, defined in main.s)
 .global flash_stub_ram, flash_tmp
@@ -26,6 +27,7 @@
 .global res_wr_ok, res_wr_err, res_wr_sum, res_wr_431c, res_wr_431d
 .global res_fl_done, res_fl_err, res_fl_wsum, res_fl_rsum
 .global res_gpio_b, res_gpio_f
+.global res_i2c_ack, res_i2c_08, res_i2c_09, res_i2c_c1, res_i2c_low
 
 ; 512-byte SD DMA sector buffer in WRAM (matches stock bank_3d LDR_SEC_BUF)
 SD_DMA_BUF = $7A00
@@ -48,13 +50,16 @@ SD_DMA_BUF = $7A00
 ; SD write DMA, 4 KiB mask ROM dumper, and 8 MiB flash dumper (sd_write.s)
 .global dump_mask_rom, dump_flash_8m, sd_write_sector
 
+; Read-only bit-banged I2C $E0/$E1 probe (i2c_probe.s)
+.global probe_i2c_e0
+
 ; Screen renderers (ui.s)
 .global draw_current_page, draw_flash_progress
 
 .macro SET_PTR addr
-    lda #<addr
+    lda #<(addr)
     sta ptr_lo
-    lda #>addr
+    lda #>(addr)
     sta ptr_hi
 .endmacro
 

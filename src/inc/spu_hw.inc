@@ -44,10 +44,9 @@ SPU_ADPCM_ST_POS  = 5           ; nibble position 0-47; decoder increments it
 ; $80 is BRA in the live ROM: all three uses end at srom_release ($4378). R1 and
 ; R14 decode a 2-byte NOP, which happens to reach the same code there.
 .macro spu_bra target           ; $80 rel: branch always (inferred, untested)
-        .local  next
-        .assert (target) - next >= -128 && (target) - next <= 127, error, "spu_bra out of range"
-        .byte   $80, <((target) - next)
-next:
+        .assert (target) - (* + 2) >= -128 && (target) - (* + 2) <= 127, error, "spu_bra out of range"
+        .byte   $80
+        .byte   <((target) - (* + 1)) ; no label here: it would end the @label scope
 .endmacro
 
 .macro spu_phx                  ; $C2: push X onto stack

@@ -23,17 +23,18 @@ Evidence labels follow [references](references.md#evidence).
 | `$4200–$43FF` | [SD/MMC DMA](sd-card.md) (`$4310–$4347`), SPI NOR (`$4300–$4363`) | Observed on hardware |
 | `$4800–$4FFF` | 2 KiB shared [SPU RAM](spu.md); loader keeps `/GAMES` names here | Dump; R1, R3, R14 |
 | `$5000–$53FF` | Direct mirror of PPU `$3C00–$3FFF` (RGB555) | Dump (`$5000`/`$5200`); R3 |
-| `$6000–$7FFF` | 8 KiB WRAM; optional ROM (`$4112`/`$411C` b6) | WRAM live; ROM R1, R3 |
+| `$6000–$7FFF` | 8 KiB WRAM; ROM switch (`$4112`/`$411C` b6) had no effect | Observed on hardware |
 | `$8000–$FFFF` | 4×8 KiB PRG-ROM; writes fwd MMC3 (`$410B` b3=0) | Observed on hardware |
 
 Individual register equates live in [src/inc/regs/](../src/inc/regs/vt_sys.inc).
-Note three A6Plus differences from external VT docs (R1, R3, R13):
+Note four A6Plus differences from external VT docs (R1, R3, R13):
 
 - `$4200–$43FF` hosts live-verified SD/MMC and SPI NOR controllers.
   It is absent from R3, and firmware also writes `$2008`.
 - `bank_7f` writes `$4112=$3B` and `$411C=$A1/$21` (`CPU5M` b7, `EXT2421EN` b5).
-  Stock code never sets `$411C` bit 6 (`$6000` ROM, R1).
   VT369 also repurposed VT18's `$4112`, `$411F` and `$4120–$412A` (R13).
+- The tester measured 3× speed with `CPU5M`.
+  `$411C` bit 6 showed no `$6000` ROM (R1); stock code never sets it.
 - Flash and stock SD games confirm `$4000–$4013` and `$4119` (`AND #$18`, R3).
   Neither holds VT369-native games or hits for `$2011`, `$4105`, `$411D–$411E`,
   `$4130–$4137` ALU or `$4201`.

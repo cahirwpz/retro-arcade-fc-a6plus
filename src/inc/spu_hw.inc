@@ -6,11 +6,11 @@
 
 .include "regs/spu.inc"
 
-; --- SPU memory regions & vector window (21.48 MHz in R1, 10.74 MHz in R14) ---
-; R14 allocates 6 KiB of private RAM, but its author notes 2 KiB is also possible.
+; --- SPU memory regions & vector window (10.74 MHz: console, R14) ---
+; Test 9 counted 7 cycles for `inc zp` + taken `bne`; a 6502 needs 8.
 ; Isolated from main-CPU RAM, WRAM, PPU, NES APU, UART, and SD/SPI.
-SPU_PRIV_RAM      = $0000       ; private SPU RAM start (6 KiB R1, R14; 2 KiB R3)
-SPU_PRIV_RAM_END  = $17FF       ; private SPU RAM end (R1, R14; $07FF in R3)
+SPU_PRIV_RAM      = $0000       ; private SPU RAM start (6 KiB: console, R1, R14)
+SPU_PRIV_RAM_END  = $17FF       ; private SPU RAM end (console, R1, R14; $07FF in R3)
 SPU_SHARED_RAM    = $1800       ; 2 KiB shared RAM start (<-> main CPU $4800)
 SPU_SHARED_END    = $1FFF       ; 2 KiB shared RAM end (<-> main CPU $4FFF)
 SPU_ROM_BASE      = $4000       ; 2 KiB on-die SPU ROM start (live dump)
@@ -27,7 +27,8 @@ SPU_TMR_IRQ_EN    = %00000010   ; $2102 bit 1: assert SPU 6502 IRQ on expiry
 ; lead byte and 24 data bytes (48 nibbles, low first); lead $FF ends a sample.
 ; With s = step from the R14 table, p1 = last output and p2 = the one before:
 ; filter 0 = s, 1 = s + p1, 2 = s + 2*p1 - p2, 3 = s + p1 - p2/2 (8-bit wrap).
-; The result is output * volume (signed, 15 bits).
+; The result is output * volume in R14; the console returned twice that ($0700 for
+; output 14, volume $40).
 SPU_ADPCM_ST_LEAD = 0           ; b3-0 step, b5-4 filter, b7/b6 step +2/-1 from nibble 24
 SPU_ADPCM_ST_DATA = 1           ; current data byte (2 nibbles)
 SPU_ADPCM_ST_VOL  = 2           ; volume (bits 6-0)
@@ -41,9 +42,8 @@ SPU_ADPCM_ST_POS  = 5           ; nibble position 0-47; decoder increments it
 ; R1 swaps plx/ply. R14 matches the live ROM ISR, which pushes A,$C2,$D2 and
 ; pulls $3C,$34,A, so $3C must undo $D2 (phy).
 
-; $80 is BRA in the live ROM: all three uses end at srom_release ($4378). R1 and
-; R14 decode a 2-byte NOP, which happens to reach the same code there.
-.macro spu_bra target           ; $80 rel: branch always (inferred, untested)
+; R1 and R14 decode $80 as a 2-byte NOP; test 9 confirmed BRA on the console.
+.macro spu_bra target           ; $80 rel: branch always
         .assert (target) - (* + 2) >= -128 && (target) - (* + 2) <= 127, error, "spu_bra out of range"
         .byte   $80
         .byte   <((target) - (* + 1)) ; no label here: it would end the @label scope

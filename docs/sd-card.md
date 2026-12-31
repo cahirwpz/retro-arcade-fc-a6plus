@@ -44,7 +44,7 @@ Hot-inserting a card after reaching the menu has no effect until reset.
 - **Header bug and mapper filter:** The loader overwrites bytes `0–3` with
   `NES\x1A` instead of comparing them.
   It accepts only `(flags6 & 0xF0)` equal to `0x00` (NROM) or `0x40` (MMC3).
-  It ignores bytes 7–15, where NES 2.0 keeps mapper 256 and the VT369 console type.
+  It ignores bytes 7–15; the NES 2.0 tester starts on the console.
 - **Size cap:** Non-system files are limited to 1 MiB (16 × 64 KiB blocks).
 - **Read-only driver:** The SD/MMC and FAT16/32 code never writes to the card.
   It issues only init, `CMD12` stop and DMA reads (no `CMD24`/`CMD25`).

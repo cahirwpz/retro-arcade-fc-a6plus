@@ -19,7 +19,7 @@ See [hardware](docs/hardware.md) for what we know.
 | Debug & recovery | TX-only [UART](docs/debug.md); [external 24C16 TF-slot boot or SPI flasher](docs/debug.md#de-bricking-spi-nor) | Disassembled; untested on board |
 | LCD panel | `FT32QV02BT3C24`; ST7789 family 16-bit 8080 ([panel](docs/panel.md)) | Strong inference; tables matched |
 | Disassembly & tools | 10 tracked `da65` maps (flash and SPU ROM) and `a6plus` CLI | Working via `source ./activate` |
-| Live hardware | MMC3 `/GAMES` boot, mask ROM, 8 MiB flash and I²C `$E0` dumps | Verified; UART, panel ID and SPU open |
+| Live hardware | MMC3 `/GAMES` boot, mask ROM, 8 MiB flash and I²C `$E0` dumps | Verified, with custom SPU code; UART and panel ID open |
 
 ## Start here
 

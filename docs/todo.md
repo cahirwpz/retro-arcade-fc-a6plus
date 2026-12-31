@@ -11,11 +11,12 @@ Linked pages explain how. When finished, update the owner page and delete here.
 
 ## Homebrew extensions
 
-Run the [tester](../src/README.md) on the console for the first two items.
+Run the [tester](../src/README.md) on the console for these items.
 
-- [ ] Test [extended video](video.md), `$4024/$4034` DMA and [SPU](spu.md) boot (`$4162`/`$4800`).
-- [ ] Probe [memory-map](memory-map.md) mirrors (`$3000–$3FFF`, `$5000–$53FF`), `$4112`/`$411C`, `$4119` and ALU (`$4130–$4137`).
-- [ ] Check whether `$201E` bit 4 mutes the APU (R14); the launcher sets it for SD games.
+- [ ] Test [extended video](video.md) (tests 5–6) and `$4024/$4034` DMA (test 4).
+- [ ] Probe [memory-map](memory-map.md) mirrors (`$3000–$3FFF`, `$5000–$53FF`), `$4119` and ALU (`$4130–$4137`).
+- [ ] Check whether `$201E` bit 4 mutes the APU (test 7); the launcher sets it.
+- [ ] Match the printed buttons to pad bits (test 10); the owner reports a mismatch.
 
 ## Open questions
 
@@ -26,8 +27,8 @@ Run the [tester](../src/README.md) on the console for the first two items.
 
 ## Open SPU questions
 
-- Can `$4162` boot custom [VT3xx SPU](spu.md) code from RAM (`$4800`) or SPI NOR?
-- Does the [SPU](spu.md) run at 21.48 MHz (R1) or 10.74 MHz (R14)?
-- Is [SPU](spu.md) private RAM 2 KiB (`$0000–$07FF`, R3) or 6 KiB (`$0000–$17FF`, R1)?
-- Is SPU opcode `$80` a `BRA`, and what do `$2810–$2832` do?
-- How does the [SPU ROM](spu-rom.md#unclear-behavior) mix stereo and form synth voices?
+- What do SPU registers `$2810–$2832` do?
+- How does the [SPU](spu-rom.md#unclear-behavior) form synth voices?
+- Do SPU flash reads wrap (R14) or carry (R1) at a bank end?
+- Which SPU instructions take fewer cycles than on a 6502?
+- Does the [SPU ROM driver](spu-rom.md) play samples as its code suggests?

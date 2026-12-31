@@ -2,7 +2,7 @@
 
 The stock sound driver in the 2 KiB [SPU](spu.md) ROM (`$4000–$47FF`).
 It occupies `0x000–0x7FF` of the 4 KiB [on-die ROM](boot.md#stage-0-on-die-boot-rom).
-Everything here is read from the live dump's code and untested on the console.
+This page describes the live dump's code; the driver has not run on the console.
 
 Labels live in [spu_rom.info](../disasm/spu_rom.info).
 RAM names live in [spu_ram.inc](../disasm/spu_ram.inc).
@@ -36,7 +36,7 @@ It then sets the mailbox and writes `$4162=$0D`.
 | `$18A4–$18A6` | ADPCM start, active and stop bits |
 | `$18A7–$18A8` | Synth start and active bits |
 | `$18AB` | Command, handled when it changes |
-| `$18AC` | ADPCM mode output: 0 mono, nonzero stereo |
+| `$18AC` | ADPCM output: 0 mono; else channels 0–1 on DAC 0, 2–3 on DAC 1 |
 | `$18AD–$18CF` | 35 bytes for `$2810–$2832` |
 
 A start bit acts on its rising edge.
@@ -49,11 +49,8 @@ Any other new command loads `$2811–$2832`.
 
 ## Unclear behavior
 
-- **Stereo:** DAC 0 sums from `$1840` and DAC 1 from `$1844`.
-  A four-word sum puts all four channels in DAC 0.
-  The ROM waits less there, so it may read a two-word sum.
-- **Synth mix:** the sum starts at `$1848`, after the ADPCM sample at `$1846`.
-  With a four-word sum, that channel is silent.
+- **Synth mix:** the sum adds four words from `$1848`.
+  It skips the ADPCM sample at `$1846`, so that channel should be silent.
 - **Synth release:** voices 2 and 3 use levels `$1858` and `$1878`.
   The release code changes `$1848` and `$1858` instead, probably a ROM bug.
 - **Synth voices:** their waveform format is unknown.

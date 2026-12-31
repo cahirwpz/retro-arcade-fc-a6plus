@@ -2,6 +2,7 @@
 ; Dual-compatible with ca65 .include and da65 ASMINC; include through
 ; ../spu_hw.inc, which holds the bits, memory map and opcode macros.
 ; Facts citing only R1/R14 are emulator models, unconfirmed on the console.
+; "Console" marks tester results from 2026-12-31 (src/roms/tester, tests 8-9).
 
 ; --- Sample timer & IRQ ($2100-$2103; R1, live SPU ROM) ---
 ; Reload is negative: the timer expires after 65536 - reload clocks (R14; the
@@ -20,20 +21,23 @@ SPU_GPIO_B_PIN    = $2117       ; main-CPU VT_GPIO_B_PIN ($414B)
 ; Every 16-bit port below puts its HIGH byte at the lower address: the live ROM
 ; writes page $18/$98 to $2205/$2400 and copies $2210 (sign byte) to $2800.
 ; --- Hardware 16-bit channel summer ($2204-$22B6; R1, live SPU ROM) ---
-; Adds four signed little-endian words from SPU RAM (address & $1FFF; R1, R14).
+; Sums signed little-endian words from SPU RAM (address & $1FFF; R1, R14). Writing
+; $2206 clears the sum; each write to $2288/$22B6 then adds the next word (console:
+; 0, 2 and 4 writes added 0, 2 and 4 words). R1/R14 add four words at once.
 ; The live ROM doubles the result in place with ROL, so $2210/$2211 are writable.
 SPU_ADD_CFG0      = $2204       ; adder config/init 0 (written $00 on reset)
 SPU_ADD_ADDR_HI   = $2205       ; adder input parameter address high
-SPU_ADD_ADDR_LO   = $2206       ; adder input parameter address low (write starts sum)
+SPU_ADD_ADDR_LO   = $2206       ; adder input parameter address low (write clears the sum)
 SPU_ADD_CFG1      = $2207       ; adder config/init 1 (written $00 on reset)
 SPU_ADD_RES_HI    = $2210       ; signed 16-bit summer output high (R/W; R in R14)
 SPU_ADD_RES_LO    = $2211       ; signed 16-bit summer output low (R/W; R in R14)
-SPU_ADD_TRIG0     = $2288       ; post-address write strobe / delay 0 (R1)
-SPU_ADD_TRIG1     = $22B6       ; post-address write strobe / delay 1 (R1)
+SPU_ADD_TRIG0     = $2288       ; write adds the next word (console; first strobe in the ROM)
+SPU_ADD_TRIG1     = $22B6       ; write adds the next word (console; later strobes in the ROM)
 
 ; --- VT369 ADPCM & synth decoder ($2400-$2404; R1, live SPU ROM) ---
 ; The live ROM uses page $98 for ADPCM and $18 ORed with a mailbox byte for synth
-; voices, so high address bits probably select the decoder. R1/R14 ignore them.
+; voices. On the console page $18 left an ADPCM slot untouched and returned zero, so
+; the high address bits select the decoder. R1/R14 ignore them.
 SPU_ADPCM_ADDR_HI = $2400       ; ADPCM state/data address high
 SPU_ADPCM_ADDR_LO = $2401       ; ADPCM state/data address low (write starts decode)
 SPU_ADPCM_RES_HI  = $2402       ; decoded 16-bit sample high (R)

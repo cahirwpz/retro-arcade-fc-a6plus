@@ -22,7 +22,7 @@ VT_PRG_BANK3    = $410A ; PQ3 bank bits above the $410B window, all slots ($E000
 VT_PRG_CTRL     = $410B ; PRG size (b2-0), XRWB (b3), PQ2EN (b6), HSYNC IRQ (b7) (R3, R13)
 
 ; --- VT36x system, video, OTP, ALU, I2C, UART, and outer-base ($4112-$4201) ---
-VT_BANK6000     = $4112 ; VT369 $6000-$7FFF 8 KiB ROM bank, windowed by $410B (R1, R14; unused on A6Plus)
+VT_BANK6000     = $4112 ; VT369 $6000-$7FFF 8 KiB ROM bank, windowed by $410B (R1, R14; absent in test 2 on the console)
 VT_REGION_STAT  = $4119 ; RS232 flags + NTSC/PAL (b3) + 60/50 Hz (b4) (flash games; R1, R3, R13; 0 in R14)
 VT_CPU_CTRL     = $411C ; CPU5M (b7), $6000 ROM (b6), EXT2421EN (b5), mode (b0) (R1, R13)
 VT_MAPPER_CTRL  = $411D ; CHR-RAM (b2; R1, R14), mapper mode (b1-0; R14 on VT32)

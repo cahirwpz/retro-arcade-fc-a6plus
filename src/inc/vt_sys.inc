@@ -53,8 +53,8 @@ VT_REGION_PAL    = %00001000    ; bit 3 XPORN (0=NTSC, 1=PAL)
 VT_REGION_50HZ   = %00010000    ; bit 4 XF5OR6 (0=60 Hz, 1=50 Hz)
 
 ; --- VT_CPU_CTRL ($411C) mode/clock/peripheral control bits (R1, R13) ---
-VT_CPU_5MHZ      = %10000000    ; bit 7: 5.37 MHz CPU + new DMA (R1, R13; set on boot/SD)
-VT_CPU_ROM6000   = %01000000    ; bit 6: map $4112 ROM at $6000-$7FFF (R1, R14)
+VT_CPU_5MHZ      = %10000000    ; bit 7: 5.37 MHz CPU (3x on the console) + new DMA (R1, R13; set on boot/SD)
+VT_CPU_ROM6000   = %01000000    ; bit 6: map $4112 ROM at $6000-$7FFF (R1, R14; no effect in test 2 on the console)
 VT_CPU_EXT2421   = %00100000    ; bit 5: EXT2421EN OA24-OA21 / ext I/O (R13; delays scanline
                                 ; IRQs by 24 CPU cycles in R14)
 VT_CPU_SLEEP     = %00001000    ; bit 3: whole-chip sleep mode (R13 unconfirmed)

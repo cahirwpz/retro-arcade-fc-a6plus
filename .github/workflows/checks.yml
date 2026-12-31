@@ -31,8 +31,8 @@ jobs:
             .venv
             setup/build/keys
             setup/build/packages.ok
-          key: env-${{ hashFiles('requirements.txt', 'setup/**') }}
-          restore-keys: env-
+          key: env-${{ github.repository }}-${{ hashFiles('requirements.txt', 'setup/**') }}
+          restore-keys: env-${{ github.repository }}-
       - name: Run all hooks
         shell: bash
         run: |

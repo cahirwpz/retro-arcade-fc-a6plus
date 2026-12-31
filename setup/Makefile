@@ -38,7 +38,8 @@ ifneq ($(GITHUB_ACTIONS),true)
 all: hooks
 .PHONY: hooks
 hooks: | .venv/.installed setup/build/packages.ok
-	@[ -e "$$(git rev-parse --git-path hooks/pre-commit)" ] || \
+	@hook="$$(git rev-parse --git-path hooks/pre-commit)"; \
+	grep -Fq "INSTALL_PYTHON=$$(pwd)/$(BIN)/python3" "$$hook" 2>/dev/null || \
 	$(BIN)/pre-commit install
 
 # The optional emulator, with a report instead of a failure; the next run
@@ -63,9 +64,11 @@ setup/build/packages.ok: setup/check-packages.sh
 	@setup/check-packages.sh
 	@touch $@
 
+# --force-reinstall rewrites script shebangs if the checkout path changed,
+# while leaving cc65 and nintendulator inside .venv intact.
 .venv/.installed: $(KEYS)/venv | setup/build/packages.ok
 	@python3 -m venv .venv
-	@$(BIN)/python3 -m pip -q install -U -r requirements.txt
+	@$(BIN)/python3 -m pip -q install -U --force-reinstall -r requirements.txt
 	@touch $@
 
 # ca65 stands for the five tools copied. + passes make's jobserver on to the

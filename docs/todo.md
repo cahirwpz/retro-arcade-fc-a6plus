@@ -9,15 +9,9 @@ Linked pages explain how. When finished, update the owner page and delete here.
 - [ ] Confirm the LCD controller variant or read its panel ID.
 - [ ] Tap Port A bit 7 and measure the live [UART](debug.md#uart-debug-log) baud rate.
 
-## Flash and recovery
+## Homebrew extensions
 
-- [ ] Save a second matching offline backup of the owner's [SPI NOR](debug.md#de-bricking-spi-nor).
-
-## Card and homebrew
-
-- [ ] Confirm the reference [card](sd-card.md) works on the owner's revision.
-- [ ] Test one injected MMC3 ROM into a stock card slot.
-- [ ] Measure VT369-specific register behavior before defining a homebrew runtime.
+- [ ] Test VT369 4bpp/RGB555 graphics (`$2010`/`$5000`), `$4024/$4034` DMA and [SPU](spu.md) boot (`$4162`/`$4800`).
 
 ## Open questions
 

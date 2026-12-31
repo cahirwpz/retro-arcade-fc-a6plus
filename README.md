@@ -15,7 +15,7 @@ See [hardware](docs/hardware.md) for what we know.
 | --- | --- | --- |
 | CPU & SoC | 6502-compatible VT369 (4 KiB on-die [boot](docs/boot.md#stage-0-on-die-boot-rom) + [SPU](docs/spu.md) ROM dumped) | Verified on hardware (R1, R3) |
 | SPI NOR & boot | 8 MiB `W25Q64JV`; [cold boot](docs/boot.md), `0x100000` staging, `"GAMETABL"` | 8 MiB readback verified on hardware |
-| TF card | FAT16/32 `/GAMES` browser; SDHC read/write DMA (`$4330–$4347`) | Verified on hardware ([sd-card](docs/sd-card.md)) |
+| TF card | FAT16/32 stock & `/GAMES` boot; SDHC read/write DMA (`$4330–$4347`) | Verified on hardware ([sd-card](docs/sd-card.md)) |
 | Debug & recovery | TX-only [UART](docs/debug.md); [external 24C16 TF-slot boot or SPI flasher](docs/debug.md#de-bricking-spi-nor) | Disassembled; untested on board |
 | LCD panel | `FT32QV02BT3C24`; ST7789 family 16-bit 8080 ([panel](docs/panel.md)) | Strong inference; tables matched |
 | Disassembly & tools | 9 tracked `da65` maps, MAME SPU recipe and `a6plus` CLI | Working via `source ./activate` |
@@ -23,7 +23,7 @@ See [hardware](docs/hardware.md) for what we know.
 
 ## Start here
 
-- [Documentation guide](docs/README.md): board, LCD, boot, UART, flash and card.
+- [Documentation guide](docs/README.md): board, SPU, LCD, boot, UART, flash and card.
 - [Disassembly map](disasm/README.md): tracked `da65` segments, SPU recipe and register equates.
 - [Tools](tools/README.md): inspect dumps, disassemble banks and inject test ROMs.
 - [Homebrew](src/README.md): build the MMC3 test and VT369 mask-ROM / flash dumper.

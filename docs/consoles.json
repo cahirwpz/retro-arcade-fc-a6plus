@@ -93,7 +93,7 @@
       "flash_mib": 8,
       "sd_slot": true,
       "protection_ic": false,
-      "internal_rom": "vt369_sd",
+      "internal_rom": "vt369_otp",
       "features": [
         "cpu5m",
         "ext_video",

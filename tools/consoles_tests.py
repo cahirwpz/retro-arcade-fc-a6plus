@@ -85,17 +85,14 @@ class InternalRomTests(unittest.TestCase):
     def test_unknown_4kib_rom(self) -> None:
         self.assertEqual(consoles.classify_internal_rom(b"\x55" * 4096), "unknown")
 
-    def test_known_full_and_half_crc(self) -> None:
+    def test_delegates_to_boards_on_die_classifier(self) -> None:
         buf = bytes(range(256)) * 16
-        full_crc = consoles.zlib.crc32(buf) & 0xFFFFFFFF
-        half_crc = consoles.zlib.crc32(buf[:2048]) & 0xFFFFFFFF
-        with mock.patch.dict(
-            consoles.INTERNAL_ROM_BY_CRC32, {full_crc: "vt369_std"}, clear=True
+        with mock.patch.object(
+            consoles.boards, "identify_on_die_rom", return_value="vt369_std"
         ):
             self.assertEqual(consoles.classify_internal_rom(buf), "vt369_std")
-        with (
-            mock.patch.dict(consoles.INTERNAL_ROM_BY_CRC32, {}, clear=True),
-            mock.patch.object(consoles, "VT369_SPU_HALF_CRC32", half_crc),
+        with mock.patch.object(
+            consoles.boards, "identify_on_die_rom", return_value="vt369_spu_other"
         ):
             self.assertEqual(consoles.classify_internal_rom(buf), "vt369_spu_other")
 
@@ -422,6 +419,10 @@ class ValidationAndCliTests(unittest.TestCase):
                 by_id["board_swap"]["registers"]["$201D"]["$0B"]["count"], 1
             )
             self.assertEqual(
+                by_id["board_swap"]["registers"]["$201D"]["$0B"]["decoded"],
+                "VT_VID1_SPR_NEG | VT_VID1_SPR_W16 | VT_VID1_SPR_128",
+            )
+            self.assertEqual(
                 by_id["board_swap"]["registers"]["$201C"]["dyn"]["count"], 1
             )
             self.assertTrue(by_id["board_unk"]["skipped"])
@@ -444,6 +445,48 @@ class ValidationAndCliTests(unittest.TestCase):
             self.assertEqual(
                 spu_rep["boards"][0]["registers"]["$2400"]["$98"]["count"], 1
             )
+            self.assertEqual(
+                spu_rep["boards"][0]["registers"]["$2400"]["$98"]["decoded"],
+                "SPU_ADPCM_DEC_EN | SPU_ADPCM_PAGE_MSK=$18",
+            )
+
+            # Symbolic --reg resolves names and auto-detects SPU bus
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = consoles.main(
+                    [
+                        "regs",
+                        str(rom_path),
+                        "--reg",
+                        "SPU_ADPCM_ADDR_HI",
+                        "--registry",
+                        str(reg_path),
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            sym_rep = json.loads(out.getvalue())
+            self.assertTrue(sym_rep["boards"][0]["spu"])
+            self.assertEqual(
+                sym_rep["boards"][0]["registers"]["$2400"]["$98"]["count"], 1
+            )
+
+            # Mixing CPU and SPU register names in one query is refused
+            err = io.StringIO()
+            with redirect_stderr(err):
+                rc = consoles.main(
+                    [
+                        "regs",
+                        str(rom_path),
+                        "--reg",
+                        "VT_EXT_VID1",
+                        "--reg",
+                        "SPU_ADPCM_ADDR_HI",
+                        "--registry",
+                        str(reg_path),
+                    ]
+                )
+            self.assertEqual(rc, 1)
+            self.assertIn("cannot mix CPU and SPU", err.getvalue())
 
             # Custom --reg + --group conflict is refused
             err = io.StringIO()

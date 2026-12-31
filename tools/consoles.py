@@ -15,8 +15,11 @@ import argparse
 import json
 import re
 import sys
-import zlib
 from pathlib import Path
+
+import boards
+
+import regs as regdb
 
 DEFAULT_REGISTRY = Path(__file__).resolve().parent.parent / "docs" / "consoles.json"
 SCHEMA_VERSION = 1
@@ -37,16 +40,9 @@ VALID_SWAPS = frozenset(
     }
 )
 VALID_FLASH_BUS = frozenset({"spi", "parallel", "unknown"})
-VALID_INTERNAL_ROM = frozenset(
-    {
-        "none",
-        "vt369_std",
-        "vt369_swap_d5_d6",
-        "vt369_sd",
-        "vt369_spu_other",
-        "unverified",
-        "unknown",
-    }
+KNOWN_VT369_INTERNAL_ROMS = frozenset({*boards.ON_DIE_ROMS.values(), "vt369_spu_other"})
+VALID_INTERNAL_ROM = KNOWN_VT369_INTERNAL_ROMS | frozenset(
+    {"none", "unverified", "unknown"}
 )
 VALID_FEATURES = frozenset(
     {
@@ -87,13 +83,6 @@ REQUIRED_CONSOLE_KEYS = frozenset(
 
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 
-# Known 4 KiB VT369 on-die mask ROM CRC32 fingerprints (first 2 KiB is the SPU ROM).
-VT369_SPU_HALF_CRC32 = 0xA4F9DBEA
-INTERNAL_ROM_BY_CRC32 = {
-    0xDA5850F0: "vt369_std",
-    0x57C9CEA9: "vt369_swap_d5_d6",
-    0x0C21E000: "vt369_sd",
-}
 INTERNAL_ROM_NAMES = frozenset({"internal.bin", "vt369_mask.bin"})
 NON_FLASH_SUFFIXES = frozenset({".img", ".chd", ".zip", ".7z", ".json", ".txt", ".md"})
 AUX_FILENAMES = frozenset({"serial-rom.bin", "mystery chip.bin", "t24c04a.bin"})
@@ -107,50 +96,28 @@ SPU_21XX_ADDRS = (
     + tuple(range(0x2120, 0x2124))
     + tuple(range(0x2128, 0x2130))
 )
-REG_GROUPS: dict[str, tuple[tuple[int, ...], tuple[int, ...], bool]] = {
-    # group: (target_regs, context_regs_for_clustering, is_spu)
-    "video": (
-        (0x2010, 0x201C, 0x201D, 0x201E, 0x2008, 0x2050, 0x2051),
-        (
-            0x2000,
-            0x2001,
-            0x2008,
-            0x2010,
-            0x2018,
-            0x201A,
-            0x201C,
-            0x201D,
-            0x201E,
-            0x2020,
-            0x2022,
-            0x2050,
-            0x2051,
-        ),
-        False,
-    ),
-    "spu": (
-        (0x2102, 0x2205, 0x2400, 0x2401, 0x2800, 0x2810),
-        (
-            0x2100,
-            0x2101,
-            0x2102,
-            0x2103,
-            0x2205,
-            0x2206,
-            0x2400,
-            0x2401,
-            0x2404,
-            0x2800,
-            0x2801,
-        ),
-        True,
-    ),
-    "dma": (
-        (0x4014, 0x4024, 0x4034, 0x412D, 0x4201),
-        (0x2003, 0x2006, 0x2008, 0x4014, 0x4024, 0x4034, 0x412D, 0x4200, 0x4201),
-        False,
-    ),
-}
+_REG_DB = regdb.load_all()
+REG_GROUPS: dict[str, tuple[tuple[int, ...], tuple[int, ...], bool]] = regdb.reg_groups(
+    _REG_DB
+)
+
+
+def _addrs_by_names(*names: str) -> tuple[int, ...]:
+    return tuple(_REG_DB.by_name[name].addr for name in names)
+
+
+def _mod_addrs(module: str, *, lo: int = 0, hi: int = 0xFFFF) -> tuple[int, ...]:
+    return tuple(
+        r.addr for r in _REG_DB.modules_by_name[module].regs if lo <= r.addr <= hi
+    )
+
+
+def _lda_sta_re(lda_imm: int, sta_abs: int, name: str) -> re.Pattern[bytes]:
+    addr = _REG_DB.by_name[name].addr
+    return re.compile(
+        bytes([lda_imm]) + b"." + bytes([sta_abs, addr & 0xFF, addr >> 8]),
+        re.S,
+    )
 
 
 def _swap_bits(byte: int, bit_a: int, bit_b: int) -> int:
@@ -220,16 +187,13 @@ def _count_clusters(
 
 
 def classify_internal_rom(data: bytes) -> str:
-    """Classify a 4 KiB VT369 on-die mask ROM dump without exposing raw hashes."""
-    if len(data) != 4096:
-        raise ValueError(f"expected 4096-byte internal ROM, got {len(data)} bytes")
-    crc = zlib.crc32(data) & 0xFFFFFFFF
-    if crc in INTERNAL_ROM_BY_CRC32:
-        return INTERNAL_ROM_BY_CRC32[crc]
-    half0_crc = zlib.crc32(data[:2048]) & 0xFFFFFFFF
-    if half0_crc == VT369_SPU_HALF_CRC32:
-        return "vt369_spu_other"
-    return "unknown"
+    """Classify a 4 KiB VT369 on-die mask ROM dump via boards.identify_on_die_rom."""
+    if len(data) != boards.ON_DIE_ROM_BYTES:
+        raise ValueError(
+            f"expected {boards.ON_DIE_ROM_BYTES}-byte internal ROM, "
+            f"got {len(data)} bytes"
+        )
+    return boards.identify_on_die_rom(data) or "unknown"
 
 
 def fingerprint_rom(data: bytes, opcode_swap: str = "none") -> list[str]:
@@ -244,78 +208,53 @@ def fingerprint_rom(data: bytes, opcode_swap: str = "none") -> list[str]:
     cluster_specs: tuple[
         tuple[str, tuple[int, ...], bytes, int, int, frozenset[int] | None], ...
     ] = (
-        ("onebus", tuple(range(0x4100, 0x410C)), w_ops, 96, 4, None),
+        ("onebus", _mod_addrs("vt_banking", lo=0x4100, hi=0x410B), w_ops, 96, 4, None),
         (
             "vt369_base",
-            (0x4160, 0x4161, 0x4162, 0x4165, 0x4169),
+            _addrs_by_names(
+                "VT_BASE_LO", "VT_BASE_HI", "VT_SPU_CTRL", "VT_SYS_4165", "VT_ROM_CRYPT"
+            ),
             rw_ops,
             96,
             2,
-            frozenset({0x4160, 0x4161, 0x4162}),
+            frozenset(_addrs_by_names("VT_BASE_LO", "VT_BASE_HI", "VT_SPU_CTRL")),
         ),
         ("spu_code", tuple(range(0x2800, 0x2834)), spu_rw, 128, 4, None),
         ("spu_code", SPU_21XX_ADDRS, spu_rw, 128, 4, None),
         (
             "alu",
-            tuple(range(0x4130, 0x4138)),
+            _mod_addrs("vt_alu", lo=0x4130, hi=0x4137),
             rw_ops,
             64,
             4,
-            frozenset({0x4135, 0x4137}),
+            frozenset(_addrs_by_names("VT_ALU_MUL_HI", "VT_ALU_DIV_HI")),
         ),
         (
             "vram_dma",
-            (0x4024, 0x4034, 0x4014, 0x412D),
+            _addrs_by_names("VT_DMA_SRC_LO", "VT_DMA_CTRL", "OAMDMA", "VT_DMA_EXT"),
             w_ops,
             48,
             2,
-            frozenset({0x4024, 0x4034}),
+            frozenset(_addrs_by_names("VT_DMA_SRC_LO", "VT_DMA_CTRL")),
         ),
         (
             "ext_video",
-            (
-                0x2010,
-                0x2011,
-                0x2012,
-                0x2013,
-                0x2014,
-                0x2015,
-                0x2016,
-                0x2017,
-                0x2018,
-                0x201A,
-                0x201C,
-                0x201D,
-                0x201E,
-            ),
+            _mod_addrs("vt_video", lo=0x2010, hi=0x201E),
             w_ops,
             96,
             4,
-            frozenset({0x2010, 0x201C}),
+            frozenset(_addrs_by_names("VT_PPU_MODE1", "VT_EXT_VID0")),
         ),
         (
             "ext_video",
-            (
-                0x2040,
-                0x2041,
-                0x2042,
-                0x2043,
-                0x2044,
-                0x2045,
-                0x2046,
-                0x2047,
-                0x2048,
-                0x2049,
-                0x204A,
-                0x2050,
-            ),
+            (*REG_GROUPS["lcdc"][0], 0x204A, _REG_DB.by_name["VT_NT_FORMAT"].addr),
             w_ops,
             96,
             3,
             None,
         ),
         ("sdhc", tuple(range(0x4330, 0x4348)), rw_ops, 128, 4, None),
-        ("uart", (0x4198, 0x4199, 0x419A, 0x419B, 0x419D), rw_ops, 64, 3, None),
+        ("uart", REG_GROUPS["uart"][0], rw_ops, 64, 3, None),
         ("lcdc", tuple(range(0x41B0, 0x41BB)), w_ops, 96, 3, None),
         ("vt4ffx_lcd", tuple(range(0x4FF0, 0x5000)), w_ops, 96, 3, None),
     )
@@ -327,14 +266,9 @@ def fingerprint_rom(data: bytes, opcode_swap: str = "none") -> list[str]:
         if _count_clusters(hits, window, min_distinct, required) > 0:
             features.add(feat)
 
-    # Exact idiom: LDA #imm; STA $4162 (VT_SPU_CTRL)
-    pat_spu = re.compile(bytes([lda_imm]) + b"." + bytes([sta_abs, 0x62, 0x41]), re.S)
-    if pat_spu.search(data):
+    if _lda_sta_re(lda_imm, sta_abs, "VT_SPU_CTRL").search(data):
         features.add("spu_ctrl")
-
-    # Exact idiom: LDA #imm; STA $411C (VT_CPU_CTRL)
-    pat_cpu = re.compile(bytes([lda_imm]) + b"." + bytes([sta_abs, 0x1C, 0x41]), re.S)
-    if pat_cpu.search(data):
+    if _lda_sta_re(lda_imm, sta_abs, "VT_CPU_CTRL").search(data):
         features.add("cpu5m")
 
     return sorted(features)
@@ -389,12 +323,9 @@ def scan_board_dir(board_dir: Path, opcode_swap: str = "none") -> dict:
 def infer_soc(current_soc: str, features: list[str], internal_rom: str) -> str:
     """Refine a console's SoC classification using observed dump evidence."""
     feat_set = set(features)
-    vt369_proof = internal_rom in (
-        "vt369_std",
-        "vt369_swap_d5_d6",
-        "vt369_sd",
-        "vt369_spu_other",
-    ) or bool(feat_set & {"spu_ctrl", "spu_code", "vt369_base"})
+    vt369_proof = internal_rom in KNOWN_VT369_INTERNAL_ROMS or bool(
+        feat_set & {"spu_ctrl", "spu_code", "vt369_base"}
+    )
     if vt369_proof:
         if current_soc == "vt389":
             return "vt389"
@@ -544,6 +475,7 @@ def survey_registers(
     opcode_swap: str = "none",
     context_regs: tuple[int, ...] | None = None,
     window: int = 48,
+    bus: str = "cpu",
 ) -> dict[str, dict[str, dict]]:
     """Summarize clustered writes (immediate values or 'dyn') to target registers."""
     if not regs:
@@ -575,13 +507,20 @@ def survey_registers(
             continue
         st_op = data[off]
         ld_op = op_to_load[st_op]
+        imm_val: int | None = None
         if off >= 2 and data[off - 2] == ld_op:
-            val_key = f"${data[off - 1]:02X}"
+            imm_val = data[off - 1]
+            val_key = f"${imm_val:02X}"
         else:
             val_key = "dyn"
         bucket = by_reg[addr].get(val_key)
         if bucket is None:
-            by_reg[addr][val_key] = {"count": 1, "first_offset": f"{off:#x}"}
+            entry: dict[str, object] = {"count": 1, "first_offset": f"{off:#x}"}
+            if imm_val is not None:
+                decoded = regdb.decode_value(_REG_DB, bus, addr, imm_val)
+                if decoded is not None:
+                    entry["decoded"] = decoded
+            by_reg[addr][val_key] = entry
         else:
             bucket["count"] += 1
 
@@ -728,14 +667,6 @@ def cmd_summary(args: argparse.Namespace) -> int:
     return 0
 
 
-def _parse_reg_addr(text: str) -> int:
-    s = text.strip()
-    val = int(s[1:], 16) if s.startswith("$") else int(s, 0)
-    if not 0 <= val <= 0xFFFF:
-        raise ValueError(f"register address out of 16-bit range: {text!r}")
-    return val
-
-
 def cmd_regs(args: argparse.Namespace) -> int:
     if args.group is not None and args.reg:
         raise ValueError("specify either --group or --reg, not both")
@@ -743,9 +674,13 @@ def cmd_regs(args: argparse.Namespace) -> int:
         regs, ctx_regs, is_spu = REG_GROUPS[args.group]
         label = args.group
     elif args.reg:
-        regs = tuple(_parse_reg_addr(r) for r in args.reg)
+        parsed = [regdb.parse_reg_spec(_REG_DB, r) for r in args.reg]
+        named_buses = {b for _, b in parsed if b is not None}
+        if len(named_buses) > 1:
+            raise ValueError("cannot mix CPU and SPU register names in one query")
+        regs = tuple(addr for addr, _ in parsed)
         ctx_regs = regs
-        is_spu = args.spu
+        is_spu = args.spu or (named_buses == {"spu"})
         label = "custom"
     else:
         regs, ctx_regs, is_spu = REG_GROUPS["video"]
@@ -802,6 +737,7 @@ def cmd_regs(args: argparse.Namespace) -> int:
             opcode_swap=eff_swap,
             context_regs=ctx_regs,
             window=args.window,
+            bus="spu" if is_spu else "cpu",
         )
         boards_out.append(
             {
@@ -857,7 +793,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rg.add_argument("--group", choices=sorted(REG_GROUPS), help="named register group")
     rg.add_argument(
-        "--reg", action="append", help="custom register address ($201D or 0x201D)"
+        "--reg",
+        action="append",
+        help="custom register name or address (e.g. VT_EXT_VID1, $201D, 0x201D)",
     )
     rg.add_argument(
         "--spu",

@@ -6,7 +6,7 @@
 # Read wine-app, beside this file, when it does not start or looks wrong.
 #
 # NRS emulates a VT369 only for ROMs whose NES 2.0 header asks for one, such
-# as build/tester_vt369.nes.
+# as build/tester.nes.
 #
 # The first run in a Wine prefix sets these; later choices in NRS stay:
 # - dpiAwareness: NRS does not declare itself DPI-aware, so Wine would draw

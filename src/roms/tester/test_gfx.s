@@ -230,7 +230,7 @@ GFX_MODE_COUNT = 4
     lda #$00
     sta VT_EXT_VID1
     sta VT_CHR_OUTER
-    sta VT_CHR_MASK             ; restore_safe_state puts back CHR_MASK_32K_32K
+    sta VT_CHR_MASK             ; restore_safe_state puts back VT_CHR_32K
     lda #(VT_VID2_EXT | VT_VID2_BIT1) ; $0A
     sta VT_EXT_VID2
     lda #$01
@@ -247,7 +247,7 @@ GFX_MODE_COUNT = 4
 .endproc
 
 ; ----------------------------------------------------------------------------
-; Mode 2: VT369 packed 4bpp ROM tiles (CHR bank 5 via $2020=$05, $201C=$11)
+; Mode 2: VT369 packed 4bpp ROM tiles (bank 1 via $2020=$01, $201C=$11)
 ; ----------------------------------------------------------------------------
 .proc gfx_mode2_4bpp_rom
     jsr clear_screen
@@ -272,14 +272,14 @@ GFX_MODE_COUNT = 4
     bcc @bar_row
 
     lda #(VT_VID0_SPR_4BPP | VT_VID0_BG_4BPP) ; $11
-    ldx #$05                    ; CHR_4BPP = OneBus bank 5 relative to VT_BASE
+    ldx #BANK_CHR_4BPP
     jsr set_ext_bg
     jsr load_16color_rgb555
     jmp ppu_on
 .endproc
 
 ; ----------------------------------------------------------------------------
-; Mode 3: VT369 packed 8bpp 256-color ROM tiles (CHR bank 6 via $2020=$06)
+; Mode 3: VT369 packed 8bpp 256-color ROM tiles (bank 2 via $2020=$02)
 ; Displays all 256 RGB555 entries (128 tiles x 2 colors/tile) across screen.
 ; ----------------------------------------------------------------------------
 .proc gfx_mode3_8bpp_rom
@@ -304,7 +304,7 @@ GFX_MODE_COUNT = 4
     bcc @band
 
     lda #(VT_VID0_SPR_8BPP | VT_VID0_SPR_4BPP | VT_VID0_BG_8BPP) ; $32, as in bank_7f page 1
-    ldx #$06                    ; CHR_8BPP = OneBus bank 6 relative to VT_BASE
+    ldx #BANK_CHR_8BPP
     jsr set_ext_bg
     jsr load_256color_rgb555
     jmp ppu_on

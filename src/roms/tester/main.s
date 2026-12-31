@@ -1,19 +1,27 @@
-; A6Plus VT369 interactive hardware feature tester (legacy iNES mapper 4 / MMC3,
-; 32 KiB PRG + 32 KiB CHR). Boots in safe 2C02 NES mode; joypad selects tests.
+; A6Plus VT369 interactive hardware feature tester. Boots in safe 2C02 NES mode;
+; joypad selects tests.
+;
+; One NES 2.0 header serves both targets. NintendulatorNRS needs mapper 256 and the
+; VT369 console type (R14). The stock loader reads only bytes 4-6 (docs/sd-card.md):
+; 4 x 16 KiB PRG gives $410B = $03, and no CHR gives $201A = $40, tiles from bank 0.
 
 .include "tester.inc"
 
 .segment "HEADER"
-.byte $4E, $45, $53, $1A, 2, 4, $40, $00
-.res 8, 0
+.byte $4E, $45, $53, $1A
+.byte 4, 0                      ; 4 x 16 KiB PRG; OneBus CHR comes from PRG
+.byte $00, $0B                  ; NES 2.0, extended console type in byte 13
+.byte $01, $00                  ; mapper 256, submapper 0
+.byte $07, $00                  ; 8 KiB WRAM, no CHR-RAM
+.byte $00, $0A, $00, $00        ; NTSC, console type VT369
 
-; Bank signatures in banks 0 and 1 ($8000, $A000) for the $4112 and SPU extdata
+; Bank signatures in banks 4 and 5 ($8000, $A000) for the $4112 and SPU extdata
 ; probes. They must differ within the first 4 bytes, which is all the probes read.
 .segment "PRG0_SIG"
-.byte "BNK0"
+.byte "BNK4"
 
 .segment "PRG1_SIG"
-.byte "BNK1"
+.byte "BNK5"
 
 ; ----------------------------------------------------------------------------
 ; Zero page
@@ -211,7 +219,7 @@ menu_loop:
     sta VT_APU2_STATUS
     sta VT_SPU_CTRL
     sta VT_EXT_ROM_BANK
-    lda #CHR_MASK_32K_32K
+    lda #VT_CHR_32K             ; 32 KiB CHR window at bank 0
     sta VT_CHR_MASK
     lda #VT_VID0_NES
     sta VT_EXT_VID0
@@ -449,8 +457,8 @@ menu_loop:
 ; ----------------------------------------------------------------------------
 .segment "RODATA"
 
-banks_init:
-    .byte 0, 2, 4, 5, 6, 7, 0, 1
+banks_init:                     ; R0-R7: 1 KiB CHR banks, then 8 KiB PRG banks
+    .byte 0, 2, 4, 5, 6, 7, 4, 5
 
 std_palette:
 .repeat 4
@@ -503,7 +511,7 @@ str_fail:      .asciiz "FAIL"
 .word nmi_handler, reset, irq_handler
 
 ; ----------------------------------------------------------------------------
-; CHR Bank 0 ($0000-$1FFF, OneBus bank 4): Base Seven font + 2bpp test tiles
+; CHR Bank 0 ($0000-$1FFF, OneBus bank 0): Base Seven font + 2bpp test tiles
 ; ----------------------------------------------------------------------------
 .segment "CHR_FONT"
 .incbin "base7mono8x8.chr", 0, $0600
@@ -547,7 +555,7 @@ str_fail:      .asciiz "FAIL"
 .endrepeat
 
 ; ----------------------------------------------------------------------------
-; CHR Bank 1 ($2000-$3FFF, OneBus bank 5): VT369 packed 4bpp BG tiles
+; CHR Bank 1 ($2000-$3FFF, OneBus bank 1): VT369 packed 4bpp BG tiles
 ; 16 solid tiles (0..15, 32B each) + tile 16 horizontal 16-color bar
 ; ----------------------------------------------------------------------------
 .segment "CHR_4BPP"
@@ -563,7 +571,7 @@ str_fail:      .asciiz "FAIL"
 .endrepeat
 
 ; ----------------------------------------------------------------------------
-; CHR Bank 2 ($4000-$5FFF, OneBus bank 6): VT369 packed 8bpp BG tiles
+; CHR Bank 2 ($4000-$5FFF, OneBus bank 2): VT369 packed 8bpp BG tiles
 ; 128 tiles x 64B = 8192B: tile k shows color 2*k (top) and 2*k+1 (bottom)
 ; ----------------------------------------------------------------------------
 .segment "CHR_8BPP"
@@ -573,7 +581,7 @@ str_fail:      .asciiz "FAIL"
 .endrepeat
 
 ; ----------------------------------------------------------------------------
-; CHR Bank 3 ($6000-$7FFF, OneBus bank 7): VT369 extended sprite tiles
+; CHR Bank 3 ($6000-$7FFF, OneBus bank 3): VT369 extended sprite tiles
 ; Tile 0 (128B): 16x16 packed 4bpp bordered gradient box
 ; Tile 1 (128B): 16x16 packed 4bpp / 8x16 8bpp striped pattern
 ; ----------------------------------------------------------------------------

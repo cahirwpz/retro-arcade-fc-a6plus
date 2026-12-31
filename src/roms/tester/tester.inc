@@ -33,9 +33,12 @@ STAT_ERR     = 2                ; [ER] failed or unsupported
 ; Test count on main menu
 TEST_COUNT   = 8
 
-; VT_CHR_MASK ($201A) for 32 KiB PRG + 32 KiB CHR, as set by the stock launcher:
-; $20 places CHR after PRG, $04 masks CHR banks to 32 KiB.
-CHR_MASK_32K_32K = $20 | VT_CHR_32K
+; 8 KiB OneBus banks of this ROM, relative to VT_BASE (onebus.cfg)
+BANK_CHR_4BPP = 1
+BANK_CHR_8BPP = 2
+BANK_CHR_SPR  = 3
+BANK_PRG0     = 4               ; "BNK4" signature
+BANK_PRG1     = 5               ; "BNK5" signature
 
 ; Custom 2bpp pattern tile indices in CHR0 ($0600-$065F; 4bpp copies at $0C00)
 TILE_SOLID0  = $60              ; solid color 0

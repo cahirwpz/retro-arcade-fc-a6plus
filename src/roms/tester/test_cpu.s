@@ -8,8 +8,8 @@ cpu_cnt_1x:     .res 2          ; 1-frame loop count at $411C=$21
 cpu_cnt_5m:     .res 2          ; 1-frame loop count at $411C=$A1
 cpu_ratio:      .res 1          ; integer floor(5m / 1x)
 cpu_wram_pre:   .res 4          ; WRAM $6000 readback before $411C b6
-cpu_rom_b00:    .res 4          ; $6000 readback with $4112=$00, $411C=$61
-cpu_rom_b01:    .res 4          ; $6000 readback with $4112=$01, $411C=$61
+cpu_rom_b04:    .res 4          ; $6000 readback with $4112=$04, $411C=$61
+cpu_rom_b05:    .res 4          ; $6000 readback with $4112=$05, $411C=$61
 cpu_wram_post:  .res 4          ; WRAM $6000 readback after restoring $21
 cpu_wram_save:  .res 4          ; saved original WRAM bytes
 cpu_5m_ok:      .res 1
@@ -86,27 +86,27 @@ cpu_6000_ok:    .res 1
     cpx #(bank6000_stub_end - bank6000_stub)
     bne @cp_stub
 
-    ; Probe $4112 = $00 (PRG bank 0: "BNK0")
-    lda #$00
+    ; Probe $4112 = $04 (PRG bank 4: "BNK4")
+    lda #BANK_PRG0
     jsr RAM_STUB
     ldx #0
-@cp_b00:
+@cp_b04:
     lda RAM_STUB+$40,x
-    sta cpu_rom_b00,x
+    sta cpu_rom_b04,x
     inx
     cpx #4
-    bne @cp_b00
+    bne @cp_b04
 
-    ; Probe $4112 = $01 (PRG bank 1: "BNK1")
-    lda #$01
+    ; Probe $4112 = $05 (PRG bank 5: "BNK5")
+    lda #BANK_PRG1
     jsr RAM_STUB
     ldx #0
-@cp_b01:
+@cp_b05:
     lda RAM_STUB+$40,x
-    sta cpu_rom_b01,x
+    sta cpu_rom_b05,x
     inx
     cpx #4
-    bne @cp_b01
+    bne @cp_b05
 
     ; Verify WRAM is back and restore original bytes.
     ldx #0
@@ -124,11 +124,11 @@ cpu_6000_ok:    .res 1
     sta cpu_6000_ok
     ldx #0
 @chk_6k:
-    lda cpu_rom_b00,x
-    cmp sig_b00,x
+    lda cpu_rom_b04,x
+    cmp sig_b04,x
     bne @status
-    lda cpu_rom_b01,x
-    cmp sig_b01,x
+    lda cpu_rom_b05,x
+    cmp sig_b05,x
     bne @status
     inx
     cpx #4
@@ -284,8 +284,8 @@ bank6000_stub_end:
     lda cpu_6000_ok
     jsr print_pass_fail
     PRINT_HEX4_AT 16, 3, str_wpre, cpu_wram_pre
-    PRINT_HEX4_AT 17, 3, str_b00, cpu_rom_b00
-    PRINT_HEX4_AT 18, 3, str_b01, cpu_rom_b01
+    PRINT_HEX4_AT 17, 3, str_b04, cpu_rom_b04
+    PRINT_HEX4_AT 18, 3, str_b05, cpu_rom_b05
     PRINT_HEX4_AT 19, 3, str_wpst, cpu_wram_post
     PRINT_STR 20, 3, str_sig_hint
 
@@ -296,8 +296,8 @@ bank6000_stub_end:
 
 .segment "TEST_RODATA"
 sig_wram:      .byte "WRAM"
-sig_b00:       .byte "BNK0"          ; PRG0_SIG in main.s
-sig_b01:       .byte "BNK1"          ; PRG1_SIG in main.s
+sig_b04:       .byte "BNK4"          ; PRG0_SIG in main.s
+sig_b05:       .byte "BNK5"          ; PRG1_SIG in main.s
 
 str_cpu_title: .asciiz "TEST 2: CPU 5M/$6000/$4119"
 str_cpu_rule:  .asciiz "----------------------------"
@@ -312,8 +312,8 @@ str_5m:        .asciiz "$A1 (5M) LOOPS: "
 str_rat:       .asciiz "  ~"
 str_6k_hdr:    .asciiz "$6000 ROM ($4112): "
 str_wpre:      .asciiz "WRAM PRE : "
-str_b00:       .asciiz "BANK $00 : "
-str_b01:       .asciiz "BANK $01 : "
+str_b04:       .asciiz "BANK $04 : "
+str_b05:       .asciiz "BANK $05 : "
 str_wpst:      .asciiz "WRAM POST: "
-str_sig_hint:  .asciiz "(WRAM=5752414D BNK0=424E4B30)"
+str_sig_hint:  .asciiz "(WRAM=5752414D BNK4=424E4B34)"
 str_cpu_keys:  .asciiz "A:RE-RUN   B:MENU"

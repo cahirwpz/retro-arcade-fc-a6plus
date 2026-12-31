@@ -22,8 +22,9 @@ make card
 make verify-rom
 ```
 
-Both ROMs use legacy iNES, mapper 4, 32 KiB PRG and 32 KiB CHR.
-They use horizontal mirroring and no trainer or battery.
+The dumper uses legacy iNES, mapper 4, 32 KiB PRG and 32 KiB CHR.
+The tester uses one NES 2.0 VT369 header and 64 KiB PRG that includes its tiles.
+The [stock loader](../docs/sd-card.md#loader-rules-reference-dump) reads neither mapper 256 nor the console type.
 
 ## ROMs
 
@@ -45,13 +46,21 @@ automatically for `dumper.nes`.
 
 ## Run
 
-Test ROMs in a standard NES emulator first.
 With optional `mame` (`sudo apt install mame`), run `make smoke-nes`
-to capture screenshots under `build/snap/`.
+to capture a dumper screenshot under `build/snap/`.
+Plain NES emulators cannot run the tester.
 
-A standard NES emulator only checks the menus.
 MAME 0.285 (`a6plus`) lacks the `$5000` mirror, `$2051` tiles and `$3000` mirroring.
 It also swaps two SPU opcodes, so test 8 shows `PHX` as `00`.
+
+NintendulatorNRS (R14) runs the tester on its VT369 model:
+
+```sh
+nintendulator build/tester.nes
+```
+
+It runs legacy-header ROMs, such as the dumper, as a plain NES.
+Assign the controller keys in its Input menu first.
 
 Then flash `build/card.img` to a spare card, or use the
 [card injector](../tools/README.md#rom-injection) on a spare image.

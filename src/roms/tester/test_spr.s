@@ -156,9 +156,9 @@ SPR_MODE_COUNT = 3
     ; Set the extended registers first: the palette layout and the $2008 OAM page
     ; both depend on them (R1, R14).
     lda #(VT_VID0_SPR_4BPP | VT_VID0_BG_4BPP) ; $11
-    ldx #$05                    ; BG uses bank 5 (tile 0 = transparent solid 0)
+    ldx #BANK_CHR_4BPP          ; BG bank (tile 0 = transparent solid 0)
     jsr set_ext_bg
-    lda #$07                    ; SPR uses bank 7 (CHR_SPR)
+    lda #BANK_CHR_SPR
     sta VT_TILE_BASE2
     lda #$00
     sta VT_TILE_BASE3

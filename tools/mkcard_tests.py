@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 import mkcard
-from ines_tests import HEADER, SIZE
+from ines_tests import HEADER, SIZE, VT369_HEADER
 
 SECTOR = 512
 
@@ -29,7 +29,7 @@ class MkcardTests(unittest.TestCase):
         self.dumper = self.root / "dumper.nes"
         self.tester = self.root / "tester.nes"
         self.dumper.write_bytes(HEADER + bytes([0x5A]) * (SIZE - 16))
-        self.tester.write_bytes(HEADER + bytes([0xA5]) * (SIZE - 16))
+        self.tester.write_bytes(VT369_HEADER + bytes([0xA5]) * (SIZE - 16))
 
     def test_multi_rom_card_with_dumper_slots(self):
         dmp_bytes = bytearray(HEADER + bytes(SIZE - 16))

@@ -6,7 +6,8 @@ MAME ?= mame
 BUILD := build
 DOCS := README.md AGENTS.md docs disasm .agents tools src checks
 TEST_DIRS := checks tools
-SMOKE_ROMS := $(BUILD)/dumper.nes $(BUILD)/tester.nes
+# MAME's nes driver has no mapper 256, so it cannot load tester.nes.
+SMOKE_ROMS := $(BUILD)/dumper.nes
 CARD_IMG := $(BUILD)/card.img
 
 .PHONY: all dumper tester card verify-rom smoke-nes test docs-check check clean

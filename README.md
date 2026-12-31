@@ -26,7 +26,7 @@ See [hardware](docs/hardware.md) for what we know.
 - [Documentation guide](docs/README.md): board, SPU, LCD, boot, UART, flash and card.
 - [Disassembly map](disasm/README.md): tracked `da65` segments, SPU recipe and register equates.
 - [Tools](tools/README.md): inspect dumps, disassemble banks and inject test ROMs.
-- [Homebrew](src/README.md): build the MMC3 test and VT369 mask-ROM / flash dumper.
+- [Homebrew](src/README.md): build the VT369 tester and mask-ROM / flash dumper.
 - [Working rules](AGENTS.md): evidence, scope and checks.
 
 ## Quick start

@@ -86,15 +86,15 @@ spu_reset:
     spu_getdbk
     sta MB_OP_DBK
 
-    ; extdata addresses are relative to VT_BASE (R1, R14), so $00:$0000 is the
-    ; start of this ROM's PRG: the "BNK0" signature.
+    ; extdata addresses are relative to VT_BASE (R1, R14), so $00:$8000 is
+    ; 8 KiB bank 4 of this ROM: the "BNK4" signature.
     lda #$00
     spu_setdbk
     ldx #0
-    spu_ldabank_abx $0000
+    spu_ldabank_abx $8000
     sta MB_EXTDATA+0
     inx
-    spu_ldabank_abx $0000
+    spu_ldabank_abx $8000
     sta MB_EXTDATA+1
 
     ; 5. Silence DACs and start sample timer IRQ ($2100-$2102).

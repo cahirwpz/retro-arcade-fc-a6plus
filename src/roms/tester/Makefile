@@ -4,7 +4,7 @@
 include ../../mk/rom.mk
 
 ROM     := $(BUILD)/tester.nes
-CFG     := mmc3.cfg
+CFG     := onebus.cfg
 SPU_CFG := spu.cfg
 OBJDIR  := $(BUILD)/tester
 SPU_BIN := $(OBJDIR)/spu_probe.bin
@@ -44,6 +44,6 @@ $(ROM): $(LINK) $(CFG)
 	$(LD65) $(LD65FLAGS) -C $(CFG) -o $@ -m $(BUILD)/tester.map $(LINK)
 
 verify: $(ROM)
-	$(call VERIFY_INES,$(ROM),65552,4e45531a020440000000000000000000)
+	$(call VERIFY_INES,$(ROM),65552,4e45531a0400000b01000700000a0000)
 
 -include $(OBJS:.o=.d) $(OBJDIR)/spu_probe.d

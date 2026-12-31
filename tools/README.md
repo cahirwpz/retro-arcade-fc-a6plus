@@ -76,7 +76,7 @@ It does not list games or extract their content.
 ```sh
 make verify-rom
 python3 tools/a6plus.py inject private/card.img \
-  --path /BACK/CLTNE.JBQ --rom build/tester.nes \
+  --path /BACK/CLTNE.JBQ --rom build/dumper.nes \
   --expect-offset 0x143000 --output private/test-card.img
 ```
 
@@ -84,7 +84,7 @@ The path and offset describe the [reference slot](../docs/sd-card.md).
 Check your own image first. The tool refuses mismatched offsets,
 fragmented targets, nonstandard headers and unequal payload geometry.
 
-Only standard legacy iNES mapper 0 or 4 files are accepted.
+Only legacy iNES mapper 0 or 4 files and the tester's NES 2.0 header are accepted.
 The replacement header must exactly match the original.
 The source stays read-only; the output must not already exist.
 

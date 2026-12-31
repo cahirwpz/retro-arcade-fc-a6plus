@@ -23,5 +23,6 @@ Linked pages explain how. When finished, update the owner page and delete here.
 
 - Which crystal frequency clocks the VT369 UART divider (`$057B`)?
 - Does the VT03 second APU (`$4020–$4035`) produce audio alongside `$4024` DMA?
+- Can `$4162`/`$411E` boot custom [VT3xx SPU](spu.md) code from RAM (`$4800`) or SPI NOR?
 - What is the hardware device on bit-banged I²C `$E0/$E1` (reg `$C1`)?
 - Dump live regs `$08`, `$09` and the 60-byte `$C1` payload from I²C `$E0/$E1`.

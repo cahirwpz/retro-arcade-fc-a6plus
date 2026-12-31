@@ -38,9 +38,9 @@ That provides one-wire debug output even while the [panel](panel.md) is offline.
 
 ## De-bricking SPI NOR
 
-VT369 runs its [on-die boot ROM](mask-rom.md#24c16-recovery-loader)
+VT369 runs its [on-die boot ROM](boot.md#stage-0-on-die-boot-rom)
 before external SPI NOR.
-It probes Port B bits 2–3 (shared with TF) for a 24C16 EEPROM (`$A0/$A1`).
+It probes Port B bits 2–3 (shared with TF) for an external 24C16 EEPROM (`$A0/$A1`).
 If one answers, it loads 2 KiB into `$0800` and runs `JMP $0808`.
 
 Without a 24C16 recovery adapter, a failed

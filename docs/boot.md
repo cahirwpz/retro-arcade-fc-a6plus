@@ -1,28 +1,41 @@
-# Boot loader and flash staging
+# Boot process and flash staging
 
-Cold boot flow, menu handoff, flash staging cache and raw updater rules.
-See [init](init.md) for per-peripheral hardware bring-up and game handoff.
+End-to-end boot from VT369 on-die silicon ROM through SPI NOR staging.
+See [init](init.md) for peripheral bring-up and [spu](spu.md) for the SPU ROM.
 
-Most details come from static disassembly of the reference [firmware](firmware.md).
-Live probing confirmed `/GAMES` staging, `GAMETABL` caching and NOR XIP reads.
+## Stage 0: on-die boot ROM
 
-## Boot order
+At power-on, the main CPU runs `$1800–$1FFF` from the 4 KiB internal ROM.
+Live dumping confirmed `0x800–0xFFF` (Fletcher-16 `0x0B86`,
+SHA-1 `eb2a0d4c79dc4c31bffed9ecdf0954765c19e9b1`).
 
-At power-on, the VT369 [on-die mask ROM](mask-rom.md) (`$1800–$1FFF`) runs first.
-It trims eFuses, enables Quad SPI XIP and checks for a 24C16 rescue EEPROM.
-Then it executes `JMP ($FFFC)` into external SPI NOR flash.
+**Table 1.** On-die boot ROM stages at `$1800–$1FFF` (observed in live dump)
 
-Default `VT_BASE=$0000` and 512 KiB mode (`$410B=$00`) map bank `$3F`
+| Range | Stage | Key registers |
+| --- | --- | --- |
+| `$1800–$1824` | Boot bypass check | `$41CE=$00`; if `$412F` bit 4 set, enable XIP and `JMP ($FFFC)` |
+| `$1825–$19EF` | OTP/eFuse trim | Clocks 10 bits via `$4127–$412A`/`$4125` into `$4178` and `$4126` |
+| `$19F0–$1E43` | Quad SPI NOR init | `$411C=$A0`; `$66`/`$99` reset, `WRSR` QE, `$4300` `$26->$2A`, `$411F\|=$10` |
+| `$1E44–$1EF8` | External 24C16 hook | Port B bits 2–3 (`$4156\|=$0C`), I²C `$4180–$4185` addr `$A0/$A1` |
+| `$1EFB–$1F0C` | SPI NOR handoff | `$411C=$21`, `$411F = ($411F & $FE) \| $12`, `JMP ($FFFC)` |
+
+`WRSR` paths cover Winbond (`$31 $02`), Macronix (`$01 $40`) and two-byte
+(`$01 $40 $02`) flash chips.
+No 24C16 sits on the PCB.
+An external 24C16 on the TF slot loads 2 KiB to `$0800` and runs `JMP $0808`
+([debug](debug.md#de-bricking-spi-nor)).
+
+## Stage 1: SPI NOR loader
+
+Default `VT_BASE=$0000` (`$4161:$4160`) and `$410B=$00` map `bank_3f`
 (`0x07E000`) to `$E000–$FFFF`.
-Register pair `$4161:$4160` (`VT_BASE`) shifts flash in 8 KiB bank units.
+`bank_3f:cold_crt0_entry` seeds `"SYS/POTS.DLL"` at `$0FE0`, copies code to
+`$0800`/`$6000`/`$723A`, then enters `bank_3e:ldr_main`.
 
-1. `bank_3f:cold_crt0_entry` writes `"SYS/POTS.DLL"` and `$66C8` to `$0FE0–$0FF1`.
-2. It relocates code into `$0800`, `$6000` and `$723A`, then copies `$FFF4–$FFF7`
-   (`00 00 10 10`) into `$08D4–$08D7`.
-3. `bank_3e:ldr_main` starts the [UART](debug.md#uart-debug-log) and probes
-   the SD/MMC controller (`$4310–$4328`). No card-detect GPIO exists.
+`bank_3e:ldr_main` starts [UART](debug.md#uart-debug-log) and probes SD/MMC
+(`$4310–$4328`). No card-detect GPIO exists.
 
-**Table 1.** Boot outcomes in `bank_3e:ldr_main` (observed in dump)
+**Table 2.** Boot outcomes in `bank_3e:ldr_main` (observed in dump)
 
 | Condition | Handoff | Target |
 | --- | --- | --- |
@@ -30,38 +43,25 @@ Register pair `$4161:$4160` (`VT_BASE`) shifts flash in 8 KiB bank units.
 | `/SYS/POTS.DLL` non-empty | `HANDOFF_MODE=$A5`, `VT_BASE=$0040` | `bank_7f` SD menu |
 | Card valid, no `POTS.DLL` | Stays in `bank_3e` | Standalone `/GAMES` browser |
 
-In `bank_7f`, holding A+B maps banks `$30–$33` under `VT_BASE=$0040`.
-That launches the `STK 6005/6022 TEST` self-test ROM at `0x0E0000–0x0E7FFF`.
-It tests standard NES PPU, APU and `$4016`/`$4017` buttons.
+Holding A+B in `bank_7f` launches the `STK 6005/6022 TEST` ROM at `0x0E0000`.
 
 ## Staging and `"GAMETABL"` cache
 
-Selecting a stock SD game decodes its XOR-masked path (`0x0E8000`) to `$0FE0`.
-`bank_7f:menu_launch_sd` writes `HANDOFF_MODE=$FFFF`, resets `VT_BASE=$0000`
-and jumps via `$FFF8` to `bank_3f:menu_handoff_entry`.
+Before flashing, `ram_0800:gametabl_check` scans `0x100000–0x1FFFFF` at
+`+0xFF00` for a matching `"GAMETABL"` directory and filename.
+On cache hit, it jumps straight to `0x100000`.
 
-Before erasing flash, `ram_0800:gametabl_check` scans up to 16 blocks
-(`0x100000–0x1FFFFF`) at offset `+0xFF00` for `"GAMETABL"`.
-On a matching directory and filename, it skips flashing and launches `0x100000`.
-
-On a cache miss, RAM code (`$0800`, `$6000`) suspends XIP and reprograms flash:
+On cache miss, RAM code (`$0800`, `$6000`) suspends XIP and reprograms flash:
 
 - Erases `((size + 512) >> 16) + 1` blocks (`0xD8`) from `0x100000`.
-- Strips the 16-byte header and writes 256-byte pages (`0x32`) via `$4355` DMA.
+- Strips the 16-byte header and writes 256-byte pages (`0x32`) via `$4355`.
 - Writes the 48-byte `"GAMETABL"` tag to `+0xFF00` of the final block.
-- Restores XIP (`$4300` `$26 -> $2A`), sets `VT_BASE=$0080` and runs `JMP ($FFFC)`.
-
-The dump still holds a cached ROM at `0x100000` (`0x10FF00` tag).
-An older trailing tag also remains at `0x14FF00` (observed).
-The owner's console matches `bank_3f` (`0x07FFF8`) but differs at `bank_7f`
-(`$EBC4` vs `$E611`) and `0x200000`.
+- Restores XIP (`$4300` `$26->$2A`), sets `VT_BASE=$0080` and runs `JMP ($FFFC)`.
 
 ## Firmware updater hazards
 
-Selecting `/GAMES/SDSYSTEM.BIN` runs `spi_erase_sys` and `flash_stream_raw`.
-It erases blocks from `0x000000` before writing, wiping `bank_3f` (`0x070000`).
-There is no checksum, read-verify or fallback slot.
-
-`spi_erase_sys` also uses an 8-bit counter (`blocks = size >> 16`).
-Any file under 64 KiB wraps `0 -> 255` and erases 256 blocks (the whole chip).
-Prefer `/GAMES` `.NES` or `.BIN` loads; they touch only `0x100000–0x1FFFFF`.
+`/GAMES/SDSYSTEM.BIN` runs `spi_erase_sys` and `flash_stream_raw` from
+`0x000000`, wiping `bank_3f` with no checksum or fallback.
+Its 8-bit block counter wraps `0 -> 255` for files under 64 KiB, erasing
+the whole chip.
+Prefer `/GAMES` `.NES`/`.BIN` loads; they touch only `0x100000–0x1FFFFF`.

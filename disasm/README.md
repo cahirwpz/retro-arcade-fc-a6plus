@@ -48,7 +48,9 @@ or commercial game names.
 
 ## VT3xx SPU disassembly (MAME)
 
-The [VT369 mask ROM](../docs/mask-rom.md) has two 2 KiB halves.
+The 4 KiB VT369 internal ROM splits into two 2 KiB halves.
+See [boot.md](../docs/boot.md#stage-0-on-die-boot-rom) (`0x800–0xFFF`) and
+[spu.md](../docs/spu.md) (`0x000–0x7FF`).
 Disassemble the main-CPU boot half (`0x800–0xFFF`) with `a6plus disasm`:
 
 ```sh

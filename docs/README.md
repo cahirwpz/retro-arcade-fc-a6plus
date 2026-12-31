@@ -25,7 +25,7 @@ Each fact has one owner page below. Other pages link to it.
 | Page | Why should I read this? |
 | --- | --- |
 | [hardware.md](hardware.md) | Identify the VT369 SoC, storage and AV output |
-| [mask-rom.md](mask-rom.md) | VT369 4 KiB on-die boot ROM, SPU firmware and 24C16 rescue |
+| [spu.md](spu.md) | VT3xx 21.48 MHz sound CPU, 2 KiB SPU ROM and ProTracker feasibility |
 | [panel.md](panel.md) | Check the LCD controller, 8080 bus and replacement candidates |
 | [debug.md](debug.md) | Tap the TX-only debug UART and recover a bricked SPI flash |
 | [firmware.md](firmware.md) | Check the reference dump fingerprint and physical flash map |
@@ -34,7 +34,7 @@ Each fact has one owner page below. Other pages link to it.
 
 | Page | Why should I read this? |
 | --- | --- |
-| [boot.md](boot.md) | Trace cold boot, menu handoff, `"GAMETABL"` cache and `SDSYSTEM.BIN` |
+| [boot.md](boot.md) | Trace on-die `$1800` boot ROM, SPI NOR loader, `"GAMETABL"` and `SDSYSTEM.BIN` |
 | [init.md](init.md) | See which firmware stage brings up each peripheral and game handoff |
 | [sd-card.md](sd-card.md) | Check card layout, `/GAMES` browser, header rules and safe injection |
 | [todo.md](todo.md) | Find the next open hardware measurement or test |

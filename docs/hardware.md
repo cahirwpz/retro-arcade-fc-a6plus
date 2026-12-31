@@ -27,8 +27,8 @@ It also drives hardware UART (`$4198–$419D`), SD/MMC and SPI XIP DMA (`$4300�
 
 Live probing dumped the VT369 4 KiB internal ROM from `$1000–$1FFF`
 (Fletcher-16 `0x0B86`), confirming VT369 silicon.
-See [mask-rom](mask-rom.md) for its SPU firmware, on-die boot ROM and
-24C16 I²C recovery loader.
+See [boot](boot.md#stage-0-on-die-boot-rom) for its `$1800` on-die boot ROM
+and [spu](spu.md) for its `$1000` sound-CPU firmware.
 
 ## Observed VT36x extensions
 

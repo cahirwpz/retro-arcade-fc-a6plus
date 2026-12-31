@@ -13,10 +13,10 @@ See [hardware](docs/hardware.md) for what we know.
 
 | Area | Status | Confidence |
 | --- | --- | --- |
-| CPU & SoC | 6502-compatible VT369 (4 KiB [mask ROM](docs/mask-rom.md) dumped) | Verified on hardware (R1, R3) |
+| CPU & SoC | 6502-compatible VT369 (4 KiB on-die [boot](docs/boot.md#stage-0-on-die-boot-rom) + [SPU](docs/spu.md) ROM dumped) | Verified on hardware (R1, R3) |
 | SPI NOR & boot | 8 MiB `W25Q64JV`; [cold boot](docs/boot.md), `0x100000` staging, `"GAMETABL"` | 8 MiB readback verified on hardware |
 | TF card | FAT16/32 `/GAMES` browser; SDHC read/write DMA (`$4330–$4347`) | Verified on hardware ([sd-card](docs/sd-card.md)) |
-| Debug & recovery | TX-only [UART](docs/debug.md); 24C16 I²C rescue ([mask-rom](docs/mask-rom.md)); external SPI | Disassembled; untested on board |
+| Debug & recovery | TX-only [UART](docs/debug.md); [external 24C16 TF-slot boot or SPI flasher](docs/debug.md#de-bricking-spi-nor) | Disassembled; untested on board |
 | LCD panel | `FT32QV02BT3C24`; ST7789 family 16-bit 8080 ([panel](docs/panel.md)) | Strong inference; tables matched |
 | Disassembly & tools | 9 tracked `da65` maps, MAME SPU recipe and `a6plus` CLI | Working via `source ./activate` |
 | Live hardware | MMC3 `/GAMES` boot, 4 KiB mask ROM and 8 MiB SPI NOR dumps | Verified; UART, panel ID and I²C `$E0` open |

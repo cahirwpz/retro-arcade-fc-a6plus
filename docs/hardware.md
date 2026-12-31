@@ -38,7 +38,7 @@ and [spu](spu.md) for its `$1000` sound-CPU firmware.
   2bpp NES mode. See [video](video.md) for the mode bits.
 - **DMA:** Bulk OAM and VRAM transfers use `$4034` (mode), `$4024` (source
   low byte) and `$4014`. The loader sets `$412D=$02` before 32-byte VRAM rows.
-  Write `$4024` after `$4034`, which clears it in R14.
+  `$4034` bits 7–4 reload source bits 7–4, so write `$4024` last (dump, R1, R14).
 - **Audio:** System firmware uses only the primary NES APU (`$4000–$4015`).
   The VT369 sound CPU is unused. Four built-in games write VT03 second-APU
   ports (`$4020–$4035`), which overlap `$4024` DMA.

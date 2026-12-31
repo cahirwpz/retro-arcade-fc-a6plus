@@ -11,7 +11,7 @@ VT_SPU_VEC_NMI    = $4FFA       ; shared RAM slot read by SPU $FFFA-$FFFB (R1)
 VT_SPU_VEC_RESET  = $4FFC       ; shared RAM slot read by SPU $FFFC-$FFFD (R1)
 
 ; --- VT_SPU_CTRL ($4162) values (defined in regs/vt_sys.inc; R1) ---
-VT_SPU_RUN        = $0D         ; release SPU reset (CLEAR_LINE in R1)
+VT_SPU_RUN        = $0D         ; release reset; R14 restarts at VT_SPU_VEC_RESET
 VT_SPU_HOLD_RESET = $00         ; hold SPU in reset (written by stock firmware)
 
 ; --- Stock 2 KiB SPU ROM software mailbox ($4860-$48CF; live ROM dump) ---

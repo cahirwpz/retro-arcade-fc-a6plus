@@ -169,7 +169,7 @@
     jsr print_hex
 
 @gpio:
-    ; GPIO Port B/F inputs + compact I2C $E0/$E1 status on row 23
+    ; GPIO Port B/F latches + compact I2C $E0/$E1 status on row 23
     PRINT_STR 22, 2, str_gpio_b
     lda res_gpio_b
     jsr print_hex

@@ -4,9 +4,9 @@
 
 ; --- $0000-$00FF: Zero page (cc65 loader layout) ---
 LDR_LCD_PA_DIR  = $0004 ; shadow of VT_GPIO_A_DIR ($4144) during LCD init
-LDR_LCD_PA_OUT  = $0005 ; shadow of VT_GPIO_A_OUT ($4147) during LCD init
+LDR_LCD_PA_OUT  = $0005 ; shadow of VT_GPIO_A_PIN ($4147) during LCD init
 LDR_LCD_PB_DIR  = $0006 ; shadow of VT_GPIO_B_DIR ($4148) during LCD init
-LDR_LCD_PB_OUT  = $0007 ; shadow of VT_GPIO_B_OUT ($414B) during LCD init
+LDR_LCD_PB_OUT  = $0007 ; shadow of VT_GPIO_B_PIN ($414B) during LCD init
 CC65_SP_LO      = $0010 ; cc65 C parameter stack pointer low ($0800 initial)
 CC65_SP_HI      = $0011 ; cc65 C parameter stack pointer high
 CC65_PTR1_LO    = $0018 ; relocator / cc65 source pointer low

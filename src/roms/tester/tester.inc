@@ -35,7 +35,7 @@ TEST_COUNT   = 8
 
 ; VT_CHR_MASK ($201A) for 32 KiB PRG + 32 KiB CHR, as set by the stock launcher:
 ; $20 places CHR after PRG, $04 masks CHR banks to 32 KiB.
-CHR_MASK_32K_32K = $24
+CHR_MASK_32K_32K = $20 | VT_CHR_32K
 
 ; Custom 2bpp pattern tile indices in CHR0 ($0600-$065F; 4bpp copies at $0C00)
 TILE_SOLID0  = $60              ; solid color 0

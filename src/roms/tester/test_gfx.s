@@ -225,7 +225,7 @@ GFX_MODE_COUNT = 4
     ; Apply exact bank_3e packed-4bpp register sequence.
     lda #VT_PPU_COLCOMP         ; $80
     sta VT_PPU_MODE1
-    lda #VT_VID0_BIT4           ; $10
+    lda #VT_VID0_SPR_4BPP       ; $10
     sta VT_EXT_VID0
     lda #$00
     sta VT_EXT_VID1
@@ -271,7 +271,7 @@ GFX_MODE_COUNT = 4
     cmp #26
     bcc @bar_row
 
-    lda #(VT_VID0_BIT4 | VT_VID0_BG_4BPP) ; $11
+    lda #(VT_VID0_SPR_4BPP | VT_VID0_BG_4BPP) ; $11
     ldx #$05                    ; CHR_4BPP = OneBus bank 5 relative to VT_BASE
     jsr set_ext_bg
     jsr load_16color_rgb555
@@ -303,7 +303,7 @@ GFX_MODE_COUNT = 4
     cmp #8
     bcc @band
 
-    lda #(VT_VID0_BIT5 | VT_VID0_BIT4 | VT_VID0_BG_8BPP) ; $32, as in bank_7f page 1
+    lda #(VT_VID0_SPR_8BPP | VT_VID0_SPR_4BPP | VT_VID0_BG_8BPP) ; $32, as in bank_7f page 1
     ldx #$06                    ; CHR_8BPP = OneBus bank 6 relative to VT_BASE
     jsr set_ext_bg
     jsr load_256color_rgb555

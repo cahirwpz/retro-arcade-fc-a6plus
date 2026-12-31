@@ -12,11 +12,14 @@ None are confirmed on the live console yet; the [tester](../src/README.md) probe
 | --- | --- | --- | --- |
 | `$201C` | 1–0 | BG depth: `01` 4bpp, `10` 8bpp | R14; `$32` in dump |
 | `$201C` | 2 | High-resolution mode | R1, R14 |
+| `$201C` | 3, 7 | 1 KiB tile base units for BG, sprites | R14; `$88` in dump |
+| `$201C` | 5–4 | Sprite depth: `01` 4bpp, `10` 8bpp | R1, R14; `$10` in dump |
 | `$201D` | 0 | 128 sprites and `$2008` OAM page select | R14; `$09` in dump |
 | `$201D` | 1, 2 | Sprites 16 pixels wide (4bpp), 16 lines tall | R14 |
 | `$201E` | 0 | Tile bases from `$2020–$2023` | R14; `$0B` in dump |
 | `$201E` | 2 | Planar 512-byte sprite table | R1, R14 |
 | `$201E` | 3 | Packed tiles and linear RGB555 palette | R14; `$0A`, `$0B` in dump |
+| `$201E` | 4 | Mutes the APU in R14; role [open](todo.md) | `$10` in dump |
 | `$2050` | 0 | 16-bit nametable entries | R14 |
 | `$2051` | 0 | Sprite tiles from NTRAM | Inferred from dump |
 

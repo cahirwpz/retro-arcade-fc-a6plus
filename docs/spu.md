@@ -13,15 +13,17 @@ The core adds `phx`/`phy`/`plx`/`ply`, `vtadcx`, `vtsetdbk`, `vtgetdbk` and
 `vtldabank` for 24-bit flash reads.
 R1 swaps `plx` (`$34`) and `ply` (`$3C`); the live ROM interrupt handler matches R14.
 
-The SPU bus is isolated from main-CPU RAM, WRAM, PPU, APU, GPIO, UART and SD/SPI.
-Only shared RAM (`$1800–$1FFF` ↔ `$4800–$4FFF`) bridges the two cores.
+The SPU bus is isolated from main-CPU RAM, WRAM, PPU, APU, UART and SD/SPI.
+
+Shared RAM (`$1800–$1FFF` ↔ `$4800–$4FFF`) bridges the two cores.
+R14 also maps GPIO port B (`$4148–$414B`) at SPU `$2114–$2117`.
 Main-CPU `$4162` controls SPU reset (`$0D` run, `$00` reset in R1).
 
 **Table 1.** VT3xx SPU memory regions (MAME 0.285; live dump)
 
 | SPU range | Main CPU | Role |
 | --- | --- | --- |
-| `$0000–$17FF` | — | Private SPU RAM (6 KiB R1; 2 KiB `$0000–$07FF` R3) |
+| `$0000–$17FF` | — | Private SPU RAM (6 KiB R1, R14; 2 KiB `$0000–$07FF` R3) |
 | `$1800–$1FFF` | `$4800–$4FFF` | 2 KiB shared RAM and vector backing |
 | `$4000–$47FF` | `$1000–$17FF` | On-die 2 KiB SPU ROM (`$4000–$46C9`; R3 lists 4 KiB) |
 | `$FFFA–$FFFF` | `$4FF8–$4FFD` | SPU vectors: NMI `$1FFA`, RESET `$1FFC`, IRQ `$1FF8` (R1) |

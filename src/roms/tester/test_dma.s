@@ -34,7 +34,7 @@ dma_short_ok:   .res 1
 .endproc
 
 ; Stock firmware order: $412D = $02, then $4034, then $4024, then $4014. Writing
-; $4034 clears the $4024 low byte in R14, so $4024 must come after it.
+; $4034 reloads the $4024 low byte from its bits 7-4, so $4024 must come after it.
 .proc probe_dma
     lda #VT_DMA_EXT_VRAM
     sta VT_DMA_EXT

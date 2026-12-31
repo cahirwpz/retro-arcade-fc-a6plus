@@ -1,5 +1,5 @@
 ; Read-only bit-banged I2C probe for device $E0/$E1 on VT36x Port B bits 6-7
-; (VT_GPIO_B_DIR $4148, VT_GPIO_B_OUT $414B; bit 7 = SCL, bit 6 = SDA).
+; (VT_GPIO_B_DIR $4148, VT_GPIO_B_PIN $414B; bit 7 = SCL, bit 6 = SDA).
 ; Matches bank_7f ($E52C-$E6EF) timing and reads regs $08, $09, $C1 (64 B),
 ; and single-byte probes of regs $00-$0F.
 
@@ -31,9 +31,9 @@
     sta VT_GPIO_B_DIR
     ldx #$0A
     jsr i2c_delay
-    lda VT_GPIO_B_OUT
+    lda VT_GPIO_B_PIN
     ora #VT_PB_I2C_SW           ; SCL=1, SDA=1 (idle bus)
-    sta VT_GPIO_B_OUT
+    sta VT_GPIO_B_PIN
     ldx #$14
     jsr i2c_delay
 
@@ -183,33 +183,33 @@
 .endproc
 
 .proc i2c_scl_hi
-    lda VT_GPIO_B_OUT
+    lda VT_GPIO_B_PIN
     ora #VT_PB_I2C_SCL
-    sta VT_GPIO_B_OUT
+    sta VT_GPIO_B_PIN
     ldx #$01
     jmp i2c_delay
 .endproc
 
 .proc i2c_scl_lo
-    lda VT_GPIO_B_OUT
+    lda VT_GPIO_B_PIN
     and #<(~VT_PB_I2C_SCL)
-    sta VT_GPIO_B_OUT
+    sta VT_GPIO_B_PIN
     ldx #$01
     jmp i2c_delay
 .endproc
 
 .proc i2c_sda_hi
-    lda VT_GPIO_B_OUT
+    lda VT_GPIO_B_PIN
     ora #VT_PB_I2C_SDA
-    sta VT_GPIO_B_OUT
+    sta VT_GPIO_B_PIN
     ldx #$01
     jmp i2c_delay
 .endproc
 
 .proc i2c_sda_lo
-    lda VT_GPIO_B_OUT
+    lda VT_GPIO_B_PIN
     and #<(~VT_PB_I2C_SDA)
-    sta VT_GPIO_B_OUT
+    sta VT_GPIO_B_PIN
     ldx #$01
     jmp i2c_delay
 .endproc
@@ -274,7 +274,7 @@
 @ack_outer:
     ldy #$10
 @ack_inner:
-    lda VT_GPIO_B_OUT
+    lda VT_GPIO_B_PIN
     and #VT_PB_I2C_SDA
     beq @got_ack
     dey
@@ -303,7 +303,7 @@
 @bit:
     jsr i2c_scl_hi
     asl i2c_byte
-    lda VT_GPIO_B_OUT
+    lda VT_GPIO_B_PIN
     and #VT_PB_I2C_SDA
     beq @zero
     inc i2c_byte

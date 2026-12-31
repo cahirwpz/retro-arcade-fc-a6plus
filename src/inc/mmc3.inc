@@ -1,6 +1,7 @@
 ; MMC3 (NES mapper 4) compatibility write ports and bit definitions (R10).
 ; Excluded from src/inc/regs/ because $8000-$FFFF overlap PRG ROM in da65.
-; On VT02+/VT369, writes forward to $4101-$4108 when VT_PRG_CTRL bit 3 = 0.
+; On VT02+/VT369, writes forward to $4101-$4108 and $2012-$2017 when
+; VT_PRG_CTRL bit 3 = 0, except $A001, which has no effect there (R14).
 
 ; --- MMC3 write ports ($8000-$E001) ---
 MMC3_BANK_SEL   = $8000         ; bank register select (b2-0) + PRG/CHR mode

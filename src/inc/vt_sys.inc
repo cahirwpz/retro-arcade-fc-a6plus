@@ -12,6 +12,10 @@ VT_DMA_LEN_32    = %00001010    ; 32-byte transfer (bits 3-1 = 101)
 VT_DMA_LEN_64    = %00001100    ; 64-byte transfer (bits 3-1 = 110)
 VT_DMA_LEN_128   = %00001110    ; 128-byte transfer (bits 3-1 = 111)
 
+; --- VT_DMA_EXT ($412D) values (observed in dump; bit roles unknown) ---
+VT_DMA_EXT_VRAM  = $02          ; written by bank_3f before $4034/$4024 VRAM DMA
+VT_DMA_EXT_OFF   = $00          ; written by the stock menu before a game launch
+
 ; --- VT_BANK_MODE ($4105) bits (R3, R13 unconfirmed) ---
 VT_BANK_VDEC     = %10000000    ; Video Bank 0 alternate decode
 VT_BANK_PDEC     = %01000000    ; Program Bank 0 alternate decode

@@ -14,7 +14,7 @@ Pick the path that matches your goal:
 - **Working with dumps or cards:** [firmware](firmware.md), [boot](boot.md),
   [sd-card](sd-card.md), then the [disassembly map](../disasm/README.md).
 - **Writing homebrew:** [src](../src/README.md), [memory-map](memory-map.md),
-  [init](init.md), [spu](spu.md), [sd-card](sd-card.md) and
+  [video](video.md), [init](init.md), [spu](spu.md), [sd-card](sd-card.md) and
   [tools](../tools/README.md).
 
 ## All documents
@@ -27,7 +27,8 @@ Each fact has one owner page below. Other pages link to it.
 | --- | --- |
 | [hardware.md](hardware.md) | Identify the VT369 SoC, storage and AV output |
 | [memory-map.md](memory-map.md) | Check VT369 main CPU and PPU address spaces and evidence |
-| [spu.md](spu.md) | VT3xx 21.48 MHz sound CPU, memory map, MMIO and 2 KiB SPU ROM |
+| [video.md](video.md) | Set packed 4bpp/8bpp tiles, RGB555 palettes and 128-sprite modes |
+| [spu.md](spu.md) | VT3xx sound CPU, memory map, MMIO and 2 KiB SPU ROM |
 | [panel.md](panel.md) | Check the LCD controller, 8080 bus and replacement candidates |
 | [debug.md](debug.md) | Tap the TX-only debug UART and recover a bricked SPI flash |
 | [firmware.md](firmware.md) | Check the reference dump fingerprint and physical flash map |

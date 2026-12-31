@@ -33,11 +33,12 @@ and [spu](spu.md) for its `$1000` sound-CPU firmware.
 
 ## Observed VT36x extensions
 
-- **Graphics:** The loader UI uses packed 4bpp tiles in `$3400–$39FF`
-  with RGB555 palettes at `$5000`/`$5200` (`$2010=$80`). All 185 built-in
-  games run in 2bpp NES mode; no 8bpp mode appears in the dump.
-- **DMA:** Loader and menu pair `$4024` (source low byte) with `$4034`
-  and `$4014`. They use it for OAM and bulk VRAM transfers.
+- **Graphics:** The loader UI uses packed 4bpp sprite tiles in `$3400–$39FF`
+  with RGB555 palettes at `$5000`/`$5200`. All 185 built-in games run in
+  2bpp NES mode. See [video](video.md) for the mode bits.
+- **DMA:** Bulk OAM and VRAM transfers use `$4034` (mode), `$4024` (source
+  low byte) and `$4014`. The loader sets `$412D=$02` before 32-byte VRAM rows.
+  Write `$4024` after `$4034`, which clears it in R14.
 - **Audio:** System firmware uses only the primary NES APU (`$4000–$4015`).
   The VT369 sound CPU is unused. Four built-in games write VT03 second-APU
   ports (`$4020–$4035`), which overlap `$4024` DMA.

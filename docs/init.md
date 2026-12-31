@@ -43,6 +43,8 @@ Before jumping to a game, the RAM launcher stub resets the console state.
 It disables VT36x graphics and DMA extensions (`$2010`, `$2051`, `$4034`, `$412D`).
 It then sets the game's mapper window, clears RAM and runs `JMP ($FFFC)`.
 
+SD launches also set CHR bases by ROM size ([video](video.md#leaving-an-extended-mode)).
+
 - **Inherited:** Active ST7789 display, LCDC scanout, backlight, AV routing,
   SPI XIP and live UART.
 - **Owned by the game:** Full 6502 control, standard NES/MMC3 registers and

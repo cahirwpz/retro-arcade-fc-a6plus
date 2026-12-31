@@ -17,8 +17,8 @@ VT_SPU_HOLD_RESET = $00         ; hold SPU in reset (written by stock firmware)
 ; --- Stock 2 KiB SPU ROM software mailbox ($4860-$48CF; live ROM dump) ---
 ; Software convention of the built-in ROM only, not hardware registers.
 VT_SPU_ROM_CH_PTR = $4860       ; 4 x 24-bit flash sample pointers (4-byte stride)
-VT_SPU_ROM_TMR_LO = $486B       ; initial 16-bit timer period low (-> SPU_TMR_LO)
-VT_SPU_ROM_TMR_HI = $486F       ; initial 16-bit timer period high (-> SPU_TMR_HI)
+VT_SPU_ROM_TMR_LO = $486B       ; negative 16-bit timer reload low (-> SPU_TMR_LO)
+VT_SPU_ROM_TMR_HI = $486F       ; negative 16-bit timer reload high (-> SPU_TMR_HI)
 VT_SPU_ROM_PITCH  = $488A       ; 4 x 8-bit fractional pitch steps ($488A-$488D)
 VT_SPU_ROM_TRIG   = $48A4       ; channel 0-3 trigger bitmask
 VT_SPU_ROM_ACT    = $48A5       ; channel 0-3 active bitmask

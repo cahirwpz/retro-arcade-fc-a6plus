@@ -61,3 +61,9 @@ SD Association; SD 2.0+ SD-mode and SPI-mode command reference.
 **R13.** [VRT VT18 Data Sheet Rev A9](http://www.vrt.com.tw/old_site/admin/upload/datasheet/VT18%20Data%20Sheet%20RevisionA9%20_ENG.pdf)
 (2008-10-14) and [VRT datasheets](http://www.vrt.com.tw/datasheet.htm).
 Official VT18 predecessor docs; VRT published no VT368/VT369 datasheet.
+
+**R14.** [NintendulatorNRS 2026-11-06](https://symphoniae.com/nrs/NintendulatorNRS/NintendulatorNRS-202611061000.7z).
+Read 2026-12-31; the archive ships its source in `src.7z`.
+
+`OneBus_VT369.cpp` and `h_OneBus.cpp` model VT369 video, DMA, ALU and SPU.
+An independent second opinion to R1, not a hardware guarantee.

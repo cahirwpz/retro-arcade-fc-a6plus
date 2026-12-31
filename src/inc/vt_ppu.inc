@@ -29,8 +29,25 @@ VT_PPU2_EVA12S   = %00000001    ; EVA12 source (0=$2018 b3 BKPAGE, 1=$4106 b0 HV
 VT_CHR_BKPAGE    = %00001000    ; background EVA12 page bit
 VT_CHR_VRWB_MSK  = %00000111    ; CPU $2007 extended RW bank (bits 2-0)
 
-; --- VT_EXT_VID2 ($201E) bits (R1) ---
-VT_VID2_NEW_SPR  = %00000100    ; bit 2: VT369 new sprite mode (R1)
+; --- VT_EXT_VID0 ($201C) bits (R14; $32 in bank_7f page 1, $10 in bank_3e) ---
+VT_VID0_BG_4BPP  = %00000001    ; bits 1-0 = 01: packed 4bpp BG, 32-byte tiles
+VT_VID0_BG_8BPP  = %00000010    ; bits 1-0 = 10: packed 8bpp BG, 64-byte tiles
+VT_VID0_HIRES    = %00000100    ; bit 2: high-resolution mode (R1, R14)
+VT_VID0_BIT4     = %00010000    ; bit 4: set in stock extended modes (role unknown)
+VT_VID0_BIT5     = %00100000    ; bit 5: set in bank_7f page 1 (role unknown)
+VT_VID0_NES      = %10001000    ; $88: value the stock launcher sets for NES games
+
+; --- VT_EXT_VID1 ($201D) bits (R14; $09 in bank_7f page 1) ---
+VT_VID1_SPR_128  = %00000001    ; bit 0: 128 sprites and $2008 OAM page select
+VT_VID1_SPR_W16  = %00000010    ; bit 1: 16-pixel-wide 4bpp (0 = 8-pixel-wide)
+VT_VID1_SPR_H16  = %00000100    ; bit 2: 16-line sprites, 128-byte tiles
+VT_VID1_SPR_NEG  = %00001000    ; bit 3: attr b7-6 are Y/X sign, not flips (R1, R14)
+
+; --- VT_EXT_VID2 ($201E) bits (R1, R14; $0A in bank_3e, $0B in bank_7f page 1) ---
+VT_VID2_TILEBASE = %00000001    ; bit 0: use $2020-$2023 tile bases (R14)
+VT_VID2_BIT1     = %00000010    ; bit 1: set in stock extended modes (role unknown)
+VT_VID2_NEW_SPR  = %00000100    ; bit 2: planar 512-byte sprite table (R1, R14)
+VT_VID2_EXT      = %00001000    ; bit 3: packed tiles + linear RGB555 palette (R14)
 
 ; --- VT_PPU_SYNC ($2030) scanline-sync bounds (observed in bank_3d / ram_0800) ---
 VT_PPU_SYNC_LO   = $39          ; safe-kick lower bound

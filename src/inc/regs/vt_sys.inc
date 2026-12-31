@@ -3,7 +3,7 @@
 ; External references (R1 MAME, R3 NESdev, R13 VRT VT18) live in docs/references.md.
 
 ; --- VT36x extended OAM/VRAM DMA ($4024, $4034) ---
-VT_DMA_SRC_LO   = $4024 ; VT36x DMA source low byte (paired with $4034/$4014; R1)
+VT_DMA_SRC_LO   = $4024 ; VT36x DMA source low byte (write after $4034, which clears it in R14; R1)
 VT_DMA_CTRL     = $4034 ; VT02+/VT36x DMA mode/length ($00 OAM, $01 VRAM; R3, R13)
 
 ; --- VT02+/VT36x OneBus PRG banking and IRQ ($4100-$410B; R1, R3, R13) ---
@@ -25,7 +25,7 @@ VT_BANK6000     = $4112 ; VT369 $6000-$7FFF 8 KiB ROM bank select (R1; unused on
 VT_REGION_STAT  = $4119 ; RS232 flags + NTSC/PAL (b3) + 60/50 Hz (b4) (flash games; R1, R3, R13)
 VT_CPU_CTRL     = $411C ; CPU5M (b7), $6000 ROM (b6), EXT2421EN (b5), mode (b0) (R1, R13)
 VT_MAPPER_CTRL  = $411D ; VT369 CHR-RAM / mapper emulation mode (R1, unconfirmed)
-VT_SYS_411E     = $411E ; VT369 external bank / SPU boot control candidate (R1, unconfirmed)
+VT_EXT_ROM_BANK = $411E ; VT369 external ROM outer bank, 32 MiB units (R1, R14, unconfirmed)
 VT_XIP_BUS_CTRL = $411F ; VT369 bus/SPI XIP control (repurposed from VT18; observed in ROM)
 VT_AV_CTRL      = $4120 ; VT369 video/AV-out routing (b4 toggled on AV-detect; dump)
 VT_VID_4121     = $4121 ; video/clock control 4121 (observed in dump)
@@ -35,7 +35,7 @@ VT_OTP_ADDR_LO  = $4127 ; OTP/eFuse bit select low (observed in mask ROM)
 VT_OTP_ADDR_HI  = $4128 ; OTP/eFuse bit select high (observed in mask ROM)
 VT_OTP_CFG      = $4129 ; OTP/eFuse config ($20; observed in mask ROM)
 VT_OTP_STROBE   = $412A ; OTP/eFuse read strobe ($18/$1C/$10; observed in mask ROM)
-VT_SYS_412D     = $412D ; VT36x control 412D (observed in dump; R1)
+VT_DMA_EXT      = $412D ; VT36x DMA extension control ($02 before loader VRAM DMA, $00 for games; dump)
 VT_BOOT_STRAP   = $412F ; boot strap status (bit 4 bypasses mask ROM init; observed)
 VT_ALU_OP0      = $4130 ; VT369 ALU 32-bit operand 1 / result byte 0 (R1, unconfirmed)
 VT_ALU_OP1      = $4131 ; VT369 ALU 32-bit operand 1 / result byte 1 (R1, unconfirmed)
@@ -43,7 +43,7 @@ VT_ALU_OP2      = $4132 ; VT369 ALU 32-bit operand 1 / result byte 2 (R1, unconf
 VT_ALU_OP3      = $4133 ; VT369 ALU 32-bit operand 1 / result byte 3 (R1, unconfirmed)
 VT_ALU_MUL_LO   = $4134 ; VT369 ALU 16-bit multiplier low / remainder low (R1, unconfirmed)
 VT_ALU_MUL_HI   = $4135 ; VT369 ALU 16-bit multiplier hi (W triggers mul) / rem hi (R1, unconfirmed)
-VT_ALU_DIV_LO   = $4136 ; VT369 ALU 16-bit divisor low (W) / busy status (R) (R1, unconfirmed)
+VT_ALU_DIV_LO   = $4136 ; VT369 ALU 16-bit divisor low (W) / nonzero while busy (R) (R1, R14, unconfirmed)
 VT_ALU_DIV_HI   = $4137 ; VT369 ALU 16-bit divisor hi (W triggers div) (R1, unconfirmed)
 VT_BASE_LO      = $4160 ; VT368/369 additive 8 KiB outer bank low (observed on hw; R1, R3)
 VT_BASE_HI      = $4161 ; VT368/369 additive 8 KiB outer bank hi (observed on hw; R1, R3)

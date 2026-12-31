@@ -11,12 +11,17 @@ Linked pages explain how. When finished, update the owner page and delete here.
 
 ## Homebrew extensions
 
-- [ ] Test VT369 4bpp/RGB555 graphics (`$2010`/`$5000`), `$4024/$4034` DMA and [SPU](spu.md) boot (`$4162`/`$4800`).
+Run the [tester](../src/README.md) on the console for both items.
+
+- [ ] Test [extended video](video.md), `$4024/$4034` DMA and [SPU](spu.md) boot (`$4162`/`$4800`).
 - [ ] Probe [memory-map](memory-map.md) mirrors (`$3000–$3FFF`, `$5000–$53FF`), `$4112`/`$411C`, `$4119` and ALU (`$4130–$4137`).
 
 ## Open questions
 
 - Which crystal frequency clocks the VT369 UART divider (`$057B`)?
 - Does the VT03 second APU (`$4020–$4035`) produce audio alongside `$4024` DMA?
-- Can `$4162`/`$411E` boot custom [VT3xx SPU](spu.md) code from RAM (`$4800`) or SPI NOR?
+- Can `$4162` boot custom [VT3xx SPU](spu.md) code from RAM (`$4800`) or SPI NOR?
+- Does the [SPU](spu.md) run at 21.48 MHz (R1) or 10.74 MHz (R14)?
+- Is `$5000–$53FF` readable, or write-only as in R14?
+- Is the `$2010=$80` split palette RGB555 (R14) or VT03 12-bit (R1)?
 - Is [SPU](spu.md) private RAM 2 KiB (`$0000–$07FF`, R3) or 6 KiB (`$0000–$17FF`, R1)?

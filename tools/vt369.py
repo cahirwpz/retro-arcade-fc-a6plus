@@ -31,11 +31,6 @@ def rom_info(header: bytes, size: int) -> dict:
     }
 
 
-def read_regular(path: Path) -> bytes:
-    with fat.open_regular(path) as stream:
-        return fat.read_at(stream, 0, fat.regular_size(stream))
-
-
 def inspect_card(path: Path, start_lba: int | None, short_path: str | None) -> dict:
     with fat.open_regular(path) as stream:
         volume = fat.Volume(stream, start_lba)
@@ -201,9 +196,9 @@ def run(args: argparse.Namespace) -> dict:
     if args.command == "boards":
         return {"boards": [boards.BOARDS[k].to_dict() for k in sorted(boards.BOARDS)]}
     if args.command == "flash":
-        return firmware.identify(read_regular(args.image), board=args.board)
+        return firmware.identify(fat.read_regular(args.image), board=args.board)
     if args.command == "lcd":
-        data = read_regular(args.image)
+        data = fat.read_regular(args.image)
         ident = firmware.identify(data, board=args.board)
         profile = _resolve_profile(ident, args.board)
         if args.offset is None:
@@ -240,7 +235,7 @@ def run(args: argparse.Namespace) -> dict:
 
 
 def run_games(args: argparse.Namespace) -> dict | str:
-    data = read_regular(args.image)
+    data = fat.read_regular(args.image)
     ident = firmware.identify(data, board=args.board)
     profile = _resolve_profile(ident, args.board)
     if not args.allow_unknown and not ident["matches_reference"]:
@@ -261,10 +256,7 @@ def run_games(args: argparse.Namespace) -> dict | str:
         else json.dumps({"count": len(games), "games": games}, indent=2) + "\n"
     )
     if args.output is not None:
-        if args.output.exists() and not args.force:
-            raise ValueError(f"output already exists: {args.output} (use --force)")
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(payload, encoding="utf-8")
+        fat.write_text(args.output, payload, force=args.force)
         return {
             "count": len(games),
             "format": args.format,
@@ -275,145 +267,85 @@ def run_games(args: argparse.Namespace) -> dict | str:
     return {"count": len(games), "games": games}
 
 
-def _lint_failed(reports: list[dict], *, strict: bool) -> bool:
-    for rep in reports:
-        if rep.get("errors"):
-            return True
-        if strict and rep.get("warnings"):
-            return True
-    return False
+def _check_disasm_args(args: argparse.Namespace) -> bool:
+    """Refuse inconsistent flags; return True for an ad-hoc range."""
+    given = [v is not None for v in (args.offset, args.size, args.start_addr)]
+    if any(given) and not all(given):
+        raise ValueError("--offset, --size, and --start-addr must be set together")
+    if any(given) and (args.segment or args.all):
+        raise ValueError("cannot combine --offset/--size with --segment or --all")
+    if any(given) and (args.output_dir is not None or args.lint):
+        raise ValueError(
+            "--output-dir and --lint are not supported with ad-hoc --offset"
+        )
+    if not any(given) and args.cpu is not None:
+        raise ValueError("--cpu is only supported with ad-hoc --offset disassembly")
+    if not any(given) and bool(args.segment) == bool(args.all):
+        raise ValueError(
+            "specify exactly one of --segment, --all, or --offset/--size/--start-addr"
+        )
+    if args.all and args.output is not None:
+        raise ValueError("use --output-dir (not --output) with --all")
+    if args.output is not None and args.output_dir is not None:
+        raise ValueError("specify at most one of --output or --output-dir")
+    if args.all and args.output_dir is None and not args.lint:
+        raise ValueError("--output-dir is required with --all (unless --lint)")
+    return any(given)
 
 
 def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
     if args.strict and not args.lint:
         raise ValueError("--strict requires --lint")
     if args.list:
-        board = args.board if args.board is not None else boards.DEFAULT_BOARD
-        return {
-            "board": board,
-            "segments": [seg.to_dict() for seg in disasm.list_segments(board=board)],
-        }, 0
+        board = args.board or boards.DEFAULT_BOARD
+        segments = [seg.to_dict() for seg in disasm.list_segments(board=board)]
+        return {"board": board, "segments": segments}, 0
     if args.image is None:
         raise ValueError("image path required unless --list is specified")
-    range_args = (args.offset, args.size, args.start_addr)
-    has_range = any(v is not None for v in range_args)
-    if has_range:
-        if not all(v is not None for v in range_args):
-            raise ValueError("--offset, --size, and --start-addr must be set together")
-        if args.segment or args.all:
-            raise ValueError("cannot combine --offset/--size with --segment or --all")
-        if args.output_dir is not None or args.lint:
-            raise ValueError(
-                "--output-dir and --lint are not supported with ad-hoc --offset"
-            )
-        listing = disasm.render_range(
-            args.image,
-            offset=args.offset,
-            size=args.size,
-            start_addr=args.start_addr,
-            board=args.board,
-            console=args.console,
-            swap=args.swap,
-            cpu=args.cpu if args.cpu is not None else "6502",
-            allow_unknown=args.allow_unknown,
-        )
-        if args.output is not None:
-            if args.output.exists() and not args.force:
-                raise ValueError(f"output already exists: {args.output} (use --force)")
-            args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(listing, encoding="utf-8")
-            return {
-                "offset": f"{args.offset:#x}",
-                "size": f"{args.size:#x}",
-                "start_addr": f"${args.start_addr:04x}",
-                "output": str(args.output),
-                "bytes": len(listing.encode("utf-8")),
-            }, 0
-        return listing, 0
-    if args.cpu is not None:
-        raise ValueError("--cpu is only supported with ad-hoc --offset disassembly")
-    if bool(args.segment) == bool(args.all):
-        raise ValueError(
-            "specify exactly one of --segment, --all, or --offset/--size/--start-addr"
-        )
-    if args.lint and args.output is None and args.output_dir is None:
-        names = None if args.all else [args.segment]
-        reports = disasm.lint_segments(
-            args.image,
-            names,
-            board=args.board,
-            console=args.console,
-            swap=args.swap,
-            allow_unknown=args.allow_unknown,
-        )
-        code = 1 if _lint_failed(reports, strict=args.strict) else 0
-        return {"lint": reports}, code
-    if args.all:
-        if args.output is not None:
-            raise ValueError("use --output-dir (not --output) with --all")
-        if args.output_dir is None:
-            raise ValueError("--output-dir is required with --all (unless --lint)")
-        written = disasm.write_listings(
-            args.image,
-            None,
-            args.output_dir,
-            board=args.board,
-            console=args.console,
-            swap=args.swap,
-            force=args.force,
-            allow_unknown=args.allow_unknown,
-            lint=args.lint,
-        )
-        code = 1 if args.lint and _lint_failed(written, strict=args.strict) else 0
-        return {"written": written}, code
-    if args.output is not None and args.output_dir is not None:
-        raise ValueError("specify at most one of --output or --output-dir")
-    if args.output_dir is not None:
-        written = disasm.write_listings(
-            args.image,
-            [args.segment],
-            args.output_dir,
-            board=args.board,
-            console=args.console,
-            swap=args.swap,
-            force=args.force,
-            allow_unknown=args.allow_unknown,
-            lint=args.lint,
-        )
-        code = 1 if args.lint and _lint_failed(written, strict=args.strict) else 0
-        return {"written": written}, code
-    listing = disasm.render(
+    adhoc = _check_disasm_args(args)
+    dis = disasm.Disassembler(
         args.image,
-        args.segment,
         board=args.board,
         console=args.console,
         swap=args.swap,
         allow_unknown=args.allow_unknown,
     )
-    if args.output is not None:
-        if args.output.exists() and not args.force:
-            raise ValueError(f"output already exists: {args.output} (use --force)")
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(listing, encoding="utf-8")
-        out: dict = {
-            "segment": args.segment,
-            "output": str(args.output),
-            "bytes": len(listing.encode("utf-8")),
-        }
-        code = 0
+    if adhoc:
+        cpu = args.cpu or "6502"
+        segments = [disasm.range_segment(args.offset, args.size, args.start_addr, cpu)]
+    else:
+        segments = dis.select(None if args.all else [args.segment])
+
+    dests = [
+        args.output_dir / f"{seg.name}.s" if args.output_dir else args.output
+        for seg in segments
+    ]
+    for dst in dests:
+        if dst is not None and dst.exists() and not args.force:
+            raise ValueError(f"output already exists: {dst} (use --force)")
+
+    reports, failed = [], False
+    for seg, dst in zip(segments, dests, strict=True):
+        listing = dis.listing(seg)
+        if dst is None and not args.lint:
+            return listing, 0
+        report: dict = {"segment": seg.name}
+        if adhoc:
+            report = {
+                "offset": f"{args.offset:#x}",
+                "size": f"{args.size:#x}",
+                "start_addr": f"${args.start_addr:04x}",
+            }
+        if dst is not None:
+            fat.write_text(dst, listing, force=args.force)
+            report |= {"output": str(dst), "bytes": len(listing.encode("utf-8"))}
         if args.lint:
-            resolved_board = disasm.resolve_board(args.image, args.board)
-            seg = next(
-                s
-                for s in disasm.list_segments(board=resolved_board)
-                if s.name == args.segment
-            )
-            rep = disasm.lint_listing(listing, seg)
-            out["errors"] = rep["errors"]
-            out["warnings"] = rep["warnings"]
-            code = 1 if _lint_failed([rep], strict=args.strict) else 0
-        return out, code
-    return listing, 0
+            report |= disasm.lint_listing(listing, seg)
+            failed |= bool(report["errors"] or (args.strict and report["warnings"]))
+        reports.append(report)
+    if args.output is not None:
+        return reports[0], int(failed)
+    return {"written" if args.output_dir else "lint": reports}, int(failed)
 
 
 def main(argv: list[str] | None = None) -> int:

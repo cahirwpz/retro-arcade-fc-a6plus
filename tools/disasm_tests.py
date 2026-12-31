@@ -10,6 +10,23 @@ import firmware
 import opcodes
 
 
+def render(image: Path, name: str, **options) -> str:
+    dis = disasm.Disassembler(image, **options)
+    return dis.listing(dis.select([name])[0])
+
+
+def render_range(
+    image: Path, *, offset: int, size: int, start_addr: int, cpu="6502", **options
+) -> str:
+    segment = disasm.range_segment(offset, size, start_addr, cpu)
+    return disasm.Disassembler(image, **options).listing(segment)
+
+
+def lint(image: Path, names: list[str] | None, **options) -> list[dict]:
+    dis = disasm.Disassembler(image, **options)
+    return [disasm.lint_listing(dis.listing(s), s) for s in dis.select(names)]
+
+
 class DisasmMapTests(unittest.TestCase):
     def test_tracked_inc_files_have_inline_comments(self):
         inc_files = sorted(disasm.DISASM_DIR.rglob("*.inc")) + sorted(
@@ -41,7 +58,7 @@ class DisasmMapTests(unittest.TestCase):
                 for seg in segments:
                     synth = flash_image if seg in flash else on_die_image
                     with self.subTest(board=board_id, segment=seg.name):
-                        listing = disasm.render(
+                        listing = render(
                             synth, seg.name, board=board_id, allow_unknown=True
                         )
                         self.assertIn('.setcpu "6502"', listing)
@@ -84,58 +101,42 @@ class DisasmMapTests(unittest.TestCase):
             img.write_bytes(bytes([0xA5, 0x29, 0x8D, 0x0B, 0x41, 0x60, 0xEA, 0xEA]))
 
             with self.assertRaises(ValueError):
-                disasm.render(img, "tiny", disasm_dir=map_dir, cwd=root)
+                render(img, "tiny", disasm_dir=map_dir, cwd=root)
 
-            out = disasm.render(
-                img, "tiny", disasm_dir=map_dir, cwd=root, allow_unknown=True
-            )
+            out = render(img, "tiny", disasm_dir=map_dir, cwd=root, allow_unknown=True)
             self.assertIn("MENU_P1_PAD", out)
             self.assertIn("VT_PRG_SIZE", out)
 
             with self.assertRaises(ValueError):
-                disasm.render(
-                    img, "missing", disasm_dir=map_dir, cwd=root, allow_unknown=True
-                )
+                render(img, "missing", disasm_dir=map_dir, cwd=root, allow_unknown=True)
 
             short = root / "short.u3"
             short.write_bytes(b"\xea\xea")
             with self.assertRaises(ValueError):
-                disasm.render(
-                    short, "tiny", disasm_dir=map_dir, cwd=root, allow_unknown=True
-                )
+                render(short, "tiny", disasm_dir=map_dir, cwd=root, allow_unknown=True)
 
-            out_dir = root / "out"
-            written = disasm.write_listings(
-                img,
-                ["tiny"],
-                out_dir,
-                disasm_dir=map_dir,
-                cwd=root,
-                allow_unknown=True,
-            )
-            self.assertEqual(len(written), 1)
-            self.assertTrue((out_dir / "tiny.s").is_file())
+    def test_hash_in_a_quoted_comment_is_not_a_comment(self):
+        segment = disasm.parse_info(
+            "tiny.info",
+            "GLOBAL { STARTADDR $E000; INPUTOFFS $0; INPUTSIZE 16; }; # note\n"
+            'LABEL { NAME "a"; ADDR $E000; COMMENT "bank #3 }; x"; };\n'
+            'LABEL { NAME "b"; ADDR $E001; };\n',
+        )
+        self.assertEqual([label.name for label in segment.labels], ["a", "b"])
 
-            with self.assertRaises(ValueError):
-                disasm.write_listings(
-                    img,
-                    ["tiny"],
-                    out_dir,
-                    disasm_dir=map_dir,
-                    cwd=root,
-                    allow_unknown=True,
-                )
-
-            written2 = disasm.write_listings(
-                img,
-                ["tiny"],
-                out_dir,
-                disasm_dir=map_dir,
-                cwd=root,
-                force=True,
-                allow_unknown=True,
-            )
-            self.assertEqual(len(written2), 1)
+    def test_refuses_malformed_blocks_and_fields(self):
+        base = "GLOBAL { STARTADDR $E000; INPUTOFFS $0; INPUTSIZE 16; };\n"
+        for bad in (
+            'LABEL { NAME "a"; ADDR $E000; }\n',
+            'LABEL { NAME "a; ADDR $E000; };\n',
+            'LABEL { NAME "a"; ADDR $E000 };\n',
+            "stray\n",
+        ):
+            with (
+                self.subTest(bad=bad),
+                self.assertRaisesRegex(ValueError, "malformed"),
+            ):
+                disasm.parse_info("bad.info", base + bad)
 
     def test_static_info_validation_rejects_bad_ranges_and_labels(self):
         with tempfile.TemporaryDirectory() as td:
@@ -201,9 +202,7 @@ class DisasmMapTests(unittest.TestCase):
             img = root / "synth.u3"
             img.write_bytes(bytes([0xEA] * 4))
             with self.assertRaisesRegex(ValueError, "collides"):
-                disasm.render(
-                    img, "dup", disasm_dir=map_dir, cwd=root, allow_unknown=True
-                )
+                render(img, "dup", disasm_dir=map_dir, cwd=root, allow_unknown=True)
 
     def test_lint_catches_mid_instruction_labels_and_illegal_bytes(self):
         with tempfile.TemporaryDirectory() as td:
@@ -223,7 +222,7 @@ class DisasmMapTests(unittest.TestCase):
             img = root / "synth.u3"
             img.write_bytes(bytes([0xA9, 0x00, 0x4C, 0x01, 0xE0, 0x02, 0x02, 0x60]))
 
-            reports = disasm.lint_segments(
+            reports = lint(
                 img, ["linty"], disasm_dir=map_dir, cwd=root, allow_unknown=True
             )
             self.assertEqual(len(reports), 1)
@@ -244,7 +243,7 @@ class DisasmMapTests(unittest.TestCase):
                 encoding="utf-8",
             )
             img.write_bytes(bytes([0xA9, 0x00, 0x4C, 0x00, 0xE0, 0x02, 0x02, 0x60]))
-            clean = disasm.lint_segments(
+            clean = lint(
                 img, ["linty"], disasm_dir=map_dir, cwd=root, allow_unknown=True
             )[0]
             self.assertEqual(clean["errors"], [])
@@ -276,7 +275,7 @@ class DisasmMapTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             image = self._spu_fixture(root, code)
-            listing = disasm.render(
+            listing = render(
                 image, "spu", disasm_dir=root / "disasm", cwd=root, allow_unknown=True
             )
             self.assertEqual(image.read_bytes()[: len(code)], code)
@@ -306,7 +305,7 @@ class DisasmMapTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             image = self._spu_fixture(root, code)
-            listing = disasm.render(
+            listing = render(
                 image, "spu", disasm_dir=root / "disasm", cwd=root, allow_unknown=True
             )
         self.assertNotRegex(listing, r"\.byte\s+\$C2")
@@ -323,7 +322,7 @@ class DisasmMapTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             image = self._spu_fixture(root, bytes([0xC2, 0x80, 0xC2]), ranges)
-            listing = disasm.render(
+            listing = render(
                 image, "spu", disasm_dir=root / "disasm", cwd=root, allow_unknown=True
             )
         self.assertIn("$C2,$80", listing)
@@ -335,18 +334,16 @@ class DisasmMapTests(unittest.TestCase):
             image = self._spu_fixture(root, bytes([0xEA]) * 16)
             map_dir = root / "disasm"
             with self.assertRaisesRegex(ValueError, "unknown on-die ROM"):
-                disasm.render(image, "spu", disasm_dir=map_dir, cwd=root)
+                render(image, "spu", disasm_dir=map_dir, cwd=root)
 
             flash = root / "flash.u3"
             flash.write_bytes(bytes([0xEA]) * 0x2000)
             with self.assertRaisesRegex(ValueError, "4 KiB on-die"):
-                disasm.render(
-                    flash, "spu", disasm_dir=map_dir, cwd=root, allow_unknown=True
-                )
+                render(flash, "spu", disasm_dir=map_dir, cwd=root, allow_unknown=True)
             # --all keeps only the maps that belong to the image.
             for path, expected in [(image, ["spu"]), (flash, ["main"])]:
                 with self.subTest(image=path.name):
-                    reports = disasm.lint_segments(
+                    reports = lint(
                         path, None, disasm_dir=map_dir, cwd=root, allow_unknown=True
                     )
                     self.assertEqual([r["segment"] for r in reports], expected)
@@ -363,9 +360,9 @@ class DisasmMapTests(unittest.TestCase):
 
             # Refuses unknown image without allow_unknown
             with self.assertRaises(ValueError):
-                disasm.render_range(img, offset=4, size=len(body), start_addr=0xFFF4)
+                render_range(img, offset=4, size=len(body), start_addr=0xFFF4)
 
-            listing = disasm.render_range(
+            listing = render_range(
                 img, offset=4, size=len(body), start_addr=0xFFF4, allow_unknown=True
             )
             self.assertIn("VT_PRG_CTRL", listing)
@@ -379,7 +376,7 @@ class DisasmMapTests(unittest.TestCase):
                 {"offset": 100, "size": 4, "start_addr": 0x8000},
             ]:
                 with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
-                    disasm.render_range(img, allow_unknown=True, **kwargs)
+                    render_range(img, allow_unknown=True, **kwargs)
 
     def test_render_range_auto_opcode_swap_and_spu_cpu(self):
         with tempfile.TemporaryDirectory() as td:
@@ -407,7 +404,7 @@ class DisasmMapTests(unittest.TestCase):
             img.write_bytes(b"\x00" * 16 + swapped_code + b"\x00" * 10 + spu_code)
 
             # Auto-detects d1_d4 from parent dir 240in1ar in docs/consoles.json
-            listing = disasm.render_range(
+            listing = render_range(
                 img,
                 offset=16,
                 size=len(swapped_code),
@@ -421,7 +418,7 @@ class DisasmMapTests(unittest.TestCase):
 
             # SPU cpu mode ignores d1_d4 swap and uses spu.inc + spu_* macros
             spu_off = 16 + len(swapped_code) + 10
-            spu_listing = disasm.render_range(
+            spu_listing = render_range(
                 img,
                 offset=spu_off,
                 size=len(spu_code),
@@ -435,7 +432,7 @@ class DisasmMapTests(unittest.TestCase):
 
             # Explicit non-none --swap with vt3xx_spu is refused
             with self.assertRaisesRegex(ValueError, "never opcode-swapped"):
-                disasm.render_range(
+                render_range(
                     img,
                     offset=spu_off,
                     size=len(spu_code),
@@ -447,7 +444,7 @@ class DisasmMapTests(unittest.TestCase):
 
             # Unknown console id is refused
             with self.assertRaisesRegex(ValueError, "unknown console id"):
-                disasm.render_range(
+                render_range(
                     img,
                     offset=16,
                     size=len(swapped_code),

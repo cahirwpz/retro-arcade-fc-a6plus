@@ -83,6 +83,11 @@ def read_at(stream: BinaryIO, offset: int, count: int) -> bytes:
     return data
 
 
+def read_regular(path: Path) -> bytes:
+    with open_regular(path) as stream:
+        return read_at(stream, 0, regular_size(stream))
+
+
 @contextlib.contextmanager
 def atomic_output(output: Path, *, force: bool = False) -> Iterator[BinaryIO]:
     """Yield a writable stream and commit safely with fsync and rollback.
@@ -115,6 +120,11 @@ def atomic_output(output: Path, *, force: bool = False) -> Iterator[BinaryIO]:
     except BaseException:
         target.unlink(missing_ok=True)
         raise
+
+
+def write_text(output: Path, text: str, *, force: bool = False) -> None:
+    with atomic_output(output, force=force) as stream:
+        stream.write(text.encode("utf-8"))
 
 
 def encode_short_name(part: str) -> bytes:

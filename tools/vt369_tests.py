@@ -165,6 +165,49 @@ class CliTests(unittest.TestCase):
         self.assertEqual(json.loads(out)["segment"], "bank_7f")
         self.assertTrue(out_file.is_file())
 
+    def test_disasm_output_dir(self):
+        flash = self.root / "synth.u3"
+        flash.write_bytes(bytes([0xEA]) * 0x100000)
+        out_dir = self.root / "out"
+        argv = ["disasm", str(flash), "--segment", "ram_0800", "--allow-unknown"]
+        argv += ["--output-dir", str(out_dir), "--lint"]
+
+        code, out, err = run_cli(argv)
+        self.assertEqual((code, err), (0, ""))
+        listing = out_dir / "ram_0800.s"
+        self.assertEqual(
+            json.loads(out)["written"],
+            [
+                {
+                    "segment": "ram_0800",
+                    "output": str(listing),
+                    "bytes": listing.stat().st_size,
+                    "errors": [],
+                    "warnings": [],
+                }
+            ],
+        )
+
+        listing.write_text("keep", encoding="utf-8")
+        code, out, err = run_cli(argv)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--force", err)
+        self.assertEqual(listing.read_text(encoding="utf-8"), "keep")
+
+        code, _, err = run_cli([*argv, "--force"])
+        self.assertEqual((code, err), (0, ""))
+        self.assertNotEqual(listing.read_text(encoding="utf-8"), "keep")
+
+    def test_disasm_all_refuses_a_short_image_before_writing(self):
+        flash = self.root / "short.u3"
+        flash.write_bytes(bytes([0xEA]) * 0x80000)
+        out_dir = self.root / "out"
+        argv = ["disasm", str(flash), "--all", "--allow-unknown"]
+        code, out, err = run_cli([*argv, "--output-dir", str(out_dir)])
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("image too small", err)
+        self.assertFalse(out_dir.exists())
+
     def test_disasm_lint_and_strict_flags(self):
         flash = self.root / "synth.u3"
         flash.write_bytes(bytes([0xEA]) * 0x100000)

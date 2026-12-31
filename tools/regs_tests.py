@@ -324,6 +324,15 @@ class RegsToolTests(unittest.TestCase):
             rc = regs.main(["--regs-dir", "/nonexistent/regs", "check"])
         self.assertEqual(rc, 1)
 
+    def test_bare_register_addresses_are_hex(self) -> None:
+        db = regs.RegDatabase((), {}, {}, {})
+        for spec in ("4103", "$4103", "0x4103"):
+            with self.subTest(spec=spec):
+                self.assertEqual(regs.parse_reg_spec(db, spec), (0x4103, None))
+        for spec in ("NOPE", "", "12345"):
+            with self.subTest(spec=spec), self.assertRaises(ValueError):
+                regs.parse_reg_spec(db, spec)
+
     def test_repo_regs_valid_and_fresh(self) -> None:
         self.assertEqual(regs.check_outputs(), [])
 

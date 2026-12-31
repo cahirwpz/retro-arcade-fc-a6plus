@@ -124,3 +124,15 @@ class FatTests(unittest.TestCase):
             fat.atomic_output(subdir, force=True),
         ):
             pass
+
+    def test_forced_output_keeps_the_umask_mode(self):
+        modes = []
+        for name, force in (("plain.img", False), ("forced.img", True)):
+            path = self.root / name
+            with fat.atomic_output(path, force=force) as dst:
+                dst.write(b"data")
+            modes.append(path.stat().st_mode)
+        self.assertEqual(modes[0], modes[1])
+        self.assertEqual(
+            sorted(p.name for p in self.root.iterdir()), ["forced.img", "plain.img"]
+        )

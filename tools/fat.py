@@ -8,9 +8,9 @@ partitions, and long-name-only lookup are out of scope.
 
 import contextlib
 import os
+import secrets
 import stat
 import struct
-import tempfile
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -98,30 +98,22 @@ def atomic_output(output: Path, *, force: bool = False) -> Iterator[BinaryIO]:
         if not output.is_file():
             raise ValueError(f"refusing to overwrite non-regular path: {output}")
     output.parent.mkdir(parents=True, exist_ok=True)
-    if not force:
-        stream = output.open("x+b")
-        try:
-            with stream:
-                yield stream
-                stream.flush()
-                os.fsync(stream.fileno())
-        except BaseException:
-            output.unlink(missing_ok=True)
-            raise
-        return
-
-    fd, tmp_name = tempfile.mkstemp(
-        dir=output.parent, prefix=f".{output.name}.", suffix=".tmp"
+    # Exclusive open() applies the umask in both modes, unlike mkstemp's 0600.
+    target = (
+        output.with_name(f".{output.name}.{secrets.token_hex(4)}.tmp")
+        if force
+        else output
     )
-    tmp_path = Path(tmp_name)
+    stream = target.open("x+b")
     try:
-        with os.fdopen(fd, "w+b") as stream:
+        with stream:
             yield stream
             stream.flush()
             os.fsync(stream.fileno())
-        tmp_path.replace(output)
+        if force:
+            target.replace(output)
     except BaseException:
-        tmp_path.unlink(missing_ok=True)
+        target.unlink(missing_ok=True)
         raise
 
 

@@ -837,13 +837,13 @@ def decode_value(
 
 
 def parse_reg_spec(db: RegDatabase, spec: str) -> tuple[int, str | None]:
-    """Parse a register name or 16-bit address ($201D / 0x201D) into (addr, bus)."""
+    """Parse a register name or hex address (201D, $201D, 0x201D) into (addr, bus)."""
     text = spec.strip()
     reg = db.by_name.get(text.upper())
     if reg is not None:
         return reg.addr, reg.bus
     try:
-        addr = int(text[1:], 16) if text.startswith("$") else int(text, 0)
+        addr = int(text.removeprefix("$"), 16)
     except ValueError as exc:
         raise ValueError(f"unknown register name or hex address: {spec!r}") from exc
     if not 0 <= addr <= 0xFFFF:

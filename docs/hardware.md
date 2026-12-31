@@ -42,6 +42,11 @@ and [spu](spu.md) for its `$1000` sound-CPU firmware.
   ports (`$4020–$4035`), which overlap `$4024` DMA.
 - **Controllers:** Loader, menu and self-test poll only `$4016` and `$4017`
   (menu ORs bits 0 and 1). Zero USB host or HID code exists.
+- **Anti-clone I²C IC (`$E0/$E1`):** Bit-banged on Port B bits 6–7
+  (`$4148`/`$414B`; verified on hardware).
+  Regs `$08`/`$09` return `"MCS"`/`"DYS"`.
+  Reg `$C1` loads 60 bytes of 6502 I/O wrappers (`$2000–$2006`, `$4016/$4017`,
+  `$4152`) to `$0106–$0141`.
 
 The owner's console has a TF slot and runs its internal menu. The
 LCD connector and damage were observed on 2026-12-29. No local PCB

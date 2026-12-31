@@ -19,7 +19,8 @@ Both ROMs use legacy iNES, mapper 4, 32 KiB PRG and 32 KiB CHR.
 They use horizontal mirroring and no trainer or battery.
 
 `dumper.nes` uses the MIT-0 Base Seven font (`src/dumper/assets/`).
-On boot it probes `$1000–$1FFF` and SPI NOR, then dumps `/MASKROM.BIN`.
+On boot it probes `$1000–$1FFF`, SPI NOR and I²C `$E0/$E1`, then dumps
+`/MASKROM.BIN`.
 Press `START` to blank the LCD (`PPUMASK=$00`) and dump verified 8 MiB
 `/FLASH.BIN`.
 

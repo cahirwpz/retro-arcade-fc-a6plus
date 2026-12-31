@@ -324,6 +324,14 @@ class RegsToolTests(unittest.TestCase):
             rc = regs.main(["--regs-dir", "/nonexistent/regs", "check"])
         self.assertEqual(rc, 1)
 
+    def test_expression_syntax(self) -> None:
+        for expr in ("A | B", "1 << A", "(A + 1) * 2 - B", "A & 3 >> 1"):
+            with self.subTest(expr=expr):
+                regs._check_expr(expr, {"A", "B"})
+        for expr in ("A |", "C", "1.5", "'x'", "True", "-1", "A ** 2", "f(A)"):
+            with self.subTest(expr=expr), self.assertRaises(ValueError):
+                regs._check_expr(expr, {"A", "B"})
+
     def test_bare_register_addresses_are_hex(self) -> None:
         db = regs.RegDatabase((), {}, {}, {})
         for spec in ("4103", "$4103", "0x4103"):

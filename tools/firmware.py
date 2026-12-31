@@ -11,10 +11,7 @@ import zlib
 import boards
 
 _A6PLUS = boards.BOARDS["a6plus"]
-REFERENCE_SHA1 = _A6PLUS.flash_sha1
-ON_DIE_ROM_SHA1 = "eb2a0d4c79dc4c31bffed9ecdf0954765c19e9b1"
 ON_DIE_ROM_BYTES = boards.ON_DIE_ROM_BYTES
-LCD_OFFSETS = _A6PLUS.lcd_offsets
 MENU_BANK_OFFSET = _A6PLUS.menu_bank_offset or 0x0F8000
 MENU_BANK_BYTES = 0x4000
 MENU_PTR_TABLE_OFFSET = 0x0401  # CPU $8401 inside $8000-$BFFF window

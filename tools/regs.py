@@ -12,10 +12,10 @@ from __future__ import annotations
 
 import argparse
 import ast
-import operator
 import re
 import sys
 import tomllib
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -60,7 +60,7 @@ REG_KEYS = frozenset(
     }
 )
 FIELD_KEYS = frozenset({"mask", "name", "mask_name", "desc", "format", "values"})
-VALUE_KEYS = frozenset({"name", "value", "desc", "format"})
+VALUE_KEYS = frozenset({"name", "value", "desc"})
 PRESET_KEYS = frozenset({"name", "expr", "desc"})
 SHARED_KEYS = frozenset({"title", "note", "fields", "presets"})
 SECTION_KEYS = frozenset({"title", "note", "consts"})
@@ -69,15 +69,10 @@ CONST_KEYS = frozenset({"name", "value", "expr", "format", "desc"})
 IDENT_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 MODULE_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
-_BIN_OPS = {
-    ast.BitOr: operator.or_,
-    ast.BitAnd: operator.and_,
-    ast.LShift: operator.lshift,
-    ast.RShift: operator.rshift,
-    ast.Add: operator.add,
-    ast.Sub: operator.sub,
-    ast.Mult: operator.mul,
-}
+_EXPR_NODES = (
+    *(ast.Name, ast.Load, ast.BinOp, ast.BitOr, ast.BitAnd),
+    *(ast.LShift, ast.RShift, ast.Add, ast.Sub, ast.Mult),
+)
 
 
 @dataclass(frozen=True)
@@ -87,7 +82,7 @@ class FieldSpec:
     mask_name: str = ""
     desc: str = ""
     fmt: str = ""
-    values: tuple[tuple[str, int, str, str], ...] = ()  # (name, val, desc, fmt)
+    values: tuple[tuple[str, int, str], ...] = ()  # (name, val, desc)
 
 
 @dataclass(frozen=True)
@@ -127,7 +122,7 @@ class ModuleSpec:
     shared_fields: dict[str, BlockSpec]
     regs: tuple[RegisterSpec, ...]
     sections: tuple[BlockSpec, ...]
-    symbols: dict[str, int]
+    symbols: set[str]
 
 
 @dataclass(frozen=True)
@@ -152,26 +147,18 @@ def _format_ca65_int(value: int, fmt: str) -> str:
     return f"${value:02X}"
 
 
-def _eval_expr(expr: str, env: dict[str, int]) -> int:
+def _check_expr(expr: str, known: set[str]) -> None:
+    """Check syntax and symbols only: ca65 has its own operator precedence."""
     try:
         tree = ast.parse(expr, mode="eval")
     except SyntaxError as exc:
         raise ValueError(f"invalid expression {expr!r}: {exc.msg}") from exc
-
-    def _walk(node: ast.AST) -> int:
-        if isinstance(node, ast.Expression):
-            return _walk(node.body)
-        if isinstance(node, ast.Constant) and _is_int(node.value):
-            return int(node.value)
-        if isinstance(node, ast.Name):
-            if node.id not in env:
-                raise ValueError(f"unknown symbol {node.id!r} in expression {expr!r}")
-            return env[node.id]
-        if isinstance(node, ast.BinOp) and type(node.op) in _BIN_OPS:
-            return _BIN_OPS[type(node.op)](_walk(node.left), _walk(node.right))
-        raise ValueError(f"unsupported syntax in expression {expr!r}")
-
-    return _walk(tree)
+    for node in ast.walk(tree.body):
+        if isinstance(node, ast.Name) and node.id not in known:
+            raise ValueError(f"unknown symbol {node.id!r} in expression {expr!r}")
+        is_int = isinstance(node, ast.Constant) and _is_int(node.value)
+        if not is_int and not isinstance(node, _EXPR_NODES):
+            raise ValueError(f"unsupported syntax in expression {expr!r}")
 
 
 class _Parser:
@@ -179,7 +166,7 @@ class _Parser:
 
     def __init__(self, errors: list[str]) -> None:
         self.errors = errors
-        self.symbols: dict[str, int] = {}
+        self.symbols: set[str] = set()
 
     def _err(self, ctx: str, msg: str) -> None:
         self.errors.append(f"{ctx}: {msg}")
@@ -229,30 +216,44 @@ class _Parser:
         self._err(ctx, "must be a string or list of strings")
         return ()
 
-    def _add_sym(self, name: str, val: int, ctx: str) -> None:
-        if not name:
-            return
+    def _add_sym(self, name: str, ctx: str) -> None:
         if name in self.symbols:
             self._err(ctx, f"duplicate symbol {name!r}")
-        else:
-            self.symbols[name] = val
+        elif name:
+            self.symbols.add(name)
+
+    def _format(self, tbl: dict, allowed: frozenset[str], ctx: str) -> str:
+        fmt = tbl.get("format", "")
+        if fmt and fmt not in allowed:
+            self._err(ctx, f"invalid format {fmt!r}")
+            return ""
+        return fmt
+
+    def _items(
+        self,
+        raw: object,
+        keys: frozenset[str],
+        ctx: str,
+        *,
+        nonempty: bool = False,
+    ) -> Iterator[tuple[str, dict]]:
+        """Yield (context, table) for each well-formed entry of an optional list."""
+        if raw is None:
+            return
+        if not isinstance(raw, list) or (nonempty and not raw):
+            self._err(ctx, f"must be a {'non-empty ' if nonempty else ''}list")
+            return
+        for idx, item in enumerate(raw):
+            tbl = self._check_table(item, keys, f"{ctx}[{idx}]")
+            if tbl is not None:
+                yield f"{ctx}[{idx}]", tbl
 
     def _parse_fields(
         self, raw: object, ctx: str, *, check_overlap: bool = True
     ) -> tuple[FieldSpec, ...]:
-        if raw is None:
-            return ()
-        if not isinstance(raw, list):
-            self._err(f"{ctx}.fields", "must be a list")
-            return ()
-
         out: list[FieldSpec] = []
         used = 0
-        for idx, item in enumerate(raw):
-            fctx = f"{ctx}.fields[{idx}]"
-            tbl = self._check_table(item, FIELD_KEYS, fctx)
-            if tbl is None:
-                continue
+        for fctx, tbl in self._items(raw, FIELD_KEYS, f"{ctx}.fields"):
             mask = tbl.get("mask")
             if not _is_int(mask) or not 1 <= mask <= 0xFF:
                 self._err(fctx, f"mask must be integer 0x01..0xFF, got {mask!r}")
@@ -266,34 +267,22 @@ class _Parser:
                 tbl.get("mask_name", ""), f"{fctx}.mask_name", optional=True
             )
             desc = self._str(tbl.get("desc", ""), f"{fctx}.desc")
-            fmt = tbl.get("format", "")
-            if fmt and fmt not in VALID_FIELD_FORMATS:
-                self._err(fctx, f"invalid format {fmt!r}")
-                fmt = ""
+            fmt = self._format(tbl, VALID_FIELD_FORMATS, fctx)
 
             vals = self._parse_values(tbl.get("values"), mask, fctx)
             if not (name or mask_name or vals):
                 self._err(fctx, "field must define name, mask_name, or values")
-            self._add_sym(name, mask, fctx)
-            self._add_sym(mask_name, mask, fctx)
+            self._add_sym(name, fctx)
+            self._add_sym(mask_name, fctx)
             out.append(FieldSpec(mask, name, mask_name, desc, fmt, vals))
         return tuple(out)
 
     def _parse_values(
         self, raw: object, mask: int, fctx: str
-    ) -> tuple[tuple[str, int, str, str], ...]:
-        if raw is None:
-            return ()
-        if not isinstance(raw, list) or not raw:
-            self._err(f"{fctx}.values", "must be a non-empty list")
-            return ()
-        parsed: list[tuple[str, int, str, str]] = []
+    ) -> tuple[tuple[str, int, str], ...]:
+        parsed: list[tuple[str, int, str]] = []
         seen_vals: set[int] = set()
-        for idx, item in enumerate(raw):
-            vctx = f"{fctx}.values[{idx}]"
-            tbl = self._check_table(item, VALUE_KEYS, vctx)
-            if tbl is None:
-                continue
+        for vctx, tbl in self._items(raw, VALUE_KEYS, f"{fctx}.values", nonempty=True):
             vname = self._ident(tbl.get("name", ""), f"{vctx}.name")
             vval = tbl.get("value")
             if not vname:
@@ -312,26 +301,13 @@ class _Parser:
                 continue
             seen_vals.add(vval)
             vdesc = self._str(tbl.get("desc", ""), f"{vctx}.desc")
-            vfmt = tbl.get("format", "")
-            if vfmt and vfmt not in VALID_FIELD_FORMATS:
-                self._err(vctx, f"invalid format {vfmt!r}")
-                vfmt = ""
-            self._add_sym(vname, vval, vctx)
-            parsed.append((vname, vval, vdesc, vfmt))
+            self._add_sym(vname, vctx)
+            parsed.append((vname, vval, vdesc))
         return tuple(parsed)
 
     def _parse_presets(self, raw: object, ctx: str) -> tuple[tuple[str, str, str], ...]:
-        if raw is None:
-            return ()
-        if not isinstance(raw, list):
-            self._err(f"{ctx}.presets", "must be a list")
-            return ()
         out: list[tuple[str, str, str]] = []
-        for idx, item in enumerate(raw):
-            pctx = f"{ctx}.presets[{idx}]"
-            tbl = self._check_table(item, PRESET_KEYS, pctx)
-            if tbl is None:
-                continue
+        for pctx, tbl in self._items(raw, PRESET_KEYS, f"{ctx}.presets"):
             pname = self._ident(tbl.get("name", ""), f"{pctx}.name")
             pexpr = tbl.get("expr")
             if not pname:
@@ -349,11 +325,11 @@ class _Parser:
                 continue
             pdesc = self._str(tbl.get("desc", ""), f"{pctx}.desc")
             try:
-                pval = _eval_expr(expr_str, self.symbols)
+                _check_expr(expr_str, self.symbols)
             except ValueError as exc:
                 self._err(pctx, str(exc))
                 continue
-            self._add_sym(pname, pval, pctx)
+            self._add_sym(pname, pctx)
             out.append((pname, expr_str, pdesc))
         return tuple(out)
 
@@ -398,7 +374,7 @@ class _Parser:
         regs = self._parse_regs(
             doc.get("reg"), path.name, mod_name, bus, emit_regs_inc, shared
         )
-        sections = self._parse_sections(doc.get("sections", []), path.name)
+        sections = self._parse_sections(doc.get("sections"), path.name)
         return ModuleSpec(
             name=mod_name,
             source_name=path.name,
@@ -480,7 +456,7 @@ class _Parser:
             for u in use_fields:
                 if u not in shared:
                     self._err(f"{rctx}.use_fields", f"unknown shared field {u!r}")
-            self._add_sym(rname, addr, rctx)
+            self._add_sym(rname, rctx)
             fields = self._parse_fields(tbl.get("fields"), rctx)
             presets = self._parse_presets(tbl.get("presets"), rctx)
             out.append(
@@ -503,27 +479,15 @@ class _Parser:
         return tuple(out)
 
     def _parse_sections(self, raw: object, fname: str) -> tuple[BlockSpec, ...]:
-        if not isinstance(raw, list):
-            self._err(f"{fname}.sections", "must be a list")
-            return ()
         out: list[BlockSpec] = []
-        for sidx, sbody in enumerate(raw):
-            sctx = f"{fname}.sections[{sidx}]"
-            tbl = self._check_table(sbody, SECTION_KEYS, sctx)
-            if tbl is None:
-                continue
+        for sctx, tbl in self._items(raw, SECTION_KEYS, f"{fname}.sections"):
             title = self._str(tbl.get("title", ""), f"{sctx}.title", required=True)
             note = self._lines(tbl.get("note"), f"{sctx}.note")
-            raw_consts = tbl.get("consts", [])
-            if not isinstance(raw_consts, list) or not raw_consts:
-                self._err(f"{sctx}.consts", "must be a non-empty list")
-                continue
             rows: list[tuple[str, str, str]] = []
-            for cidx, citem in enumerate(raw_consts):
-                cctx = f"{sctx}.consts[{cidx}]"
-                ctbl = self._check_table(citem, CONST_KEYS, cctx)
-                if ctbl is None:
-                    continue
+            consts = tbl.get("consts", [])
+            for cctx, ctbl in self._items(
+                consts, CONST_KEYS, f"{sctx}.consts", nonempty=True
+            ):
                 cname = self._ident(ctbl.get("name", ""), f"{cctx}.name")
                 if not cname:
                     continue
@@ -532,10 +496,7 @@ class _Parser:
                     self._err(cctx, f"({cname}) set exactly one of value or expr")
                     continue
                 cdesc = self._str(ctbl.get("desc", ""), f"{cctx}.desc")
-                cfmt = ctbl.get("format", "")
-                if cfmt and cfmt not in VALID_CONST_FORMATS:
-                    self._err(cctx, f"invalid format {cfmt!r}")
-                    cfmt = ""
+                cfmt = self._format(ctbl, VALID_CONST_FORMATS, cctx)
                 if has_val:
                     cval = ctbl["value"]
                     if not _is_int(cval) or not 0 <= cval <= 0xFFFF:
@@ -549,13 +510,13 @@ class _Parser:
                     if not rendered:
                         continue
                     try:
-                        cval = _eval_expr(rendered, self.symbols)
+                        _check_expr(rendered, self.symbols)
                     except ValueError as exc:
                         self._err(cctx, f"({cname}) {exc}")
                         continue
-                self._add_sym(cname, cval, cctx)
+                self._add_sym(cname, cctx)
                 rows.append((cname, rendered, cdesc))
-            out.append(BlockSpec(title or f"section {sidx}", note, tuple(rows)))
+            out.append(BlockSpec(title, note, tuple(rows)))
         return tuple(out)
 
 
@@ -643,8 +604,8 @@ def _field_rows(
     rows: list[tuple[str, str, str]] = []
     for fld in fields:
         ffmt = fld.fmt or ("hex8" if fld.mask == 0xFF else "bin8")
-        for vname, vval, vdesc, vfmt in fld.values:
-            rows.append((vname, _format_ca65_int(vval, vfmt or ffmt), vdesc))
+        for vname, vval, vdesc in fld.values:
+            rows.append((vname, _format_ca65_int(vval, ffmt), vdesc))
         if fld.name:
             rows.append((fld.name, _format_ca65_int(fld.mask, ffmt), fld.desc))
         if fld.mask_name:
@@ -803,7 +764,7 @@ def decode_value(
 
     for fld in fields:
         if fld.mask == 0xFF:
-            for vname, vval, _, _ in fld.values:
+            for vname, vval, _ in fld.values:
                 if vval == byte_val:
                     return vname
 
@@ -819,7 +780,7 @@ def decode_value(
         covered |= fld.mask
         part = byte_val & fld.mask
         if fld.values:
-            matched = next((n for n, v, _, _ in fld.values if v == part), None)
+            matched = next((n for n, v, _ in fld.values if v == part), None)
             if matched is not None:
                 parts.append(matched)
             elif part:

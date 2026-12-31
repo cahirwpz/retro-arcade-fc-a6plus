@@ -42,6 +42,8 @@ make check
 
 `source ./activate` creates `.venv`, builds pinned `cc65`, installs Git
 hooks and puts `a6plus` on `PATH`.
+With optional `wine`, `7zip` and `curl`, it also installs the `nintendulator` emulator.
+
 The ROMs build under `build/`. Custom MMC3 `/GAMES` boot is verified on hardware.
 
 The CLI also works without the virtual environment via `python3 tools/a6plus.py`.

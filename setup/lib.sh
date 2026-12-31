@@ -27,3 +27,12 @@ fresh() {
   rm -rf "$@"
   mkdir -p "$@"
 }
+
+# Usage: fetch URL OUTPUT [SHA256]
+# Download URL to OUTPUT and, given SHA256, check the file against it.
+fetch() {
+  curl -fsSL -o "$2" "$1"
+  if [ -n "${3:-}" ]; then
+    echo "$3  $2" | sha256sum -c -
+  fi
+}

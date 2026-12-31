@@ -1,4 +1,5 @@
-# Sets up the environment: the venv, pinned cc65, and the a6plus launcher.
+# Sets up the environment: the venv, pinned cc65, the a6plus launcher and the
+# optional NintendulatorNRS emulator.
 # activate runs it from the repo root:
 #
 #   make -s -j"$(nproc)" -f setup/Makefile
@@ -39,6 +40,22 @@ all: hooks
 hooks: | .venv/.installed setup/build/packages.ok
 	@[ -e "$$(git rev-parse --git-path hooks/pre-commit)" ] || \
 	$(BIN)/pre-commit install
+
+# The optional emulator, with a report instead of a failure; the next run
+# tries again. CI has no use for it.
+all: optional
+.PHONY: optional
+optional: | .venv/.installed
+	@missing=; \
+	for need in wine:wine 7z:7zip curl:curl; do \
+	  command -v "$${need%%:*}" >/dev/null || missing="$$missing $${need#*:}"; \
+	done; \
+	if [ -n "$$missing" ]; then \
+	  echo "setup: optional packages missing:$$missing (for nintendulator)"; \
+	  echo "  Run: sudo apt-get install$$missing"; \
+	fi
+	@$(MAKE) -s -f setup/Makefile $(BIN)/nintendulator || \
+	echo "setup: NintendulatorNRS not installed; see setup/build/nintendulator.log"
 endif
 
 # Checked once per check-packages.sh change; CI caches the mark.
@@ -55,6 +72,18 @@ setup/build/packages.ok: setup/check-packages.sh
 # cc65 build.
 $(BIN)/ca65: $(KEYS)/cc65 | .venv/.installed setup/build/packages.ok
 	+@setup/install/cc65.sh
+
+# The key holds the install script's hash. Wrappers in setup/bin go to
+# .venv/bin; changing one copies it again without installing its tool afresh.
+.venv/nintendulator/Nintendulator.exe: $(KEYS)/nintendulator | .venv/.installed
+	@setup/install/nintendulator.sh
+
+WRAPPERS := $(addprefix $(BIN)/,nintendulator wine-app)
+$(WRAPPERS): $(BIN)/%: setup/bin/%
+	@cp $< $@
+
+$(BIN)/nintendulator: .venv/nintendulator/Nintendulator.exe | $(BIN)/wine-app
+$(BIN)/wine-app: | .venv/.installed
 
 # Relocatable launcher for tools/a6plus.py on PATH via .venv/bin.
 $(BIN)/a6plus: | .venv/.installed

@@ -1,0 +1,31 @@
+#!/bin/sh
+# Usage: nintendulator [FILE]
+#
+# Run the NintendulatorNRS emulator under Wine. setup/Makefile installs this
+# file as .venv/bin/nintendulator, and the program in .venv/nintendulator.
+# Read wine-app, beside this file, when it does not start or looks wrong.
+#
+# NRS emulates a VT369 only for ROMs whose NES 2.0 header asks for one, such
+# as build/tester_vt369.nes.
+#
+# The first run in a Wine prefix sets these; later choices in NRS stay:
+# - dpiAwareness: NRS does not declare itself DPI-aware, so Wine would draw
+#   its menus and dialogs for 96 DPI, tiny on a HiDPI screen.
+# - SizeMult: the picture size, 2x at 96 DPI and at most 4x, to match.
+# - VT369SoundHLE: off, as high-level emulation never runs our SPU code.
+
+venv=$(cd "$(dirname "$0")/.." && pwd)
+seeded=$venv/wine/.nintendulator-seeded
+if ! [ -e "$seeded" ]; then
+  add() { "$venv/bin/wine-app" reg add "$1" /v "$2" /t REG_DWORD /d "$3" /f; }
+  size=$(($("$venv/bin/wine-app" --dpi) * 2 / 96))
+  size=$((size < 2 ? 2 : size > 4 ? 4 : size))
+  {
+    add 'HKLM\Software\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Nintendulator.exe' \
+      dpiAwareness 1 &&
+      add 'HKCU\SOFTWARE\Nintendulator' SizeMult "$size" &&
+      add 'HKCU\SOFTWARE\Nintendulator' VT369SoundHLE 0 &&
+      touch "$seeded"
+  } >/dev/null 2>&1
+fi
+exec "$venv/bin/wine-app" "$venv/nintendulator/Nintendulator.exe" "$@"

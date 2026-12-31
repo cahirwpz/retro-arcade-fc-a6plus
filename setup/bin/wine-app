@@ -1,0 +1,57 @@
+#!/bin/sh
+# Usage: wine-app EXE [FILE...]
+#        wine-app --dpi
+#
+# Run the Windows program EXE under Wine, for the wrappers in setup/bin, or
+# print the desktop's DPI. setup/Makefile installs this file as
+# .venv/bin/wine-app. All programs share one Wine prefix, .venv/wine, and get
+# file arguments as Windows paths. A program given by path runs in its own
+# directory; a bare name, such as reg, is one of Wine's own.
+
+# Wine draws at 96 DPI unless told otherwise; the desktop's DPI keeps the
+# window readable on a HiDPI screen.
+dpi=$(xrdb -query 2>/dev/null | sed -n 's/^Xft\.dpi:[[:space:]]*\([0-9]*\).*/\1/p')
+dpi=${dpi:-96}
+if [ "$1" = --dpi ]; then
+  echo "$dpi"
+  exit
+fi
+
+venv=$(cd "$(dirname "$0")/.." && pwd)
+if ! command -v wine >/dev/null; then
+  echo "wine-app: wine is missing. Run: sudo apt-get install wine"
+  exit 1
+fi
+export WINEPREFIX="$venv/wine" WINEDEBUG=-all
+# The programs need neither Mono nor Gecko; this spares the prefix their
+# dialogs.
+export WINEDLLOVERRIDES="mscoree,mshtml="
+
+# Programs that draw with Windows fonts follow LogPixels; reg runs only when
+# it changes. A running Wine session keeps its old DPI, and a new prefix starts
+# one at 96, so wait for it to end; another open program may hold it.
+if ! grep -qi "\"LogPixels\"=dword:$(printf %08x "$dpi")" \
+  "$WINEPREFIX/user.reg" 2>/dev/null; then
+  wine reg add 'HKCU\Control Panel\Desktop' /v LogPixels /t REG_DWORD \
+    /d "$dpi" /f >/dev/null 2>&1
+  timeout 15 wineserver -w
+fi
+
+# Drive R: is the repository, so dialogs show R:\build rather than
+# the whole Unix path; drive Z: is the home directory, not Wine's
+# default /. Renewed on each run: the checkout may move.
+mkdir -p "$WINEPREFIX/dosdevices"
+ln -sfn "$(dirname "$venv")" "$WINEPREFIX/dosdevices/r:"
+ln -sfn "$HOME" "$WINEPREFIX/dosdevices/z:"
+
+exe=$1
+shift
+for arg; do
+  shift
+  [ -e "$arg" ] && arg=$(winepath -w "$arg")
+  set -- "$@" "$arg"
+done
+case $exe in
+*/*) cd "$(dirname "$exe")" || exit ;;
+esac
+exec wine "$exe" "$@"

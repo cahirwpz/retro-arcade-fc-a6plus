@@ -15,8 +15,8 @@ ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
 ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
 ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
 ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
-ASMINC { FILE "disasm/loader_ram.inc"; };
-ASMINC { FILE "disasm/cc65_crt.inc"; };
+ASMINC { FILE "disasm/a6plus/loader_ram.inc"; };
+ASMINC { FILE "disasm/a6plus/cc65_crt.inc"; };
 
 LABEL { NAME "ldr_ui_tables";   ADDR $A000; COMMENT "Loader nametable / attribute tables"; };
 LABEL { NAME "ldr_sd_fat_init"; ADDR $A500; COMMENT "SD card and FAT16/32 initialization entry"; };

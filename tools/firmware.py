@@ -8,11 +8,14 @@ the observed A6Plus sequence; it is not a general ST7789 disassembler.
 import hashlib
 import zlib
 
-REFERENCE_SHA1 = "eed64d7b022a1274892992ec53d41f189679ebd3"
+import boards
+
+_A6PLUS = boards.BOARDS["a6plus"]
+REFERENCE_SHA1 = _A6PLUS.flash_sha1
 ON_DIE_ROM_SHA1 = "eb2a0d4c79dc4c31bffed9ecdf0954765c19e9b1"
-ON_DIE_ROM_BYTES = 4096
-LCD_OFFSETS = (0x07C263, 0x0FE5B7)
-MENU_BANK_OFFSET = 0x0F8000
+ON_DIE_ROM_BYTES = boards.ON_DIE_ROM_BYTES
+LCD_OFFSETS = _A6PLUS.lcd_offsets
+MENU_BANK_OFFSET = _A6PLUS.menu_bank_offset or 0x0F8000
 MENU_BANK_BYTES = 0x4000
 MENU_PTR_TABLE_OFFSET = 0x0401  # CPU $8401 inside $8000-$BFFF window
 MENU_ENTRY_MIN_CPU = 0x8500
@@ -48,14 +51,23 @@ COMMANDS = (
 )
 
 
-def identify(data: bytes) -> dict:
+def identify(data: bytes, *, board: str | None = None) -> dict:
     sha1 = hashlib.sha1(data).hexdigest()
+    detected = boards.detect_board(sha1)
+    on_die = boards.identify_on_die_rom(data)
+    if board is not None:
+        target = boards.get_board(board)
+        matches = sha1 == target.flash_sha1
+    else:
+        matches = detected is not None
     return {
         "bytes": len(data),
         "crc32": f"{zlib.crc32(data):08x}",
         "sha1": sha1,
         "sha256": hashlib.sha256(data).hexdigest(),
-        "matches_reference": sha1 == REFERENCE_SHA1,
+        "board": detected.id if detected is not None else None,
+        "on_die_rom": on_die,
+        "matches_reference": matches,
     }
 
 

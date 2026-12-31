@@ -1,8 +1,8 @@
 ---
 name: firmware-re
 description: >-
-  Reverse-engineer A6Plus flash firmware using the tracked da65 map and
-  hardware equates. Use when analyzing ROM banks, boot flow, RAM layouts,
+  Reverse-engineer VT369 flash firmware using tracked multi-board da65 maps
+  and hardware equates. Use when analyzing ROM banks, boot flow, RAM layouts,
   or VT36x registers.
 ---
 
@@ -13,11 +13,11 @@ Use this workflow to build persistent knowledge across sessions.
 ## Steps
 
 1. Read [docs/README.md](../../../docs/README.md), [disasm/README.md](../../../disasm/README.md) and shared `*.inc` files first.
-2. Render mapped segments once with `a6plus disasm`, then read or grep `build/disasm/*.s`.
+2. Render mapped segments once with `vt369 disasm`, then read or grep `build/disasm/*.s`.
 3. Inspect `Lxxxx` targets, RAM buffers and registers without ad-hoc binary scripts.
 4. Track active `VT_BASE` (`$4161:$4160`, 8 KiB units) and `VT_PRG_SIZE` (`$410B`)
    before mapping bank numbers.
-5. Run `a6plus disasm <dump> --all --lint` to flag misaligned labels and inline data.
+5. Run `vt369 disasm <dump> --all --lint` to flag misaligned labels and inline data.
 6. Cross-check `$20xx` and `$4xxx` registers against [references](../../../docs/references.md).
 7. Keep VT369 behavior distinct from NES and VT03 until verified.
 
@@ -27,8 +27,8 @@ Check both direct and indexed 6502 writes (`abs`, `abs,X`, `abs,Y`) before
 claiming a register is unused. Confirm raw hits are real code, not tile
 or table bytes.
 
-For multi-entry regions, decode local entry titles with `a6plus games`
-into gitignored `build/` files. Use `a6plus disasm --offset` for ad-hoc
+For multi-entry regions, decode local entry titles with `vt369 games`
+into gitignored `build/` files. Use `vt369 disasm --offset` for ad-hoc
 banks, or propose a new `.info` segment.
 
 ## Promoting findings
@@ -38,10 +38,10 @@ question, propose the patch instead of editing silently.
 
 - Hardware register addresses with evidence tags go in `src/inc/regs/*.inc`;
   bit masks go in `src/inc/*.inc`.
-- RAM layouts live only in `disasm/*_ram.inc`; avoid duplicate Markdown tables.
-- Code and data ranges or labels go in `disasm/<segment>.info`.
-- New banks add a `disasm/<segment>.info` file and a row in [disasm/README.md](../../../disasm/README.md).
-- Confirmed hardware facts go in `docs/`; open questions go in [todo](../../../docs/todo.md).
+- RAM layouts live only in `disasm/<board>/*_ram.inc` (or `disasm/vt369/` for on-die ROMs).
+- Code and data ranges or labels go in `disasm/<board>/<segment>.info`.
+- New banks add a `disasm/<board>/<segment>.info` file and a row in [disasm/README.md](../../../disasm/README.md).
+- Shared SoC facts go in `docs/`; board facts go in `docs/boards/<board>/`; open items go in [todo](../../../docs/todo.md).
 
 When a finding changes an earlier claim, search `disasm/` and `docs/`
 for stale names or offsets.
@@ -49,8 +49,8 @@ for stale names or offsets.
 ## Checks
 
 Never commit raw bytes, generated listings or commercial game names.
-Keep an inline `;` comment on every `disasm/*.inc` equate; avoid duplicate
+Keep an inline `;` comment on every `disasm/*/*.inc` equate; avoid duplicate
 labels across `*.inc` and `*.info`.
 
-After editing maps, re-render with `a6plus disasm --lint`, then run
+After editing maps, re-render with `vt369 disasm --lint`, then run
 `make check` and `pre-commit`.

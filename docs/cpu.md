@@ -9,7 +9,7 @@ The stock launcher enters games at standard NES speed (`VT_CPU_NES`, `$21`).
 Writing `VT_CPU_FULL` (`$A1`) to `VT_CPU_CTRL` enables `CPU5M` (`5.37 MHz`) and extended DMA access.
 Live [tester](../src/README.md) runs measured roughly 3× loop throughput per frame on silicon.
 
-- Switch to `VT_CPU_FULL` before [SDHC DMA](sd-card.md#sdhc-sector-dma-from-homebrew), and restore `VT_CPU_NES` for NES-timed code.
+- Switch to `VT_CPU_FULL` before [SDHC DMA](boards/a6plus/sd-card.md#sdhc-sector-dma-from-homebrew), and restore `VT_CPU_NES` for NES-timed code.
 - `VT_XIP_BUS_CPU2X` (`$411F` bit 0) models a separate 2× CPU clock in R14.
   Stock firmware clears it; console behavior is [open](todo.md).
 

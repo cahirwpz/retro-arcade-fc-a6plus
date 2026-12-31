@@ -24,7 +24,7 @@ make verify-rom
 
 The dumper uses legacy iNES, mapper 4, 32 KiB PRG and 32 KiB CHR.
 The tester uses one NES 2.0 VT369 header and 64 KiB PRG that includes its tiles.
-The [stock loader](../docs/sd-card.md#running-homebrew) reads neither mapper 256 nor the console type.
+The [stock loader](../docs/boards/a6plus/sd-card.md#running-homebrew) reads neither mapper 256 nor the console type.
 
 ## ROMs
 

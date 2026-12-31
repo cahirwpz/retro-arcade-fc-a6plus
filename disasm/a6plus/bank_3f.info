@@ -15,8 +15,8 @@ ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
 ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
 ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
 ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
-ASMINC { FILE "disasm/loader_ram.inc"; };
-ASMINC { FILE "disasm/cc65_crt.inc"; };
+ASMINC { FILE "disasm/a6plus/loader_ram.inc"; };
+ASMINC { FILE "disasm/a6plus/cc65_crt.inc"; };
 
 LABEL { NAME "cc65_strcpy";      ADDR $E0D8; COMMENT "cc65 strcpy()"; };
 LABEL { NAME "cc65_strncmp";     ADDR $E0FA; COMMENT "cc65 strncmp()"; };

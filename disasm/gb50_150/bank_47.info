@@ -1,0 +1,29 @@
+# GB-50 bank $47 (file 0x08E000-0x08FFFF -> CPU $E000-$FFFF)
+# SD-card loader CRT0 and reset bank (cc65-compiled VRT SD loader).
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $E000;
+    INPUTOFFS   $08E000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/ppu.inc"; };
+ASMINC { FILE "src/inc/regs/apu.inc"; };
+ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
+ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
+ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
+ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
+ASMINC { FILE "disasm/gb50_150/loader_ram.inc"; };
+
+LABEL { NAME "ldr_reset";           ADDR $F1C6; COMMENT "SD loader CRT0: clear RAM, install $0100/$0103 trampolines"; };
+LABEL { NAME "ldr_rti";             ADDR $F289; COMMENT "Default NMI/IRQ RTI handler"; };
+LABEL { NAME "ldr_vec_trampolines"; ADDR $F28A; COMMENT "6-byte NMI/IRQ JMP template copied to $0100-$0105"; };
+LABEL { NAME "vectors";             ADDR $FFFA; COMMENT "NMI=$0100, RESET=$F1C6, IRQ=$0103"; };
+
+RANGE { START $E000; END $F1C5; TYPE ByteTable; };
+RANGE { START $F1C6; END $F289; TYPE Code; };
+RANGE { START $F28A; END $F28F; TYPE ByteTable; };
+RANGE { START $F290; END $FFF9; TYPE ByteTable; };
+RANGE { START $FFFA; END $FFFF; TYPE AddrTable; };

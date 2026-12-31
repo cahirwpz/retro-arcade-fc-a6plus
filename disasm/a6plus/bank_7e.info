@@ -15,7 +15,7 @@ ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
 ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
 ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
 ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
-ASMINC { FILE "disasm/menu_ram.inc"; };
+ASMINC { FILE "disasm/a6plus/menu_ram.inc"; };
 
 LABEL { NAME "menu_string_data"; ADDR $C000; COMMENT "Null-terminated menu string table (non-code data)"; };
 LABEL { NAME "menu_draw_init";   ADDR $D6ED; COMMENT "Enable rendering and draw initial menu frame"; };

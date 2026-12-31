@@ -1,0 +1,30 @@
+# GB-50 bank $3F (file 0x07E000-0x07FFFF -> CPU $E000-$FFFF)
+# Cold-boot reset bank of the 16 MiB W25Q128JV reference dump.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $E000;
+    INPUTOFFS   $07E000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/ppu.inc"; };
+ASMINC { FILE "src/inc/regs/apu.inc"; };
+ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
+ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
+ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
+ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
+
+LABEL { NAME "cold_boot";   ADDR $F859; COMMENT "Cold-boot reset vector: backlight, AV, VT36x sys init"; };
+LABEL { NAME "nmi_handler"; ADDR $F920; COMMENT "Bank $3F NMI vector"; };
+LABEL { NAME "irq_handler"; ADDR $FA68; COMMENT "Bank $3F IRQ vector"; };
+LABEL { NAME "boot_sig";    ADDR $FFF0; COMMENT "55 AA trailer before 6502 vectors"; };
+LABEL { NAME "vectors";     ADDR $FFFA; COMMENT "NMI=$F920, RESET=$F859, IRQ=$FA68"; };
+
+RANGE { START $E000; END $F858; TYPE ByteTable; };
+RANGE { START $F859; END $FB7C; TYPE Code; };
+RANGE { START $FB7D; END $FB84; TYPE ByteTable; };
+RANGE { START $FB85; END $FFEF; TYPE Skip; };
+RANGE { START $FFF0; END $FFF9; TYPE ByteTable; };
+RANGE { START $FFFA; END $FFFF; TYPE AddrTable; };

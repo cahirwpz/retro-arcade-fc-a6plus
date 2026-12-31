@@ -2,7 +2,7 @@
 
 End-to-end A6Plus boot from VT369 on-die silicon ROM through SPI NOR staging.
 Homebrew authors mainly need [staging cache](#staging-and-gametabl-cache) and [updater hazards](#firmware-updater-hazards).
-See [init](init.md) for launch handoff and [spu](spu.md) / [spu-rom](spu-rom.md) for the sound CPU.
+See [init](init.md) for launch handoff and [spu](../../spu.md) / [spu-rom](../../spu-rom.md) for the sound CPU.
 
 ## Stage 0: on-die boot ROM
 
@@ -24,7 +24,7 @@ The full 4 KiB dump has SHA-1 `eb2a0d4c79dc4c31bffed9ecdf0954765c19e9b1`.
 (`$01 $40 $02`) flash chips.
 No 24C16 sits on the PCB.
 An external 24C16 on the TF slot loads 2 KiB to `$0800` and runs `JMP $0808`
-([recovery](recovery.md)).
+([recovery](../../recovery.md)).
 
 ## Stage 1: SPI NOR loader
 
@@ -33,7 +33,7 @@ Default `VT_BASE=$0000` (`$4161:$4160`) and `$410B=$00` map `bank_3f`
 `bank_3f:cold_crt0_entry` seeds `"SYS/POTS.DLL"` at `$0FE0`, copies code to
 `$0800`/`$6000`/`$723A`, then enters `bank_3e:ldr_main`.
 
-`bank_3e:ldr_main` starts [UART](uart.md) and probes SD/MMC
+`bank_3e:ldr_main` starts [UART](../../uart.md) and probes SD/MMC
 (`$4310–$4328`). No card-detect GPIO exists.
 
 **Table 2.** Boot outcomes in `bank_3e:ldr_main` (observed in dump)

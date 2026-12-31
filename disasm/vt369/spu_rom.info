@@ -11,7 +11,7 @@ GLOBAL {
 };
 
 ASMINC { FILE "src/inc/regs/spu.inc"; };
-ASMINC { FILE "disasm/spu_ram.inc"; };
+ASMINC { FILE "disasm/vt369/spu_ram.inc"; };
 
 LABEL { NAME "srom_entries"; ADDR $4000; COMMENT "Entry points: +4 ADPCM IRQ, +8 reset, +12 synth IRQ, rest NOP/RTI"; };
 LABEL { NAME "srom_ch0_fetch"; ADDR $400E; COMMENT "Advance the channel 0 pointer by X, return two flash bytes in X and A"; };

@@ -10,6 +10,7 @@ temporary copy in which each SPU opcode is replaced by a 6502 opcode of the
 same length; the listing then gets the real bytes and spu_hw.inc macro names.
 """
 
+import hashlib
 import itertools
 import re
 import shutil
@@ -18,12 +19,13 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+import boards
 import fat
-import firmware
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DISASM_DIR = REPO_ROOT / "disasm"
-REFERENCE_FLASH_BYTES = 8 * 1024 * 1024
+VT369_DISASM_DIR = DISASM_DIR / "vt369"
+REFERENCE_FLASH_BYTES = boards.BOARDS["a6plus"].flash_bytes
 
 SPU_CPU = "vt3xx_spu"
 # SPU opcode: (6502 stand-in with the same length and operand, macro name)
@@ -268,10 +270,40 @@ def parse_segment(info_path: Path) -> Segment:
     )
 
 
-def list_segments(disasm_dir: Path = DISASM_DIR) -> list[Segment]:
-    if not disasm_dir.is_dir():
-        raise ValueError(f"disassembly map directory not found: {disasm_dir}")
-    return [parse_segment(p) for p in sorted(disasm_dir.glob("*.info"))]
+def board_disasm_dir(board: str = boards.DEFAULT_BOARD) -> Path:
+    profile = boards.get_board(board)
+    return DISASM_DIR / profile.id
+
+
+def list_segments(
+    disasm_dir: Path | None = None, *, board: str = boards.DEFAULT_BOARD
+) -> list[Segment]:
+    if disasm_dir is not None:
+        if not disasm_dir.is_dir():
+            raise ValueError(f"disassembly map directory not found: {disasm_dir}")
+        return [parse_segment(p) for p in sorted(disasm_dir.glob("*.info"))]
+    dirs = [board_disasm_dir(board), VT369_DISASM_DIR]
+    info_files: list[Path] = []
+    for d in dirs:
+        if d.is_dir():
+            info_files.extend(d.glob("*.info"))
+    if not info_files:
+        raise ValueError(f"no disassembly maps found for board '{board}'")
+    return [parse_segment(p) for p in sorted(info_files, key=lambda p: p.stem)]
+
+
+def resolve_board(image_path: Path | None, board: str | None) -> str:
+    if board is not None:
+        return boards.get_board(board).id
+    if image_path is not None and image_path.is_file():
+        with fat.open_regular(image_path.resolve()) as stream:
+            size = fat.regular_size(stream)
+            if size != boards.ON_DIE_ROM_BYTES:
+                sha1 = hashlib.sha1(fat.read_at(stream, 0, size)).hexdigest()
+                detected = boards.detect_board(sha1)
+                if detected is not None:
+                    return detected.id
+    return boards.DEFAULT_BOARD
 
 
 def find_da65() -> Path:
@@ -287,13 +319,17 @@ def find_da65() -> Path:
 
 
 def _validate_image(
-    image_path: Path, segments: list[Segment], *, allow_unknown: bool
+    image_path: Path,
+    segments: list[Segment],
+    *,
+    board: str = boards.DEFAULT_BOARD,
+    allow_unknown: bool,
 ) -> Path:
     resolved = image_path.resolve()
     with fat.open_regular(resolved) as stream:
         size = fat.regular_size(stream)
         on_die = any(s.cpu == SPU_CPU for s in segments)
-        if on_die and size != firmware.ON_DIE_ROM_BYTES:
+        if on_die and size != boards.ON_DIE_ROM_BYTES:
             raise ValueError("SPU segments need the 4 KiB on-die ROM dump")
         needed = max(s.input_offs + s.input_size for s in segments)
         if size < needed:
@@ -302,13 +338,13 @@ def _validate_image(
             )
         if not allow_unknown:
             data = fat.read_at(stream, 0, size)
-            ident = firmware.identify(data)
             if on_die:
-                known = ident["sha1"] == firmware.ON_DIE_ROM_SHA1
+                known = boards.has_vt369_spu_rom(data)
             else:
-                known = ident["matches_reference"]
+                profile = boards.get_board(board)
+                known = hashlib.sha1(data).hexdigest() == profile.flash_sha1
             if not known:
-                kind = "on-die ROM" if on_die else "flash"
+                kind = "on-die ROM" if on_die else f"{board} flash"
                 raise ValueError(
                     f"unknown {kind} fingerprint; pass --allow-unknown to disassemble"
                 )
@@ -491,12 +527,16 @@ def lint_listing(listing: str, segment: Segment) -> dict:
 
 
 def _select_segments(
-    segment_names: list[str] | None, disasm_dir: Path, image_path: Path
+    segment_names: list[str] | None,
+    disasm_dir: Path | None,
+    image_path: Path,
+    *,
+    board: str = boards.DEFAULT_BOARD,
 ) -> list[Segment]:
     """Return the named segments, or all segments that belong to the image."""
-    all_segments = {s.name: s for s in list_segments(disasm_dir)}
+    all_segments = {s.name: s for s in list_segments(disasm_dir, board=board)}
     if segment_names is None:
-        on_die = image_path.stat().st_size == firmware.ON_DIE_ROM_BYTES
+        on_die = image_path.stat().st_size == boards.ON_DIE_ROM_BYTES
         selected = [
             all_segments[name]
             for name in sorted(all_segments)
@@ -518,13 +558,19 @@ def render(
     image_path: Path,
     segment_name: str,
     *,
-    disasm_dir: Path = DISASM_DIR,
+    disasm_dir: Path | None = None,
+    board: str | None = None,
     da65_bin: Path | None = None,
     cwd: Path = REPO_ROOT,
     allow_unknown: bool = False,
 ) -> str:
-    seg = _select_segments([segment_name], disasm_dir, image_path)[0]
-    resolved = _validate_image(image_path, [seg], allow_unknown=allow_unknown)
+    resolved_board = resolve_board(image_path, board)
+    seg = _select_segments(
+        [segment_name], disasm_dir, image_path, board=resolved_board
+    )[0]
+    resolved = _validate_image(
+        image_path, [seg], board=resolved_board, allow_unknown=allow_unknown
+    )
     exe = da65_bin if da65_bin is not None else find_da65()
     return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
 
@@ -545,6 +591,7 @@ def render_range(
     offset: int,
     size: int,
     start_addr: int,
+    board: str | None = None,
     asmincs: tuple[str, ...] = DEFAULT_HW_ASMINCS,
     da65_bin: Path | None = None,
     cwd: Path = REPO_ROOT,
@@ -557,6 +604,7 @@ def render_range(
         raise ValueError("size must be positive")
     if not 0 <= start_addr <= 0xFFFF or start_addr + size > 0x10000:
         raise ValueError("range overflows 6502 16-bit address space")
+    resolved_board = resolve_board(image_path, board)
     end_addr = start_addr + size - 1
     lines = [
         "GLOBAL {",
@@ -581,7 +629,9 @@ def render_range(
         tmp_info = Path(td) / f"range_{offset:x}.info"
         tmp_info.write_text("\n".join(lines) + "\n", encoding="utf-8")
         seg = parse_segment(tmp_info)
-        resolved = _validate_image(image_path, [seg], allow_unknown=allow_unknown)
+        resolved = _validate_image(
+            image_path, [seg], board=resolved_board, allow_unknown=allow_unknown
+        )
         exe = da65_bin if da65_bin is not None else find_da65()
         return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
 
@@ -590,13 +640,19 @@ def lint_segments(
     image_path: Path,
     segment_names: list[str] | None,
     *,
-    disasm_dir: Path = DISASM_DIR,
+    disasm_dir: Path | None = None,
+    board: str | None = None,
     da65_bin: Path | None = None,
     cwd: Path = REPO_ROOT,
     allow_unknown: bool = False,
 ) -> list[dict]:
-    selected = _select_segments(segment_names, disasm_dir, image_path)
-    resolved = _validate_image(image_path, selected, allow_unknown=allow_unknown)
+    resolved_board = resolve_board(image_path, board)
+    selected = _select_segments(
+        segment_names, disasm_dir, image_path, board=resolved_board
+    )
+    resolved = _validate_image(
+        image_path, selected, board=resolved_board, allow_unknown=allow_unknown
+    )
     exe = da65_bin if da65_bin is not None else find_da65()
     reports: list[dict] = []
     for seg in selected:
@@ -610,15 +666,21 @@ def write_listings(
     segment_names: list[str] | None,
     output_dir: Path,
     *,
-    disasm_dir: Path = DISASM_DIR,
+    disasm_dir: Path | None = None,
+    board: str | None = None,
     da65_bin: Path | None = None,
     cwd: Path = REPO_ROOT,
     force: bool = False,
     allow_unknown: bool = False,
     lint: bool = False,
 ) -> list[dict]:
-    selected = _select_segments(segment_names, disasm_dir, image_path)
-    resolved = _validate_image(image_path, selected, allow_unknown=allow_unknown)
+    resolved_board = resolve_board(image_path, board)
+    selected = _select_segments(
+        segment_names, disasm_dir, image_path, board=resolved_board
+    )
+    resolved = _validate_image(
+        image_path, selected, board=resolved_board, allow_unknown=allow_unknown
+    )
     exe = da65_bin if da65_bin is not None else find_da65()
 
     targets = [(seg, output_dir / f"{seg.name}.s") for seg in selected]

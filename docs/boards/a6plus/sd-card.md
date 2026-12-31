@@ -2,7 +2,7 @@
 
 How to boot `/GAMES` ROMs, use SDHC read/write DMA safely and work with stock cards.
 No card image or extracted game content belongs in Git.
-Register addresses live in [regs/vt_storage.inc](../src/inc/regs/vt_storage.inc); bits live in [vt_storage.inc](../src/inc/vt_storage.inc).
+Register addresses live in [regs/vt_storage.inc](../../../src/inc/regs/vt_storage.inc); bits live in [vt_storage.inc](../../../src/inc/vt_storage.inc).
 
 ## Running homebrew
 
@@ -14,7 +14,7 @@ SD 2.0+ commands detect cards (R12) with no detect pin; hot-insert requires a re
   It overwrites bytes `0–3` with `NES\x1A` and ignores bytes `7–15`, so NES 2.0 ROMs boot too.
 - **Size cap:** Non-system ROMs cannot exceed **1 MiB** (16 × 64 KiB NOR staging blocks).
 - **Flash cache:** Selected ROMs stage into NOR `0x100000–0x1FFFFF` and cache by path and name ([boot](boot.md#staging-and-gametabl-cache)).
-  Change filenames per build (`make card` / [mkcard.py](../tools/README.md#card-image-builder) hashes them automatically).
+  Change filenames per build (`make card` / [mkcard.py](../../../tools/README.md#card-image-builder) hashes them automatically).
 - **Hazards:** The stock driver never writes to the card, but `/GAMES/SDSYSTEM.BIN` wipes NOR from `0x000000` ([hazards](boot.md#firmware-updater-hazards)).
 
 ## SDHC sector DMA from homebrew
@@ -42,5 +42,5 @@ Convert a legally obtained CHD with `chdman extractraw` (R9); hardware testing v
 | Identity / offset | 512 MB; SHA-1 `ce8fb23443008c921c6541e71da37c1dc6a06e5f` | Offset `0x00143000`, contiguous |
 | Payload / header | FAT with hidden NES payloads (R2) | 65,552 B; iNES mapper 4, 32+32 KiB, H-mirror |
 
-To inject into a stock image copy, preserve entry, allocation and header via [a6plus inject](../tools/README.md#rom-injection).
-Back up your flash first; see [recovery](recovery.md) for de-bricking.
+To inject into a stock image copy, preserve entry, allocation and header via [vt369 inject](../../../tools/README.md#rom-injection).
+Back up your flash first; see [recovery](../../recovery.md) for de-bricking.

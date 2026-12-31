@@ -72,4 +72,4 @@ An independent second opinion to R1, not a hardware guarantee.
 **R15.** [cc65 source history](https://github.com/cc65/cc65).
 Read 2026-12-31 at commit `568b49d4` and older revisions.
 
-Its history dates the loader's [C runtime](firmware.md#loader-toolchain).
+Its history dates the loader's [C runtime](boards/a6plus/firmware.md#loader-toolchain).

@@ -3,6 +3,7 @@
 
 PYTHON ?= python3
 MAME ?= mame
+BOARD ?= a6plus
 BUILD := build
 DOCS := README.md AGENTS.md docs disasm .agents tools src setup/README.md checks
 TEST_DIRS := checks tools
@@ -13,10 +14,10 @@ CARD_IMG := $(BUILD)/card.img
 .PHONY: all dumper tester card verify-rom smoke-nes test docs-check check clean
 
 all:
-	$(MAKE) -C src
+	$(MAKE) -C src BOARD=$(BOARD)
 
 dumper tester:
-	$(MAKE) -C src $@
+	$(MAKE) -C src $@ BOARD=$(BOARD)
 
 card: all
 	$(PYTHON) tools/mkcard.py --dumper-slots \
@@ -25,7 +26,7 @@ card: all
 		--output $(CARD_IMG) --force
 
 verify-rom: all
-	$(MAKE) -C src verify
+	$(MAKE) -C src verify BOARD=$(BOARD)
 
 smoke-nes: all
 	@PATH="$$PATH:/usr/games"; \

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only A6Plus analysis and safe copy-based ROM injection."""
+"""Read-only VT369 multi-board analysis and safe copy-based ROM injection."""
 
 import argparse
 import json
@@ -7,6 +7,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+import boards
 import fat
 import firmware
 import ines
@@ -60,15 +61,23 @@ def inspect_card(path: Path, start_lba: int | None, short_path: str | None) -> d
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
+    sub.add_parser("boards", help="list supported board profiles")
+    board_choices = sorted(boards.BOARDS)
     for name in ("flash", "lcd", "rom"):
         cmd = sub.add_parser(name)
         cmd.add_argument("image", type=Path)
+        if name in ("flash", "lcd"):
+            cmd.add_argument(
+                "--board",
+                choices=board_choices,
+                help="target board profile (default: auto-detect by SHA-1)",
+            )
         if name == "lcd":
             cmd.add_argument(
                 "--offset",
                 type=number,
                 action="append",
-                help="file offset, repeatable; defaults to known reference tables",
+                help="file offset, repeatable; defaults to board reference tables",
             )
     card = sub.add_parser("card")
     card.add_argument("image", type=Path)
@@ -88,6 +97,11 @@ def parser() -> argparse.ArgumentParser:
     dis = sub.add_parser("disasm")
     dis.add_argument(
         "image", type=Path, nargs="?", help="private flash or on-die ROM dump"
+    )
+    dis.add_argument(
+        "--board",
+        choices=board_choices,
+        help="board map set (default: auto-detect by SHA-1, or a6plus for --list)",
     )
     dis.add_argument("--list", action="store_true", help="list mapped segments")
     dis.add_argument("--segment", help="single mapped segment name to disassemble")
@@ -132,9 +146,14 @@ def parser() -> argparse.ArgumentParser:
     gms = sub.add_parser("games")
     gms.add_argument("image", type=Path, help="private flash dump image")
     gms.add_argument(
+        "--board",
+        choices=board_choices,
+        help="target board profile (default: auto-detect by SHA-1)",
+    )
+    gms.add_argument(
         "--offset",
         type=number,
-        help="menu bank file offset (defaults to 0x0f8000 on reference flash)",
+        help="menu bank file offset (defaults to board reference offset)",
     )
     gms.add_argument(
         "--format",
@@ -156,16 +175,35 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
+def _resolve_profile(ident: dict, board_arg: str | None) -> boards.BoardProfile | None:
+    if board_arg is not None:
+        return boards.get_board(board_arg)
+    if ident["board"] is not None:
+        return boards.get_board(ident["board"])
+    return None
+
+
 def run(args: argparse.Namespace) -> dict:
+    if args.command == "boards":
+        return {"boards": [boards.BOARDS[k].to_dict() for k in sorted(boards.BOARDS)]}
     if args.command == "flash":
-        return firmware.identify(read_regular(args.image))
+        return firmware.identify(read_regular(args.image), board=args.board)
     if args.command == "lcd":
         data = read_regular(args.image)
-        if args.offset is None and not firmware.identify(data)["matches_reference"]:
-            raise ValueError(
-                "unknown flash fingerprint; specify validated --offset values"
-            )
-        offsets = args.offset if args.offset is not None else firmware.LCD_OFFSETS
+        ident = firmware.identify(data, board=args.board)
+        profile = _resolve_profile(ident, args.board)
+        if args.offset is None:
+            if not ident["matches_reference"] or profile is None:
+                raise ValueError(
+                    "unknown flash fingerprint; specify validated --offset values"
+                )
+            if not profile.lcd_offsets:
+                raise ValueError(
+                    f"board '{profile.id}' has no default LCD offsets; specify --offset"
+                )
+            offsets = profile.lcd_offsets
+        else:
+            offsets = args.offset
         return {
             "tables": [
                 {"offset": f"{o:#x}", "commands": firmware.decode(data, o)}
@@ -189,9 +227,19 @@ def run(args: argparse.Namespace) -> dict:
 
 def run_games(args: argparse.Namespace) -> dict | str:
     data = read_regular(args.image)
-    if not args.allow_unknown and not firmware.identify(data)["matches_reference"]:
+    ident = firmware.identify(data, board=args.board)
+    profile = _resolve_profile(ident, args.board)
+    if not args.allow_unknown and not ident["matches_reference"]:
         raise ValueError("unknown flash fingerprint; pass --allow-unknown to decode")
-    table_offset = args.offset if args.offset is not None else firmware.MENU_BANK_OFFSET
+    if args.offset is not None:
+        table_offset = args.offset
+    elif profile is not None and profile.menu_bank_offset is not None:
+        table_offset = profile.menu_bank_offset
+    elif args.board is None and args.allow_unknown:
+        table_offset = firmware.MENU_BANK_OFFSET
+    else:
+        bid = profile.id if profile is not None else "unknown"
+        raise ValueError(f"board '{bid}' has no default menu offset; specify --offset")
     games = firmware.decode_games(data, table_offset=table_offset)
     payload = (
         firmware.format_games_tsv(games)
@@ -226,7 +274,11 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
     if args.strict and not args.lint:
         raise ValueError("--strict requires --lint")
     if args.list:
-        return {"segments": [seg.to_dict() for seg in disasm.list_segments()]}, 0
+        board = args.board if args.board is not None else boards.DEFAULT_BOARD
+        return {
+            "board": board,
+            "segments": [seg.to_dict() for seg in disasm.list_segments(board=board)],
+        }, 0
     if args.image is None:
         raise ValueError("image path required unless --list is specified")
     range_args = (args.offset, args.size, args.start_addr)
@@ -245,6 +297,7 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
             offset=args.offset,
             size=args.size,
             start_addr=args.start_addr,
+            board=args.board,
             allow_unknown=args.allow_unknown,
         )
         if args.output is not None:
@@ -267,7 +320,7 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
     if args.lint and args.output is None and args.output_dir is None:
         names = None if args.all else [args.segment]
         reports = disasm.lint_segments(
-            args.image, names, allow_unknown=args.allow_unknown
+            args.image, names, board=args.board, allow_unknown=args.allow_unknown
         )
         code = 1 if _lint_failed(reports, strict=args.strict) else 0
         return {"lint": reports}, code
@@ -280,6 +333,7 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
             args.image,
             None,
             args.output_dir,
+            board=args.board,
             force=args.force,
             allow_unknown=args.allow_unknown,
             lint=args.lint,
@@ -293,13 +347,16 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
             args.image,
             [args.segment],
             args.output_dir,
+            board=args.board,
             force=args.force,
             allow_unknown=args.allow_unknown,
             lint=args.lint,
         )
         code = 1 if args.lint and _lint_failed(written, strict=args.strict) else 0
         return {"written": written}, code
-    listing = disasm.render(args.image, args.segment, allow_unknown=args.allow_unknown)
+    listing = disasm.render(
+        args.image, args.segment, board=args.board, allow_unknown=args.allow_unknown
+    )
     if args.output is not None:
         if args.output.exists() and not args.force:
             raise ValueError(f"output already exists: {args.output} (use --force)")
@@ -312,7 +369,12 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
         }
         code = 0
         if args.lint:
-            seg = disasm.parse_segment(disasm.DISASM_DIR / f"{args.segment}.info")
+            resolved_board = disasm.resolve_board(args.image, args.board)
+            seg = next(
+                s
+                for s in disasm.list_segments(board=resolved_board)
+                if s.name == args.segment
+            )
             rep = disasm.lint_listing(listing, seg)
             out["errors"] = rep["errors"]
             out["warnings"] = rep["warnings"]
@@ -333,7 +395,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(json.dumps(result, indent=2))
     except (OSError, ValueError) as exc:
-        print(f"a6plus: {exc}", file=sys.stderr)
+        print(f"vt369: {exc}", file=sys.stderr)
         return 1
     return exit_code
 

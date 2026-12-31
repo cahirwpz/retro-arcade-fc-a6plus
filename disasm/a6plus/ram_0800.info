@@ -16,8 +16,8 @@ ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
 ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
 ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
 ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
-ASMINC { FILE "disasm/loader_ram.inc"; };
-ASMINC { FILE "disasm/cc65_crt.inc"; };
+ASMINC { FILE "disasm/a6plus/loader_ram.inc"; };
+ASMINC { FILE "disasm/a6plus/cc65_crt.inc"; };
 
 LABEL { NAME "show_load_sprites"; ADDR $0885; COMMENT "OAM DMA, then sprites only (PPUMASK=$10; background off)"; };
 LABEL { NAME "pct_tile_tables";  ADDR $089E; COMMENT "OAM digit and progress-bar tile lookup tables"; };

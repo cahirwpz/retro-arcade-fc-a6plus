@@ -50,7 +50,7 @@ The stock menu (`bank_7e`–`7f`) shows no cc65 runtime.
 
 ## Owner flash comparison
 
-Readback via [dumper.nes](../src/README.md) verified an 8 MiB dump of the
+Readback via [dumper.nes](../../../src/README.md) verified an 8 MiB dump of the
 owner's flash (observed on hardware).
 The dump stays outside Git.
 
@@ -68,7 +68,7 @@ The dump stays outside Git.
 
 - Cold boot, `"GAMETABL"` staging and `SDSYSTEM.BIN` live in [boot](boot.md) (R8).
 - LCD tables and GPIO signals live in [panel](panel.md).
-- Debug UART lives in [uart](uart.md); external SPI recovery lives in [recovery](recovery.md).
+- Debug UART lives in [uart](../../uart.md); external SPI recovery lives in [recovery](../../recovery.md).
 - Card layout and header rules live in [sd-card](sd-card.md).
-- Bank and RAM annotations live in the [disassembly map](../disasm/README.md).
-- Inspect a private dump with the [host tool](../tools/README.md#flash-inspection).
+- Bank and RAM annotations live in the [disassembly map](../../../disasm/README.md).
+- Inspect a private dump with the [host tool](../../../tools/README.md#flash-inspection).

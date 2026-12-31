@@ -6,9 +6,9 @@ Launch handoff is observed on hardware; per-stage init roles come from reference
 ## Game launch handoff
 
 Before launch, the RAM stub disables VT36x video and DMA extensions (`$2010`, `$2051`, `$4034`, `$412D`).
-It configures the game's mapper window and CHR bases ([banking](banking.md), [video](video.md#leaving-an-extended-mode)), clears RAM and runs `JMP ($FFFC)`.
+It configures the game's mapper window and CHR bases ([banking](../../banking.md), [video](../../video.md#leaving-an-extended-mode)), clears RAM and runs `JMP ($FFFC)`.
 
-- **Inherited live:** Active ST7789 display, LCDC scanout, backlight, AV routing, SPI XIP and live TX [UART](uart.md).
+- **Inherited live:** Active ST7789 display, LCDC scanout, backlight, AV routing, SPI XIP and live TX [UART](../../uart.md).
 - **Owned by your ROM:** Full 6502 control, standard NES/MMC3 registers and any VT369 extensions you enable.
 - **Not provided:** No resident OS, syscalls, menu-return hotkey, SD/AV hot-plug polling or automatic SD saves.
 
@@ -30,7 +30,7 @@ The stock firmware acts as a bare-metal BIOS and launcher via `VT_BASE` (`$4161:
 | I²C chip | 2 only | `$4148`, `$414B` | Load 60-byte menu stubs from `$E0/$E1` reg `$C1` |
 | SD/MMC host | 1 only | `$4213`, `$4310–$4347`, `$2030` | Init 4-bit SD bus and read-only [DMA](sd-card.md) |
 | SPI NOR | 1 (RAM) | `$411F`, `$4214`, `$4300–$4363` | Suspend XIP, erase/program flash, re-enter [XIP](boot.md) |
-| Debug UART | 1 only | `$4144/$4155`, `$4198–$419D` | Start TX-only [UART](uart.md) on Port A bit 7 |
+| Debug UART | 1 only | `$4144/$4155`, `$4198–$419D` | Start debug [UART](../../uart.md) TX on Port A bit 7 |
 | Pad and APU | 1 and 2 | `$4000–$4017` | Poll `$4016`/`$4017` pads; use primary [APU](hardware.md) only |
 
 ## Firmware interrupts

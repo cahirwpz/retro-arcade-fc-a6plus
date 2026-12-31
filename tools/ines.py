@@ -5,7 +5,7 @@ from dataclasses import dataclass
 MAGIC = b"NES\x1a"
 HEADER_BYTES = 16
 # Bytes 6-15 of the one accepted NES 2.0 header: mapper 256, 8 KiB WRAM, VT369
-# console. The stock loader reads only bytes 4-6 (docs/sd-card.md).
+# console. The stock loader reads only bytes 4-6 (docs/boards/a6plus/sd-card.md).
 VT369_TAIL = bytes.fromhex("000b01000700000a0000")
 
 

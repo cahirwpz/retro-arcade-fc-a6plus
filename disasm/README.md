@@ -1,11 +1,27 @@
-# Disassembly map
+# Disassembly maps
 
-This directory stores Git-tracked `da65` metadata for the reference
-[flash image](../docs/firmware.md) and the SPU ROM. Generated listings stay outside Git.
+This directory stores Git-tracked `da65` metadata for VT369 on-die ROMs
+and supported board flash dumps. Generated listings stay outside Git.
 
-## Mapped segments
+## Shared VT369 on-die ROM (`disasm/vt369/`)
 
-**Table 1.** Tracked `da65` segment files
+The first 2 KiB ([SPU ROM](../docs/spu-rom.md)) is identical across all observed VT369 mask ROMs.
+The second 2 KiB (`$1800–$1FFF` boot ROM) varies across three observed revisions.
+
+**Table 1.** Shared VT369 on-die map and symbols
+
+| File | Range | Role |
+| --- | --- | --- |
+| `vt369/spu_rom.info` | `0x000–0x7FF` → SPU `$4000–$47FF` | Stock ADPCM and synth driver (`CPU "vt3xx_spu"`) |
+| [vt369/spu_ram.inc](vt369/spu_ram.inc) | SPU ZP & shared RAM | Mailbox and voice state symbols |
+
+## A6Plus flash maps (`disasm/a6plus/`)
+
+Maps for the 8 MiB [A6Plus flash](../docs/boards/a6plus/firmware.md),
+using [a6plus/menu_ram.inc](a6plus/menu_ram.inc), [a6plus/loader_ram.inc](a6plus/loader_ram.inc)
+and [a6plus/cc65_crt.inc](a6plus/cc65_crt.inc).
+
+**Table 2.** A6Plus mapped flash segments
 
 | Segment | File offset | Size | CPU range | Role |
 | --- | --- | --- | --- | --- |
@@ -18,57 +34,29 @@ This directory stores Git-tracked `da65` metadata for the reference
 | `ram_0800` | `0x07723A` | `0x0771` | `$0800–$0F70` | Relocated SPI flasher, cache and stubs |
 | `ram_6000` | `0x076000` | `0x123A` | `$6000–$7239` | Relocated FAT/SD library code |
 | `ram_723a` | `0x074000` | `0x07AE` | `$723A–$79E7` | Relocated cc65 runtime helpers |
-| `spu_rom` | `0x000000` | `0x0800` | SPU `$4000–$47FF` | [SPU ROM driver](../docs/spu-rom.md) in the on-die dump |
 
-## Shared symbol files
+## GB-50 flash maps (`disasm/gb50_150/`)
 
-**Table 2.** Hardware and RAM equate files (`ASMINC` and `ca65`)
+Starter maps for the 16 MiB [GB-50 flash](../docs/boards/gb50_150/hardware.md),
+using [gb50_150/loader_ram.inc](gb50_150/loader_ram.inc).
 
-| File | Scope | Included by |
-| --- | --- | --- |
-| `src/inc/regs/*.inc` | NES and VT02+/VT36x register addresses | All segments (`spu_rom` uses only `spu.inc`) |
-| [menu_ram.inc](menu_ram.inc) | Menu zero page and RAM windows | `bank_7e`, `bank_7f` |
-| [loader_ram.inc](loader_ram.inc) | TF-card loader zero page and RAM | `bank_3c`–`3f`, `ram_*` |
-| [cc65_crt.inc](cc65_crt.inc) | cc65 runtime entry points in `ram_723a` | `bank_3c`–`3f`, `ram_*` |
-| [spu_ram.inc](spu_ram.inc) | SPU zero page, mailbox and voice state | `spu_rom` |
+**Table 3.** GB-50 mapped flash segments
 
-Runtime names come from exact code matches against [cc65 2.10](../docs/firmware.md#loader-toolchain).
-Internal `_printf` helpers in `bank_3f` use a `pf_` prefix.
-
-Every equate line in `*.inc` requires an inline `;` comment.
-Pinned `da65` crashes if an `ASMINC` equate omits a comment.
+| Segment | File offset | Size | CPU range | Role |
+| --- | --- | --- | --- | --- |
+| `bank_3f` | `0x07E000` | `0x2000` | `$E000–$FFFF` | Cold-boot reset (`$F859`) and vectors |
+| `bank_46` | `0x08C000` | `0x2000` | `$C000–$DFFF` | UART `$057B` init (`$CD5B`) and TX helper |
+| `bank_47` | `0x08E000` | `0x2000` | `$E000–$FFFF` | SD-card loader CRT0 (`$F1C6`) and vectors |
 
 ## Usage
 
-Render listings with the [disassembly CLI](../tools/README.md#disassembly)
-or run `da65` directly from the repository root:
+Render listings via [vt369 disasm](../tools/README.md#disassembly) (`--board` auto-detects known dumps):
 
 ```sh
-a6plus disasm private/flash.u3 --all --output-dir build/disasm
-da65 -i disasm/bank_7f.info private/flash.u3 > build/bank_7f.s
+vt369 disasm roms/a6plus/w25q64jv.u3 --all --output-dir build/disasm/a6plus
+vt369 disasm roms/gb50_150/w25q128jvsiq.bin --all --output-dir build/disasm/gb50_150
+vt369 disasm roms/a6plus/vt369_mask.bin --all --output-dir build/disasm/vt369
 ```
 
-Follow the [firmware-re workflow](../.agents/skills/firmware-re/SKILL.md)
-when adding labels or new segments. Never commit listings, raw bytes
-or commercial game names.
-
-## On-die ROM
-
-`spu_rom` needs the 4 KiB on-die ROM dump instead of the flash image.
-`--all` picks the maps that belong to the given image:
-
-```sh
-a6plus disasm private/vt369_mask.bin --all --output-dir build/disasm
-```
-
-`da65` lacks the [SPU opcodes](../docs/spu.md#memory-regions-and-isolation).
-Maps with `CPU "vt3xx_spu"` therefore need `a6plus disasm`.
-It prints them as `spu_*` macros from [spu_hw.inc](../src/inc/spu_hw.inc).
-
-The other half is the main-CPU [boot ROM](../docs/boot.md#stage-0-on-die-boot-rom).
-It has no map; disassemble it as a range:
-
-```sh
-a6plus disasm private/vt369_mask.bin \
-  --offset 0x800 --size 0x800 --start-addr 0x1800 --allow-unknown
-```
+Every `*.inc` equate line requires an inline `;` comment for pinned `da65`.
+Follow the [firmware-re workflow](../.agents/skills/firmware-re/SKILL.md) when extending maps.

@@ -1,4 +1,4 @@
-"""Synthetic CLI tests for the a6plus entry point."""
+"""Synthetic CLI tests for the vt369 entry point."""
 
 import contextlib
 import hashlib
@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import a6plus
+import vt369
 from firmware_tests import fixture as lcd_fixture
 from firmware_tests import games_fixture
 from ines_tests import HEADER, SIZE
@@ -18,7 +18,7 @@ from sdcard_tests import SLOT, make_fixture
 def run_cli(argv: list[str]) -> tuple[int, str, str]:
     stdout, stderr = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-        code = a6plus.main(argv)
+        code = vt369.main(argv)
     return code, stdout.getvalue(), stderr.getvalue()
 
 
@@ -66,7 +66,7 @@ class CliTests(unittest.TestCase):
         rom.write_bytes(b"not-an-ines-rom")
         code, out, err = run_cli(["rom", str(rom)])
         self.assertEqual((code, out), (1, ""))
-        self.assertIn("a6plus:", err)
+        self.assertIn("vt369:", err)
 
     def test_card_with_and_without_path(self):
         card = self.root / "card.img"
@@ -331,3 +331,18 @@ class CliTests(unittest.TestCase):
         )
         self.assertEqual((code, out), (1, ""))
         self.assertIn("--force", err)
+
+    def test_boards_command_and_board_flag_refusals(self):
+        code, out, err = run_cli(["boards"])
+        self.assertEqual((code, err), (0, ""))
+        ids = [b["id"] for b in json.loads(out)["boards"]]
+        self.assertIn("a6plus", ids)
+        self.assertIn("gb50_150", ids)
+
+        flash = self.root / "gb50.bin"
+        flash.write_bytes(games_fixture())
+        code, out, err = run_cli(
+            ["games", str(flash), "--board", "gb50_150", "--allow-unknown"]
+        )
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("no default menu offset", err)

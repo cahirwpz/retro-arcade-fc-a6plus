@@ -23,11 +23,11 @@ source ./activate
 make check
 ```
 
-`source ./activate` creates `.venv`, builds pinned `cc65`, installs Git hooks and puts `a6plus` on `PATH`.
+`source ./activate` creates `.venv`, builds pinned `cc65`, installs Git hooks and puts `vt369` on `PATH`.
 When `wine`, `7zip` and `curl` are present, it also installs `nintendulator`.
 
 ## Next steps
 
 - Build ROMs and TF card images: see [Homebrew](../src/README.md).
 - Inspect private dumps, disassemble banks or inject ROMs: see [Host tools](../tools/README.md).
-- Read VT369 and A6Plus technical docs: see [Documentation guide](../docs/README.md).
+- Read VT369 SoC and board technical docs: see [Documentation guide](../docs/README.md).

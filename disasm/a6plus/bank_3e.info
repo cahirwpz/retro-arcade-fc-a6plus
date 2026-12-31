@@ -15,8 +15,8 @@ ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
 ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
 ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
 ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
-ASMINC { FILE "disasm/loader_ram.inc"; };
-ASMINC { FILE "disasm/cc65_crt.inc"; };
+ASMINC { FILE "disasm/a6plus/loader_ram.inc"; };
+ASMINC { FILE "disasm/a6plus/cc65_crt.inc"; };
 
 LABEL { NAME "ldr_lcd_init";       ADDR $C000; COMMENT "Configure GPIO/LCDC and stream loader ST7789 table"; };
 LABEL { NAME "ldr_lcd_gpio_setup"; ADDR $C095; COMMENT "Configure port A-F directions and pin-mux for LCD"; };

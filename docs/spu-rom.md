@@ -1,7 +1,7 @@
 # SPU ROM driver
 
 How to prepare ADPCM samples and play audio using the stock 2 KiB [SPU](spu.md) ROM (`$4000–$47FF`).
-Main-CPU mailbox equates live in [vt_spu.inc](../src/inc/vt_spu.inc); SPU RAM labels live in [disasm/spu_ram.inc](../disasm/spu_ram.inc).
+Main-CPU mailbox equates live in [vt_spu.inc](../src/inc/vt_spu.inc); SPU RAM labels live in [disasm/vt369/spu_ram.inc](../disasm/vt369/spu_ram.inc).
 Details come from the live on-die ROM dump (`0x000–0x7FF`); playback is untested on hardware.
 
 ## ADPCM sample format

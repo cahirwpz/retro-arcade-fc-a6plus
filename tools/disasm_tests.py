@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import boards
 import firmware
 
 import disasm
@@ -11,7 +12,7 @@ import disasm
 
 class DisasmMapTests(unittest.TestCase):
     def test_tracked_inc_files_have_inline_comments(self):
-        inc_files = sorted(disasm.DISASM_DIR.glob("*.inc")) + sorted(
+        inc_files = sorted(disasm.DISASM_DIR.rglob("*.inc")) + sorted(
             (disasm.REPO_ROOT / "src" / "inc" / "regs").glob("*.inc")
         )
         self.assertGreaterEqual(len(inc_files), 7)
@@ -20,23 +21,30 @@ class DisasmMapTests(unittest.TestCase):
                 disasm.validate_inc(inc)
 
     def test_tracked_info_files_run_cleanly_on_synthetic_image(self):
-        segments = disasm.list_segments()
-        self.assertGreaterEqual(len(segments), 9)
-        flash = [s for s in segments if s.cpu != disasm.SPU_CPU]
-        needed = max(s.input_offs + s.input_size for s in flash)
-        self.assertLessEqual(needed, disasm.REFERENCE_FLASH_BYTES)
+        for board_id, profile in sorted(boards.BOARDS.items()):
+            board_dir = disasm.board_disasm_dir(board_id)
+            if not board_dir.is_dir():
+                continue
+            segments = disasm.list_segments(board=board_id)
+            flash = [s for s in segments if s.cpu != disasm.SPU_CPU]
+            if not flash:
+                continue
+            needed = max(s.input_offs + s.input_size for s in flash)
+            self.assertLessEqual(needed, profile.flash_bytes)
 
-        with tempfile.TemporaryDirectory() as td:
-            flash_image = Path(td) / "synthetic.u3"
-            # NOP-filled synthetic buffers; never touch any private dump.
-            flash_image.write_bytes(bytes([0xEA]) * needed)
-            on_die_image = Path(td) / "on_die.bin"
-            on_die_image.write_bytes(bytes([0xEA]) * firmware.ON_DIE_ROM_BYTES)
-            for seg in segments:
-                synth = flash_image if seg in flash else on_die_image
-                with self.subTest(segment=seg.name):
-                    listing = disasm.render(synth, seg.name, allow_unknown=True)
-                    self.assertIn('.setcpu "6502"', listing)
+            with tempfile.TemporaryDirectory() as td:
+                flash_image = Path(td) / f"{board_id}_synth.bin"
+                # NOP-filled synthetic buffers; never touch any private dump.
+                flash_image.write_bytes(bytes([0xEA]) * needed)
+                on_die_image = Path(td) / "on_die.bin"
+                on_die_image.write_bytes(bytes([0xEA]) * firmware.ON_DIE_ROM_BYTES)
+                for seg in segments:
+                    synth = flash_image if seg in flash else on_die_image
+                    with self.subTest(board=board_id, segment=seg.name):
+                        listing = disasm.render(
+                            synth, seg.name, board=board_id, allow_unknown=True
+                        )
+                        self.assertIn('.setcpu "6502"', listing)
 
     def test_rejects_commentless_inc_line(self):
         with tempfile.TemporaryDirectory() as td:

@@ -4,21 +4,21 @@ Primary audience: **homebrew authors** targeting VT369 consoles.
 Secondary audience: **hardware hackers** probing boards, reversing firmware or recovering flash.
 
 Familiarity with 6502 assembly and NES hardware ([NESdev Wiki](https://www.nesdev.org/wiki/Nesdev_Wiki)) is assumed.
-These pages document VT369 and board-specific mental models, data formats and protocols.
-Raw register addresses live in `src/inc/regs/`, bit masks in `src/inc/` and RAM maps in `disasm/*_ram.inc`.
+These pages cover VT369 mental models, data formats and board protocols.
+Register addresses live in `src/inc/regs/`, bit masks in `src/inc/` and RAM maps in `disasm/*/*_ram.inc`.
 
 Check [evidence labels](references.md#evidence) before trusting any claim on live hardware.
 
 ## Start here
 
-- **Homebrew authors:** [hardware](hardware.md), [init](init.md) and [sd-card](sd-card.md), then the VT369 programming reference below and [src](../src/README.md).
-- **Hardware hackers:** [hardware](hardware.md), [boot](boot.md) and [firmware](firmware.md), then [panel](panel.md), [recovery](recovery.md), [todo](todo.md), [disasm](../disasm/README.md) and [tools](../tools/README.md).
+- **Homebrew authors:** [A6Plus hardware](boards/a6plus/hardware.md), [init](boards/a6plus/init.md) and [sd-card](boards/a6plus/sd-card.md), then the VT369 SoC docs and [src](../src/README.md).
+- **Hardware hackers:** [consoles.json](consoles.json), [A6Plus](boards/a6plus/boot.md), [GB-50](boards/gb50_150/hardware.md), [recovery](recovery.md), [disasm](../disasm/README.md) and [tools](../tools/README.md).
 
-## All documents
+## VT369 SoC reference
 
-Each fact has one owner page. VT369 SoC docs stay separate from concrete A6Plus board notes.
+Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 
-**Table 1.** VT369 SoC programming reference
+**Table 1.** VT369 SoC programming and recovery reference
 
 | Page | Question answered |
 | --- | --- |
@@ -30,18 +30,18 @@ Each fact has one owner page. VT369 SoC docs stay separate from concrete A6Plus 
 | [spu.md](spu.md) | How do I write, build and boot custom audio code on the VT3xx SPU? |
 | [spu-rom.md](spu-rom.md) | How do I prepare 25-byte ADPCM frames and use the stock SPU ROM? |
 | [uart.md](uart.md) | How do I emit one-wire TX UART logs and read stock trace codes? |
+| [recovery.md](recovery.md) | How do I de-brick a VT369 board via 24C16 I²C or 3.3 V SPI? |
 
-**Table 2.** A6Plus console, firmware, recovery and provenance
+## Supported boards and provenance
 
-| Page | Question answered |
+Board-specific docs live under `docs/boards/<id>/`.
+
+**Table 2.** Board profiles, console registry and project tracking
+
+| Page | Scope |
 | --- | --- |
-| [hardware.md](hardware.md) | What is on the A6Plus console, and where should homebrew start? |
-| [init.md](init.md) | What hardware state does my `RESET` vector inherit from stock firmware? |
-| [sd-card.md](sd-card.md) | How do I boot `/GAMES` ROMs, use SDHC DMA safely or inject stock cards? |
-| [boot.md](boot.md) | How does cold boot reach `"GAMETABL"` staging, and what bricks flash? |
-| [firmware.md](firmware.md) | What is the 8 MiB flash fingerprint, layout, toolchain and specimen diff? |
-| [panel.md](panel.md) | How is the A6Plus LCD driven, and what must a replacement match? |
-| [recovery.md](recovery.md) | How do I de-brick a board via 24C16 TF-slot boot or 3.3 V SPI? |
-| [consoles.json](consoles.json) | Which VT369/VT36x consoles exist, and how do their boards differ? |
-| [todo.md](todo.md) | What SoC behavior or board measurements still need live verification? |
-| [references.md](references.md) | What are the external sources and evidence labels for all claims? |
+| [boards/a6plus/hardware.md](boards/a6plus/hardware.md) | A6Plus board overview ([init](boards/a6plus/init.md), [sd-card](boards/a6plus/sd-card.md), [boot](boards/a6plus/boot.md), [firmware](boards/a6plus/firmware.md), [panel](boards/a6plus/panel.md)) |
+| [boards/gb50_150/hardware.md](boards/gb50_150/hardware.md) | GB-50 Retro Station 16 MiB QSPI + SD-card board profile |
+| [consoles.json](consoles.json) | Machine-readable VT369/VT36x console registry (100 entries) |
+| [todo.md](todo.md) | Open silicon behavior and hardware probing tasks |
+| [references.md](references.md) | External sources and evidence labels for all claims |

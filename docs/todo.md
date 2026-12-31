@@ -29,6 +29,6 @@ When finished, update the owning page and delete the item here.
 ## Hardware probing
 
 - [ ] Match printed A6Plus buttons to `$4016` pad bits (`tester` test 10; owner reports mismatch).
-- [ ] Measure [panel](panel.md) supply, backlight, FPC pinout, bus width/polarity and read panel ID.
-- [ ] Tap Port A bit 7 to measure [UART](uart.md) baud rate and clock crystal (`$057B`).
+- [ ] Measure A6Plus [panel](boards/a6plus/panel.md) supply, backlight, FPC pinout, bus width/polarity and read panel ID.
+- [ ] Tap Port A bit 7 to confirm [UART](uart.md) `115200 8N1` baud rate and crystal (`$057B`).
 - [ ] Confirm `W25Q64JV` JEDEC RDID (`EF 40 17`) and test external 24C16 TF-slot [recovery](recovery.md).

@@ -1,40 +1,50 @@
 # retro-arcade-fc-a6plus
 
-Homebrew documentation, tools and original 6502 ROMs for cheap VT369 consoles.
-First supported board: Retro Arcade FC A6Plus (also sold as Powkiddy A6 Plus).
+Building an open, hardware-verified VT369 programmer's reference, 6502 toolchain and multi-board RE tools.
+Familiarity with 6502 assembly and NES hardware ([NESdev Wiki](https://www.nesdev.org/wiki/Nesdev_Wiki)) is assumed.
 
 ## Why VT369?
 
-Inside a budget handheld sits a 6502-compatible SoC built on a familiar NES/MMC3 core.
-If you know 6502 and NES architecture ([NESdev Wiki](https://www.nesdev.org/wiki/Nesdev_Wiki)), you get major upgrades:
+Inside many budget handhelds sits a VT369 chip built on a familiar NES core.
+Beyond plain NES mode, the silicon adds major hardware upgrades:
 
-- **3× 6502 (`CPU5M`):** 4 KiB RAM, 8 KiB WRAM, direct VRAM/CGRAM, bulk DMA and mul/div ALU.
-- **Extended video:** packed 4bpp/8bpp tiles, 512-colour RGB555 palettes and 128 sprites.
-- **Second 6502-like SPU:** 6 KiB private RAM, hardware ADPCM/synth decoder, channel summer and stereo DACs.
-- **Zero-mod deployment:** boot `/GAMES/*.NES` from FAT16/32 TF cards, with raw SDHC DMA and TX UART.
+- **3× faster 6502 (`CPU5M`):** 4 KiB RAM, 8 KiB WRAM, direct VRAM, bulk DMA and ALU.
+- **Expanded banking:** MMC3-compatible switching layered under OneBus registers and outer banks up to 32 MiB.
+- **Extended video:** chunky 4bpp/8bpp tiles, 256 BG + 256 sprite RGB555 colours and 128 sprites.
+- **Dedicated sound CPU (SPU):** second 6502-like audio core with 6 KiB RAM, ADPCM decoder and DACs.
+- **Board peripherals:** SDHC DMA, debug UART and, on TF-slot boards, zero-mod `/GAMES/*.NES` boot.
 
-Reusable VT369 SoC docs live separately from board-specific notes, ready for future VT369/VT36x PCBs.
+## What this repo offers—and what is still open
 
-## Real silicon status
+VRT published no VT369 datasheet, and real silicon already contradicts MAME and NintendulatorNRS.
+We reverse-engineer firmware and probe live hardware to build an evidence-backed reference and toolkit:
 
-Live VT369 silicon already diverges from MAME and NintendulatorNRS on SPU timing, opcodes and audio blocks.
+- **Ready to reuse:** complete NES/VT369 `ca65` headers, ROM templates, test ROMs and multi-board RE tools.
+- **Verified on one A6Plus unit:** `/GAMES` boot, 3× speed, custom SPU code, SDHC DMA and dumps.
+- **Disassembled, untested on silicon:** extended video, bulk DMA, ALU, stock SPU ROM and 24C16 recovery.
+- **Honest scope:** bare-metal 6502 assembly (`ca65`/`ld65`), not a C game SDK; open items live in [docs/todo.md](docs/todo.md).
 
-**Table 1.** Verified silicon capabilities and open hardware work (A6Plus specimen)
+## Supported boards
 
-| Area | Status | Evidence |
-| --- | --- | --- |
-| Main CPU & banking | VT369 confirmed (4 KiB ROM dumped); 3× [CPU5M](docs/cpu.md); MMC3 `/GAMES` boot | Verified on hardware |
-| Video & VRAM | Direct `$3000`/`$5000` mirrors, [bulk DMA](docs/vram.md) and [extended video](docs/video.md) | Disassembled; live test open |
-| Sound CPU ([SPU](docs/spu.md)) | Custom SPU code, 6 KiB RAM, `BRA`, summer and 10.74 MHz timer | Verified on hardware |
-| Storage ([SD](docs/sd-card.md) / flash) | FAT16/32 `/GAMES` boot; SDHC read/write DMA; 8 MiB `W25Q64JV` readback | Verified on hardware |
-| Board & recovery | ST7789 [panel](docs/panel.md) tables; TX [UART](docs/uart.md); 24C16/SPI [recovery](docs/recovery.md) | Disassembled; probing open |
-| Toolchain & maps | `ca65`/`ld65` ROMs, `a6plus` CLI and 10 tracked `da65` maps | Working via `source ./activate` |
+Reusable VT369 SoC docs live in `docs/`; board-specific notes live under `docs/boards/`.
+Only 2 of 100 audited consoles have a TF slot; the rest need a SPI flasher.
+
+**Table 1.** Board profiles and console registry status
+
+| Target | Flash & deploy | Docs & maps | Status |
+| --- | --- | --- | --- |
+| `a6plus` (A6Plus) | 8 MiB SPI + TF `/GAMES` | [docs](docs/boards/a6plus/hardware.md), [maps](disasm/README.md) | Verified on one specimen |
+| `gb50_150` (GB-50) | 16 MiB QSPI + TF `/GAMES` | [docs](docs/boards/gb50_150/hardware.md), [maps](disasm/README.md) | Reference dump only |
+| Other VT369/VT36x | SPI or parallel flash | [consoles.json](docs/consoles.json) | 100 MAME sets audited |
 
 ## Start here
 
-- **Homebrew authors:** [Documentation guide](docs/README.md) and [Homebrew ROMs](src/README.md).
-- **Hardware hackers:** [Disassembly maps](disasm/README.md), [Host tools](tools/README.md) and [Open tasks](docs/todo.md).
-- **Environment & rules:** [Host setup](setup/README.md) and [Working rules](AGENTS.md).
+New to this repository? Pick your starting track:
+
+- **Build homebrew:** install the toolchain ([Host setup](setup/README.md)), then read [docs](docs/README.md) and [ROM templates](src/README.md).
+- **Reverse-engineer a board:** explore the [console registry](docs/consoles.json), [disassembly maps](disasm/README.md) and [host tools](tools/README.md).
+- **Help prove real silicon:** run our test ROM ([src](src/README.md)) or pick an open probe in [todo](docs/todo.md).
+- **Repository rules:** see [Working rules](AGENTS.md) for evidence labels and contribution boundaries.
 
 ## Scope
 

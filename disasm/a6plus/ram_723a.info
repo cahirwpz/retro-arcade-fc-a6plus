@@ -15,7 +15,7 @@ ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
 ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
 ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
 ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
-ASMINC { FILE "disasm/loader_ram.inc"; };
-ASMINC { FILE "disasm/cc65_crt.inc"; };
+ASMINC { FILE "disasm/a6plus/loader_ram.inc"; };
+ASMINC { FILE "disasm/a6plus/cc65_crt.inc"; };
 
 RANGE { START $723A; END $79E7; TYPE Code; };

@@ -1,0 +1,28 @@
+# GB-50 bank $46 (file 0x08C000-0x08DFFF -> CPU $C000-$DFFF)
+# SD-card loader bank containing UART ($057B / 115200 8N1) init and TX routines.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $C000;
+    INPUTOFFS   $08C000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/ppu.inc"; };
+ASMINC { FILE "src/inc/regs/apu.inc"; };
+ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
+ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
+ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
+ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
+ASMINC { FILE "disasm/gb50_150/loader_ram.inc"; };
+
+LABEL { NAME "uart_init";       ADDR $CD5B; COMMENT "Mux Port A bit 7 and set UART divider $057B (115200 8N1)"; };
+LABEL { NAME "uart_hex_digits"; ADDR $CE38; COMMENT "Uppercase ASCII hex digit lookup table"; };
+LABEL { NAME "uart_putc";       ADDR $CE4B; COMMENT "Write A to VT_UART_TX and wait for VT_UART_TX_RDY"; };
+
+RANGE { START $C000; END $CD5A; TYPE ByteTable; };
+RANGE { START $CD5B; END $CE37; TYPE Code; };
+RANGE { START $CE38; END $CE47; TYPE ByteTable; };
+RANGE { START $CE48; END $CE55; TYPE Code; };
+RANGE { START $CE56; END $DFFF; TYPE ByteTable; };

@@ -66,10 +66,3 @@ repos:
         language: system
         files: ^tools/.*\.py$
         pass_filenames: false
-
-      - id: dumper-unittest
-        name: dumper unittest
-        entry: .venv/bin/python3 -m unittest discover -s src/roms/dumper -p '*_tests.py'
-        language: system
-        files: ^(src/roms/dumper|tools)/.*\.py$
-        pass_filenames: false

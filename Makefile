@@ -6,18 +6,27 @@ MAME ?= mame
 BUILD := build
 DOCS := README.md AGENTS.md docs disasm .agents tools src checks
 TEST_DIRS := checks tools
+SMOKE_ROMS := $(BUILD)/dumper.nes $(BUILD)/tester.nes
+CARD_IMG := $(BUILD)/card.img
 
-include src/mk/rom.mk
-include src/roms/hello/rom.mk
-include src/roms/dumper/rom.mk
+.PHONY: all dumper tester card verify-rom smoke-nes test docs-check check clean
 
-.PHONY: all check test docs-check verify-rom smoke-nes clean
+all:
+	$(MAKE) -C src
 
-all: $(ROMS)
+dumper tester:
+	$(MAKE) -C src $@
 
-verify-rom: $(VERIFY_TARGETS)
+card: all
+	$(PYTHON) tools/mkcard.py --dumper-slots \
+		--rom DMP:$(BUILD)/dumper.nes \
+		--rom TST:$(BUILD)/tester.nes \
+		--output $(CARD_IMG) --force
 
-smoke-nes: $(SMOKE_ROMS)
+verify-rom: all
+	$(MAKE) -C src verify
+
+smoke-nes: all
 	@PATH="$$PATH:/usr/games"; \
 	if ! command -v $(MAME) >/dev/null 2>&1; then \
 		echo "smoke-nes: $(MAME) not found (optional: sudo apt install mame)"; \
@@ -48,5 +57,3 @@ check: docs-check test verify-rom
 
 clean:
 	rm -rf $(BUILD)
-
--include $(DEPS)

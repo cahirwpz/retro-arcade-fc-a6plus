@@ -8,15 +8,11 @@
 .include "vt_sys.inc"
 .include "vt_gpio.inc"
 .include "vt_storage.inc"
+.include "console.inc"
 
 ; Zero page (defined in main.s)
-.globalzp ptr_lo, ptr_hi
-.globalzp tmp0, tmp1, tmp2, tmp3
-.globalzp cur_lo, cur_hi
 .globalzp hex_off, hex_rows
-.globalzp row_cur, col_cur
 .globalzp page_id
-.globalzp pad_cur, pad_prev, pad_new
 .globalzp fb_base_lo, fb_base_hi, fb_src_lo, fb_src_hi
 .globalzp sd_is_sdhc, sd_rca_lo, sd_rca_hi, sd_err_step
 .globalzp sd_lba, sd_arg
@@ -42,11 +38,6 @@ SD_DMA_BUF = $7A00
 .global slot_mask_lba, slot_flash_lba
 .global mask_sentinel, flash_sentinel
 
-; Console / PPU / joypad (console.s)
-.global wait_vblank, read_pad
-.global ppu_off, ppu_on, set_backdrop, clear_screen, set_cursor
-.global putc, puts, print_hex, print_8hex, print_u32, print_4raw
-
 ; Memory & flash probes (probe_mem.s)
 .global probe_mask_rom, probe_flash_xip, install_flash_512_stub
 
@@ -61,22 +52,3 @@ SD_DMA_BUF = $7A00
 
 ; Screen renderers (ui.s)
 .global draw_current_page, draw_flash_progress
-
-.macro SET_PTR addr
-    lda #<(addr)
-    sta ptr_lo
-    lda #>(addr)
-    sta ptr_hi
-.endmacro
-
-.macro PUTS_ADDR label
-    SET_PTR label
-    jsr puts
-.endmacro
-
-.macro PRINT_STR row, col, label
-    ldy #row
-    ldx #col
-    jsr set_cursor
-    PUTS_ADDR label
-.endmacro

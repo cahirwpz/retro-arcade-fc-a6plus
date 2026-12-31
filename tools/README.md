@@ -76,7 +76,7 @@ It does not list games or extract their content.
 ```sh
 make verify-rom
 python3 tools/a6plus.py inject private/card.img \
-  --path /BACK/CLTNE.JBQ --rom build/hello.nes \
+  --path /BACK/CLTNE.JBQ --rom build/tester.nes \
   --expect-offset 0x143000 --output private/test-card.img
 ```
 
@@ -93,6 +93,22 @@ It preserves the header, FAT and directory entries.
 It does not check the whole filesystem for cross-linked files.
 
 Use a spare card and back up the console flash before testing.
+
+## Card image builder
+
+```sh
+make card
+python3 tools/mkcard.py --dumper-slots \
+  --rom DMP:build/dumper.nes --rom TST:build/tester.nes \
+  --output build/card.img --force
+```
+
+`mkcard.py` builds a fresh MBR + FAT16 card image.
+It writes content-hashed `/GAMES/<PFX>xxxx.NES` names to bust the `GAMETABL` cache.
+
+Pass `--dumper-slots` to add `/MASKROM.BIN` and `/FLASH.BIN` and patch
+any embedded `A6PCFG01` block.
+The name hash then also covers the card size and slot layout.
 
 ## Tests
 

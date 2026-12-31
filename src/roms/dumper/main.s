@@ -220,7 +220,7 @@ main_loop:
 ; ----------------------------------------------------------------------------
 .segment "RODATA"
 
-; Patched in the card copy by `src/roms/dumper/mkcard.py` (magic + mask_lba + flash_lba).
+; Patched in the card copy by `tools/mkcard.py` (magic + mask_lba + flash_lba).
 slot_cfg:
     .byte "A6PCFG01"
 slot_mask_lba:
@@ -248,7 +248,7 @@ palette:
 .word interrupt, reset, interrupt
 
 .segment "CHR"
-.incbin "assets/base7mono8x8.chr"
+.incbin "base7mono8x8.chr"
 .res $8000 - $1000, 0
 
 .segment "PRGPAD"

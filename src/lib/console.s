@@ -1,6 +1,8 @@
-; PPU text rendering, vblank wait, and joypad polling.
+; Shared PPU text rendering, vblank wait, and joypad polling helpers.
 
-.include "dumper.inc"
+.include "ppu.inc"
+.include "apu.inc"
+.include "console.inc"
 
 .segment "CODE"
 

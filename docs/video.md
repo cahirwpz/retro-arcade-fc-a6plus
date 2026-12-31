@@ -13,7 +13,8 @@ Unlike NES planar 2bpp tiles, VT369 extended modes fetch linear chunky pixels fr
 - **Packed 4bpp (8×8):** 32 bytes per tile, 4 bytes per row, two pixels per byte.
   Low nibble is left, high nibble is right; colour 0 is transparent across 16-colour subpalettes.
 - **Packed 8bpp (8×8):** 64 bytes per tile, indexing all 256 colours directly (colour 0 transparent).
-- **Large sprites:** 16×16 4bpp and 8×16 8bpp sprites use 128 bytes (16 rows × 8 bytes).
+- **Large sprites (`$201D` `W16`/`H16`):** `8×8`, `16×8` (4bpp), `8×16` and `16×16` (128 B in 4bpp).
+  Reference dumps use `16×8` 4bpp (`240in1ar` `$0B`) and `16×16` 8bpp (`rtvgc300` `$201C=$22`, `$201D=$0F`).
 - **NTRAM sprites:** `VT_SPR_TILE_SRC` fetches 32-byte 4bpp sprite tiles from NTRAM (`$3400–$39FF`).
   Keep BG off (`PPUMASK=$10`) under horizontal mirroring because `$3400` aliases nametable 0.
 

@@ -54,8 +54,8 @@ VT_VID0_NES      = VT_VID0_BG_1K | VT_VID0_SPR_1K ; $88: set by the launcher for
 
 ; --- VT_EXT_VID1 ($201D) bits (R14; $09 in bank_7f page 1) ---
 VT_VID1_SPR_128  = %00000001    ; bit 0: 128 sprites and $2008 OAM page select
-VT_VID1_SPR_W16  = %00000010    ; bit 1: 16-pixel-wide 4bpp (0 = 8-pixel-wide)
-VT_VID1_SPR_H16  = %00000100    ; bit 2: 16-line sprites, 128-byte tiles
+VT_VID1_SPR_W16  = %00000010    ; bit 1: 16-pixel-wide sprites (4bpp in R14; 8bpp $0F in rtvgc300)
+VT_VID1_SPR_H16  = %00000100    ; bit 2: 16-line sprites (128B 4bpp/8x16; 16x16 8bpp open)
 VT_VID1_SPR_NEG  = %00001000    ; bit 3: attr b7-6 are Y/X sign, not flips; b5 is
                                 ; palette bit 2, not priority (R1, R14)
 VT_SPR_TILE_HI   = %00011100    ; sprite attr b4-2: tile number bits 10-8 (R1, R14)

@@ -36,8 +36,9 @@ Enable counting and IRQ, then ack inside the ISR before `RTI`.
 All audio ports from `$2205` to `$2803` are big-endian; the low write triggers or latches.
 A multi-channel driver (like [spu-rom](spu-rom.md)) runs three stages per timer IRQ:
 
-1. **Decode:** Point the decoder at an 8-byte RAM slot ([spu_hw.inc](../src/inc/spu_hw.inc)).
-   Page `$98` decodes ADPCM and `$18` drives synth; poll busy and store samples little-endian.
+1. **Decode:** Point `$2400:$2401` at an 8-byte RAM slot ([spu_hw.inc](../src/inc/spu_hw.inc)).
+   `$2400` packs RAM page (`b4–0`), decoder select (`b7`: ADPCM/synth) and unknown `b6–5`.
+   Poll busy and store samples little-endian.
 2. **Mix:** Point the summer at those contiguous little-endian words (low write clears) and strobe per channel.
    The output register is writable, so double and clip in place.
 3. **Output:** Write high byte then low byte to each 16-bit signed stereo R-2R DAC.

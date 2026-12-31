@@ -35,10 +35,11 @@ SPU_ADD_TRIG0     = $2288       ; write adds the next word (console; first strob
 SPU_ADD_TRIG1     = $22B6       ; write adds the next word (console; later strobes in the ROM)
 
 ; --- VT369 ADPCM & synth decoder ($2400-$2404; R1, live SPU ROM) ---
-; The live ROM uses page $98 for ADPCM and $18 ORed with a mailbox byte for synth
-; voices. On the console page $18 left an ADPCM slot untouched and returned zero, so
-; the high address bits select the decoder. R1/R14 ignore them.
-SPU_ADPCM_ADDR_HI = $2400       ; ADPCM state/data address high
+; SPU RAM is 8 KiB ($0000-$1FFF), so $2400 bits 4-0 pick the RAM page ($18 =
+; $1800-$18FF). Bit 7 selects the decoder on silicon: 1 ($98) decodes ADPCM,
+; while 0 ($18) left an ADPCM slot untouched and returned zero. Bits 6-5 are
+; unknown (SROM_SYN_PAGE is ORed into $2400). R1/R14 mask with &$1FFF.
+SPU_ADPCM_ADDR_HI = $2400       ; decoder select (b7, b6-5 unknown) | SPU RAM page (b4-0)
 SPU_ADPCM_ADDR_LO = $2401       ; ADPCM state/data address low (write starts decode)
 SPU_ADPCM_RES_HI  = $2402       ; decoded 16-bit sample high (R)
 SPU_ADPCM_RES_LO  = $2403       ; decoded 16-bit sample low (R)

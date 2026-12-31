@@ -14,6 +14,7 @@ When finished, update the owning page and delete the item here.
 ## Video
 
 - [ ] Run [tester](../src/README.md) tests 5–6: RGB555, packed 4bpp/8bpp, `$2008` vs. `$4201` 128-sprite DMA and VT03 4bpp sprites.
+- [ ] Test `$201C=$22` + `$201D=$0F` for `16×16` 8bpp sprites (`rtvgc300` uses it; R14 caps 8bpp at `8×16`).
 - [ ] Check whether the `$2010=$80` split palette is RGB555 (R14) or VT03 12-bit (R1).
 - [ ] Confirm `$201E` bit 3 gates `$5200` aliasing on silicon, and identify `$201E` bit 1.
 - [ ] Check whether `$201E` bit 4 mutes the APU (test 7); the launcher sets it.
@@ -24,7 +25,7 @@ When finished, update the owning page and delete the item here.
 - [ ] Check SPU flash bank-end wrap (R14) vs. carry (R1), and test `$B7` (`spu_ldabank_aby`).
 - [ ] Map faster-than-6502 SPU instructions and test the `$2114–$2117` Port B mirror (R14).
 - [ ] Verify 2× ADPCM volume scaling (test 9) and run the stock [SPU ROM](spu-rom.md) on hardware.
-- [ ] Decode SPU DSP registers `$2810–$2832` and the synth voice waveform format ([spu-rom](spu-rom.md#unclear-behavior)).
+- [ ] Probe `$2400` bits 6–5, decode `$2810–$2832` DSP and identify the bit-7=0 synth slot format ([spu-rom](spu-rom.md#unclear-behavior)).
 
 ## Hardware probing
 

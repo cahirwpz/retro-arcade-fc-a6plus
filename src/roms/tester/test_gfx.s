@@ -1,48 +1,19 @@
 ; Test 5: VT369 RGB555, packed 4bpp (RAM & ROM), and packed 8bpp BG graphics.
-; Controls: LEFT/RIGHT cycle modes 0..3, B returns to main menu.
+; Guided steps (steps.s): the cards say what each mode must show.
 
 .include "tester.inc"
-
-GFX_MODE_COUNT = 4
 
 .segment "TEST_CODE"
 
 .proc run_test_gfx
-    lda #0
-    sta sub_mode
-@draw:
-    jsr apply_gfx_mode
-@loop:
-    jsr wait_vblank
-    jsr read_pad
-    lda pad_new
-    and #BUTTON_B
-    bne @exit
-    lda pad_new
-    and #BUTTON_RIGHT
-    beq @chk_left
-    inc sub_mode
-    lda sub_mode
-    cmp #GFX_MODE_COUNT
-    bcc @draw
-    lda #0
-    sta sub_mode
-    jmp @draw
-@chk_left:
-    lda pad_new
-    and #BUTTON_LEFT
-    beq @loop
-    dec sub_mode
-    bpl @draw
-    lda #(GFX_MODE_COUNT - 1)
-    sta sub_mode
-    jmp @draw
-@exit:
+    RUN_STEPS CARD_GFX, 4, apply_gfx_mode, 0
+    sta test_status+4
     rts
 .endproc
 
-; Reset extended video state and render the currently selected sub_mode (0..3).
+; Reset extended video state and render mode A (0..3).
 .proc apply_gfx_mode
+    sta sub_mode
     jsr restore_safe_state
     lda sub_mode
     beq @m0
@@ -122,14 +93,6 @@ GFX_MODE_COUNT = 4
     sta PPUDATA
     dex
     bne @attr
-
-    PRINT_STR 14, 2, str_g0_note1
-    PRINT_STR 15, 2, str_g0_note2
-    PRINT_STR 18, 2, str_g0_m1
-    PRINT_STR 19, 2, str_g0_m2
-    PRINT_STR 20, 2, str_g0_m3
-    PRINT_STR 23, 2, str_g_rule
-    PRINT_STR 24, 2, str_g_keys
 
     SET_PTR rgb555_m0_pal
     jsr load_split_palette
@@ -449,12 +412,6 @@ rgb555_16_pal:
     .word $1084, $2108, $318C, $4210 ; 8..11: dark->mid grey
     .word $5294, $6318, $739C, $7FFF ; 12..15: light grey->white
 
-str_g0_title: .asciiz "TEST 5: GFX M0 (COLCOMP)"
+str_g0_title: .asciiz "5.1 RGB555 COLORS"
 str_g_rule:   .asciiz "----------------------------"
 str_g0_cols:  .asciiz "001F    03E0    7C00"
-str_g0_note1: .asciiz "EXPECT 001F=BLU 03E0=GRN"
-str_g0_note2: .asciiz "       7C00=RED (RGB555)"
-str_g0_m1:    .asciiz "RIGHT-> M1: 4BPP SPR ($3400)"
-str_g0_m2:    .asciiz "        M2: 4BPP ROM ($2020)"
-str_g0_m3:    .asciiz "        M3: 8BPP 256C ($201C)"
-str_g_keys:   .asciiz "LEFT/RIGHT:MODE   B:MENU"

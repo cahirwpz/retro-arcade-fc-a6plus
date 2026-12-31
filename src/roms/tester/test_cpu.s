@@ -136,9 +136,9 @@ cpu_6000_ok:    .res 1
     lda #1
     sta cpu_6000_ok
 
+    ; Missing $6000 ROM is a finding, not an error: only R1 and R14 describe it.
 @status:
     lda cpu_5m_ok
-    and cpu_6000_ok
     beq @err
     lda #STAT_OK
     sta test_status+1
@@ -282,7 +282,12 @@ bank6000_stub_end:
     ; $6000 WRAM vs ROM
     PRINT_STR 14, 2, str_6k_hdr
     lda cpu_6000_ok
-    jsr print_pass_fail
+    beq @absent
+    PUTS_ADDR str_6k_yes
+    jmp @bytes
+@absent:
+    PUTS_ADDR str_6k_no
+@bytes:
     PRINT_HEX4_AT 16, 3, str_wpre, cpu_wram_pre
     PRINT_HEX4_AT 17, 3, str_b04, cpu_rom_b04
     PRINT_HEX4_AT 18, 3, str_b05, cpu_rom_b05
@@ -311,6 +316,8 @@ str_1x:        .asciiz "$21 (1X) LOOPS: "
 str_5m:        .asciiz "$A1 (5M) LOOPS: "
 str_rat:       .asciiz "  ~"
 str_6k_hdr:    .asciiz "$6000 ROM ($4112): "
+str_6k_yes:    .asciiz "PRESENT"
+str_6k_no:     .asciiz "ABSENT"
 str_wpre:      .asciiz "WRAM PRE : "
 str_b04:       .asciiz "BANK $04 : "
 str_b05:       .asciiz "BANK $05 : "

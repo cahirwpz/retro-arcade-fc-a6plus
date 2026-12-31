@@ -1,63 +1,26 @@
 ; Test 6: VT369 extended sprites ($2008, $201E b2, $201D, $2022, $4201)
 ; and legacy VT03 4bpp/16px sprites ($2010).
-; Controls: LEFT/RIGHT cycle modes 0..2, A toggles 4bpp/8bpp in M1,
-; SELECT toggles $2008+$4014 vs $4201 DMA in M1, B returns to menu.
+; Guided steps (steps.s): the cards say what each step must show.
 
 .include "tester.inc"
-
-SPR_MODE_COUNT = 3
 
 .segment "TEST_CODE"
 
 .proc run_test_spr
-    lda #0
-    sta sub_mode
-    sta aux_flag                ; bit0: 0=16x16 4bpp, 1=8x16 8bpp; bit1: 0=$2008, 1=$4201
-@draw:
-    jsr apply_spr_mode
-@loop:
-    jsr wait_vblank
-    jsr read_pad
-    lda pad_new
-    and #BUTTON_B
-    bne @exit
-    lda pad_new
-    and #BUTTON_RIGHT
-    beq @chk_left
-    inc sub_mode
-    lda sub_mode
-    cmp #SPR_MODE_COUNT
-    bcc @draw
-    lda #0
-    sta sub_mode
-    jmp @draw
-@chk_left:
-    lda pad_new
-    and #BUTTON_LEFT
-    beq @chk_a
-    dec sub_mode
-    bpl @draw
-    lda #(SPR_MODE_COUNT - 1)
-    sta sub_mode
-    jmp @draw
-@chk_a:
-    lda pad_new
-    and #BUTTON_A
-    beq @chk_sel
-    lda aux_flag
-    eor #$01
-    sta aux_flag
-    jmp @draw
-@chk_sel:
-    lda pad_new
-    and #BUTTON_SELECT
-    beq @loop
-    lda aux_flag
-    eor #$02
-    sta aux_flag
-    jmp @draw
-@exit:
+    RUN_STEPS CARD_SPR, 6, apply_spr_step, 0
+    sta test_status+5
     rts
+.endproc
+
+; Render step A: 0 = mode 0, 1-4 = mode 1 with aux_flag 0-3, 5 = mode 2.
+; aux_flag bit 0: 0 = 16x16 4bpp, 1 = 8x16 8bpp; bit 1: 0 = $2008+$4014, 1 = $4201.
+.proc apply_spr_step
+    tax
+    lda spr_step_mode,x
+    sta sub_mode
+    dex
+    stx aux_flag                ; used by mode 1 only
+    jmp apply_spr_mode
 .endproc
 
 .proc apply_spr_mode
@@ -75,20 +38,11 @@ SPR_MODE_COUNT = 3
 
 ; ----------------------------------------------------------------------------
 ; Mode 0: Standard 2C02 64-sprite OAM + split COLCOMP palette ($3F00/$3F80)
-; Also prints legend for Mode 1 backdrop colors.
 ; ----------------------------------------------------------------------------
 .proc spr_mode0_2c02_rgb555
     jsr clear_screen
     PRINT_STR 2, 2, str_s0_title
     PRINT_STR 3, 2, str_s_rule
-    PRINT_STR 5, 2, str_s0_sub
-    PRINT_STR 13, 2, str_s0_m1a
-    PRINT_STR 14, 2, str_s0_m1b
-    PRINT_STR 15, 2, str_s0_m1c
-    PRINT_STR 16, 2, str_s0_m1d
-    PRINT_STR 18, 2, str_s0_m2
-    PRINT_STR 23, 2, str_s_rule
-    PRINT_STR 24, 2, str_s_keys
 
     ; Place 16 standard 8x8 sprites in 2 rows (Y=64, 80) using TILE_FRAME.
     ldx #0
@@ -286,9 +240,6 @@ SPR_MODE_COUNT = 3
     jsr clear_screen
     PRINT_STR 2, 2, str_s2_title
     PRINT_STR 3, 2, str_s_rule
-    PRINT_STR 5, 2, str_s2_sub
-    PRINT_STR 23, 2, str_s_rule
-    PRINT_STR 24, 2, str_s_keys
 
     ldx #0
     lda #0
@@ -370,6 +321,8 @@ SPR_MODE_COUNT = 3
 .endproc
 
 .segment "TEST_RODATA"
+spr_step_mode:  .byte 0, 1, 1, 1, 1, 2
+
 m1_bg_colors:
     .word $000C                 ; 0: blue   = 16x16 4bpp + $2008/$4014
     .word $300C                 ; 1: purple = 8x16 8bpp  + $2008/$4014
@@ -388,14 +341,6 @@ spr_rgb555_16:
     .word $7D00, $43E0, $021F, $7E10
     .word $3C1F, $5294, $6B5A, $7FFF
 
-str_s0_title: .asciiz "TEST 6: SPR MODE 0 (2C02)"
-str_s2_title: .asciiz "TEST 6: SPR MODE 2 (VT03)"
+str_s0_title: .asciiz "6.1 STANDARD SPRITES"
+str_s2_title: .asciiz "6.6 VT03 WIDE SPRITES"
 str_s_rule:   .asciiz "----------------------------"
-str_s0_sub:   .asciiz "16 STD SPRITES + COLCOMP PAL"
-str_s0_m1a:   .asciiz "M1: 80 VT369 SPR ($201E=$0F)"
-str_s0_m1b:   .asciiz " A=4B/8B  SEL=$2008/$4201"
-str_s0_m1c:   .asciiz " BG:BLU=4B+08  PUR=8B+08"
-str_s0_m1d:   .asciiz "    GRN=4B+42  TEA=8B+42"
-str_s0_m2:    .asciiz "M2: VT03 4BPP+16PX ($2010=85)"
-str_s2_sub:   .asciiz "7 SPRITES W/ $2010=$85"
-str_s_keys:   .asciiz "L/R:MODE A/SEL:OPT B:MENU"

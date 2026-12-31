@@ -25,13 +25,13 @@ VT_APU2_SQ2_LO  = $4026
 VT_APU2_SQ2_HI  = $4027
 VT_APU2_STATUS  = $4035
 
-; Diagnostic status codes (test_status[0..3])
+; Status codes (test_status[0..6])
 STAT_NONE    = 0                ; [--] not run yet
 STAT_OK      = 1                ; [OK] passed
 STAT_ERR     = 2                ; [ER] failed or unsupported
 
 ; Test count on main menu
-TEST_COUNT   = 8
+TEST_COUNT   = 10
 
 ; 8 KiB OneBus banks of this ROM, relative to VT_BASE (onebus.cfg)
 BANK_CHR_4BPP = 1
@@ -68,11 +68,38 @@ TILE_FRAME   = $65              ; bordered test tile
 ; Shared extended-video setup (test_gfx.s)
 .global set_ext_bg
 
-; Interactive tests 5-8
+; Guided steps (steps.s): first card of each test
+CARD_GFX     = 0
+CARD_SPR     = 4
+CARD_AUDIO   = 10
+; Answers in step_results; 0 = none
+STEP_YES     = 1
+STEP_NO      = 2
+.global run_steps, step_first, step_count, step_sound, step_show, step_results
+
+; Guided tests 5-7 and interactive tests 8-10
 .global run_test_gfx
 .global run_test_spr
 .global run_test_audio
 .global run_test_spu
+.global run_test_spu_math
+.global run_test_pad
+
+; Run COUNT steps from card FIRST. SHOW gets the step number (0-based) in A.
+; SOUND = 1 plays over the card instead of replacing it. Returns a status in A.
+.macro RUN_STEPS first, count, show, sound
+    lda #first
+    sta step_first
+    lda #count
+    sta step_count
+    lda #sound
+    sta step_sound
+    lda #<(show - 1)
+    sta step_show
+    lda #>(show - 1)
+    sta step_show+1
+    jsr run_steps
+.endmacro
 
 .macro PRINT_HEX4_AT row, col, label, buf
     PRINT_STR row, col, label

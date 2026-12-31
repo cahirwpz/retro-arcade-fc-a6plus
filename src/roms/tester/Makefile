@@ -5,14 +5,15 @@ include ../../mk/rom.mk
 
 ROM     := $(BUILD)/tester.nes
 CFG     := onebus.cfg
-SPU_CFG := spu.cfg
 OBJDIR  := $(BUILD)/tester
-SPU_BIN := $(OBJDIR)/spu_probe.bin
-SRCS    := main test_mirrors test_cpu test_alu test_dma test_gfx test_spr test_audio test_spu
+SPUOBJS := $(OBJDIR)/spu_probe.o $(OBJDIR)/spu_math.o
+TESTS   := test_mirrors test_cpu test_alu test_dma test_gfx test_spr test_audio test_spu test_spu_math test_pad
+SRCS    := main steps $(TESTS)
 OBJS    := $(patsubst %,$(OBJDIR)/%.o,$(SRCS))
-LINK    := $(OBJDIR)/main.o $(LIB_OBJS) $(patsubst %,$(OBJDIR)/%.o,test_mirrors test_cpu test_alu test_dma test_gfx test_spr test_audio test_spu)
+LINK    := $(OBJDIR)/main.o $(LIB_OBJS) $(filter-out %/main.o,$(OBJS))
 
 .PHONY: all verify
+.SECONDARY: $(SPUOBJS)
 
 all: $(ROM)
 
@@ -27,15 +28,16 @@ endif
 $(OBJDIR):
 	mkdir -p $@
 
-$(OBJDIR)/spu_probe.o: spu_probe.s | $(OBJDIR)
-	$(ASSEMBLE_6502)
+# SPU programs, linked for shared RAM and embedded by their test.
+$(OBJDIR)/spu_probe.bin: spu.cfg
+$(OBJDIR)/spu_math.bin: spu_math.cfg
 
-$(SPU_BIN): $(OBJDIR)/spu_probe.o $(SPU_CFG)
-	$(LD65) $(LD65FLAGS) -C $(SPU_CFG) -o $@ -m $(OBJDIR)/spu_probe.map $(OBJDIR)/spu_probe.o
+$(OBJDIR)/%.bin: $(OBJDIR)/%.o
+	$(LD65) $(LD65FLAGS) -C $(filter %.cfg,$^) -o $@ -m $(@:.bin=.map) $<
 
-$(OBJDIR)/test_spu.o: EXTRA_CA65FLAGS := --bin-include-dir $(OBJDIR)
-$(OBJDIR)/test_spu.o: test_spu.s $(SPU_BIN) | $(OBJDIR)
-	$(ASSEMBLE_6502)
+$(OBJDIR)/test_spu.o: $(OBJDIR)/spu_probe.bin
+$(OBJDIR)/test_spu_math.o: $(OBJDIR)/spu_math.bin
+$(OBJDIR)/test_spu.o $(OBJDIR)/test_spu_math.o: EXTRA_CA65FLAGS := --bin-include-dir $(OBJDIR)
 
 $(OBJDIR)/%.o: %.s | $(OBJDIR)
 	$(ASSEMBLE_6502)
@@ -46,4 +48,4 @@ $(ROM): $(LINK) $(CFG)
 verify: $(ROM)
 	$(call VERIFY_INES,$(ROM),65552,4e45531a0400000b01000700000a0000)
 
--include $(OBJS:.o=.d) $(OBJDIR)/spu_probe.d
+-include $(OBJS:.o=.d) $(SPUOBJS:.o=.d)

@@ -7,6 +7,8 @@
 
 .include "tester.inc"
 
+MENU_ROW0 = 5                   ; first menu row; entries use every second row
+
 .segment "HEADER"
 .byte $4E, $45, $53, $1A
 .byte 4, 0                      ; 4 x 16 KiB PRG; OneBus CHR comes from PRG
@@ -40,7 +42,7 @@ col_cur:        .res 1
 pad_cur:        .res 1
 pad_prev:       .res 1
 pad_new:        .res 1
-sel_idx:        .res 1          ; 0..7 selected menu entry
+sel_idx:        .res 1          ; 0..9 selected menu entry
 nmi_tick:       .res 1          ; incremented every NMI for frame timing
 sub_mode:       .res 1          ; interactive sub-mode index
 aux_flag:       .res 1          ; interactive toggle flag
@@ -53,7 +55,7 @@ spu_411e_idx:   .res 1          ; SPU $411E table index
 ; Shared BSS ($0600-$07FF)
 ; ----------------------------------------------------------------------------
 .segment "BSS"
-test_status:    .res 4          ; STAT_NONE/OK/ERR for diagnostic tests 1-4
+test_status:    .res 7          ; STAT_NONE/OK/ERR for tests 1-7
 
 ; ----------------------------------------------------------------------------
 ; Reset, NMI, and main menu loop (fixed last bank $E000-$FFF9)
@@ -320,7 +322,7 @@ menu_loop:
     lda tmp0
     asl a
     clc
-    adc #6                      ; menu rows: 6, 8, 10, ..., 20
+    adc #MENU_ROW0
     tay
     ldx #4
     jsr set_cursor
@@ -335,12 +337,12 @@ menu_loop:
     lda tmp0
     asl a
     clc
-    adc #6
+    adc #MENU_ROW0
     tay
     ldx #26
     jsr set_cursor
     ldx tmp0
-    cpx #4
+    cpx #7
     bcs @ui_badge
     lda test_status,x
     cmp #STAT_OK
@@ -363,9 +365,9 @@ menu_loop:
     cmp #TEST_COUNT
     bcc @row_loop
 
-    PRINT_STR 23, 2, str_rule
-    PRINT_STR 24, 2, str_menu_keys
-    PRINT_STR 25, 2, str_menu_hint
+    PRINT_STR 24, 2, str_rule
+    PRINT_STR 25, 2, str_menu_keys
+    PRINT_STR 26, 2, str_menu_hint
     jsr draw_menu_cursor_off
     jmp ppu_on
 .endproc
@@ -387,7 +389,7 @@ menu_loop:
     lda tmp0
     asl a
     clc
-    adc #6
+    adc #MENU_ROW0
     tay
     ldx #2
     jsr set_cursor
@@ -477,13 +479,15 @@ test_vec:
     .word run_test_spr     - 1
     .word run_test_audio   - 1
     .word run_test_spu     - 1
+    .word run_test_spu_math - 1
+    .word run_test_pad     - 1
 
 menu_lbl_lo:
     .byte <str_m0, <str_m1, <str_m2, <str_m3
-    .byte <str_m4, <str_m5, <str_m6, <str_m7
+    .byte <str_m4, <str_m5, <str_m6, <str_m7, <str_m8, <str_m9
 menu_lbl_hi:
     .byte >str_m0, >str_m1, >str_m2, >str_m3
-    .byte >str_m4, >str_m5, >str_m6, >str_m7
+    .byte >str_m4, >str_m5, >str_m6, >str_m7, >str_m8, >str_m9
 
 str_title:     .asciiz "A6PLUS VT369 TESTER V1"
 str_rule:      .asciiz "----------------------------"
@@ -495,6 +499,8 @@ str_m4:        .asciiz "5.GFX RGB555/4B/8BPP"
 str_m5:        .asciiz "6.EXT SPR $2008/$201E"
 str_m6:        .asciiz "7.AUDIO APU1 VS APU2"
 str_m7:        .asciiz "8.SPU BOOT/RAM/DAC"
+str_m8:        .asciiz "9.SPU MATH/CLOCK"
+str_m9:        .asciiz "10.BUTTON CHECK"
 str_b_none:    .asciiz "[--]"
 str_b_ok:      .asciiz "[OK]"
 str_b_err:     .asciiz "[ER]"

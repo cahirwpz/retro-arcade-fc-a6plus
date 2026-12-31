@@ -34,7 +34,11 @@ The [stock loader](../docs/sd-card.md#loader-rules-reference-dump) reads neither
   `/FLASH.BIN`.
 - **`tester/` (`build/tester.nes`):** Joypad-driven VT369 feature tester.
   Tests `$3000/$5000` mirrors, `$411C`/`$4112`/`$4119`, ALU and `$4024/$4034` DMA.
-  Also tests [extended video](../docs/video.md), APU2 and SPU boot.
+  Also tests [extended video](../docs/video.md), APU2, SPU boot and the
+  behavior the [SPU ROM](../docs/spu-rom.md) relies on.
+
+  Tests 5–7 say what to expect, then ask whether you saw or heard it.
+  Test 10 records which code each printed button sends.
 
 ## Multi-ROM SD card image
 
@@ -52,6 +56,10 @@ Plain NES emulators cannot run the tester.
 
 MAME 0.285 (`a6plus`) lacks the `$5000` mirror, `$2051` tiles and `$3000` mirroring.
 It also swaps two SPU opcodes, so test 8 shows `PHX` as `00`.
+Its timer rate is a placeholder, so ignore the test 9 clock values.
+
+MAME also shows a black screen while `$201E` is `$10`, as the launcher leaves it.
+Press `START` in the tester menu to clear it.
 
 NintendulatorNRS (R14) runs the tester on its VT369 model:
 

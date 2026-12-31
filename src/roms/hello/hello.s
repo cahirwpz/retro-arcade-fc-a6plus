@@ -1,6 +1,8 @@
 ; Original deterministic checkerboard test. No NMI, IRQ, sprites or music.
 
-.include "nes.inc"
+.include "ppu.inc"
+.include "apu.inc"
+.include "mmc3.inc"
 
 .segment "HEADER"
 .byte $4E, $45, $53, $1A, 2, 4, $40, $00

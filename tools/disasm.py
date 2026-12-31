@@ -412,7 +412,8 @@ def render(
 
 
 DEFAULT_HW_ASMINCS: tuple[str, ...] = (
-    "src/inc/regs/nes.inc",
+    "src/inc/regs/ppu.inc",
+    "src/inc/regs/apu.inc",
     "src/inc/regs/vt_ppu.inc",
     "src/inc/regs/vt_sys.inc",
     "src/inc/regs/vt_gpio.inc",

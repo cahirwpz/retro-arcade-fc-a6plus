@@ -10,7 +10,8 @@ GLOBAL {
     COMMENTS    4;
 };
 
-ASMINC { FILE "src/inc/regs/nes.inc"; };
+ASMINC { FILE "src/inc/regs/ppu.inc"; };
+ASMINC { FILE "src/inc/regs/apu.inc"; };
 ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
 ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
 ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };

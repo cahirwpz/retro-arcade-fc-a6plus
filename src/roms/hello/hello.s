@@ -1,4 +1,7 @@
 ; Original deterministic checkerboard test. No NMI, IRQ, sprites or music.
+
+.include "nes.inc"
+
 .segment "HEADER"
 .byte $4E, $45, $53, $1A, 2, 4, $40, $00
 .res 8, 0
@@ -9,59 +12,59 @@
     cld
     ldx #$FF
     txs
-    lda #$40
-    sta $4017
+    lda #FRAME_IRQ_OFF
+    sta JOY2_FRAME
     lda #0
-    sta $2000
-    sta $2001
-    sta $4010
-    sta $4015
-    sta $E000
-    bit $2002
+    sta PPUCTRL
+    sta PPUMASK
+    sta APU_DMC_FREQ
+    sta APU_STATUS
+    sta MMC3_IRQ_DIS
+    bit PPUSTATUS
 wait1:
-    bit $2002
+    bit PPUSTATUS
     bpl wait1
 wait2:
-    bit $2002
+    bit PPUSTATUS
     bpl wait2
 
     ; Configure CHR banks; code and vectors stay in the fixed last PRG bank.
     ldx #0
 banks:
-    stx $8000
+    stx MMC3_BANK_SEL
     lda banks_init,x
-    sta $8001
+    sta MMC3_BANK_DATA
     inx
     cpx #8
     bne banks
-    lda #1
-    sta $A000
+    lda #MMC3_MIRROR_H
+    sta MMC3_MIRROR
 
-    bit $2002
+    bit PPUSTATUS
     lda #$3F
-    sta $2006
+    sta PPUADDR
     lda #0
-    sta $2006
+    sta PPUADDR
     ldx #0
 load_palette:
     lda palette,x
-    sta $2007
+    sta PPUDATA
     inx
     cpx #32
     bne load_palette
 
     ; 30 rows * 32 tiles. Flip tile parity at each row.
-    bit $2002
+    bit PPUSTATUS
     lda #$20
-    sta $2006
+    sta PPUADDR
     lda #0
-    sta $2006
+    sta PPUADDR
     lda #0
     ldy #30
 row:
     ldx #32
 tile:
-    sta $2007
+    sta PPUDATA
     eor #1
     dex
     bne tile
@@ -73,19 +76,19 @@ tile:
     lda #0
     ldx #64
 attributes:
-    sta $2007
+    sta PPUDATA
     dex
     bne attributes
 
 wait3:
-    bit $2002
+    bit PPUSTATUS
     bpl wait3
     lda #0
-    sta $2005
-    sta $2005
-    sta $2000
-    lda #$0A
-    sta $2001
+    sta PPUSCROLL
+    sta PPUSCROLL
+    sta PPUCTRL
+    lda #MASK_BG
+    sta PPUMASK
 forever:
     jmp forever
 .endproc

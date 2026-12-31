@@ -25,7 +25,7 @@ This directory stores Git-tracked `da65` metadata for the reference
 
 | File | Scope | Included by |
 | --- | --- | --- |
-| [hw.inc](hw.inc) | NES and VT02+/VT36x registers | All segments |
+| `src/inc/regs/*.inc` | NES and VT02+/VT36x register addresses | All segments (and `src/inc/*.inc`) |
 | [menu_ram.inc](menu_ram.inc) | Menu zero page and RAM windows | `bank_7e`, `bank_7f` |
 | [loader_ram.inc](loader_ram.inc) | TF-card loader zero page and RAM | `bank_3c`–`3f`, `ram_*` |
 

@@ -8,8 +8,8 @@ DOCS := README.md AGENTS.md docs disasm .agents tools src checks
 TEST_DIRS := checks tools
 
 include src/mk/rom.mk
-include src/hello/rom.mk
-include src/dumper/rom.mk
+include src/roms/hello/rom.mk
+include src/roms/dumper/rom.mk
 
 .PHONY: all check test docs-check verify-rom smoke-nes clean
 

@@ -6,9 +6,10 @@ It is not a VT369 SDK.
 ## Build
 
 Run `source ./activate` once to build pinned `ca65` and `ld65` in `.venv`.
-Shared 6502 rules live in `src/mk/rom.mk`; each ROM defines its own `rom.mk`.
+Shared 6502 rules live in `src/mk/rom.mk`; hardware headers live in `src/inc/`.
+Register addresses in `src/inc/regs/` are shared with `da65`.
 
-The checkerboard test lives in `src/hello/`; the dumper lives in `src/dumper/`.
+Each ROM lives under `src/roms/` (`hello/`, `dumper/`) with its own `rom.mk`.
 Run from the root:
 
 ```sh
@@ -22,7 +23,7 @@ make dumper-card
 Both ROMs use legacy iNES, mapper 4, 32 KiB PRG and 32 KiB CHR.
 They use horizontal mirroring and no trainer or battery.
 
-`dumper.nes` uses the MIT-0 Base Seven font (`src/dumper/assets/`).
+`dumper.nes` uses the MIT-0 Base Seven font (`src/roms/dumper/assets/`).
 On boot it probes `$1000–$1FFF`, SPI NOR and I²C `$E0/$E1`, then dumps
 `/MASKROM.BIN`.
 Press `START` to blank the LCD (`PPUMASK=$00`) and dump verified 8 MiB
@@ -30,7 +31,7 @@ Press `START` to blank the LCD (`PPUMASK=$00`) and dump verified 8 MiB
 
 ## Dumper card image
 
-`make dumper-card` runs `src/dumper/mkcard.py` to build `build/dumper-card.img`.
+`make dumper-card` runs `src/roms/dumper/mkcard.py` to build `build/dumper-card.img`.
 It creates a 32 MiB FAT16 card with `/MASKROM.BIN`, `/FLASH.BIN` and
 a hashed `/GAMES/DMPxxxx.NES`.
 The hashed name busts the `GAMETABL` flash cache; sentinels and LBAs

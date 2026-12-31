@@ -9,7 +9,11 @@ GLOBAL {
     COMMENTS    4;
 };
 
-ASMINC { FILE "disasm/hw.inc"; };
+ASMINC { FILE "src/inc/regs/nes.inc"; };
+ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
+ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
+ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
+ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
 ASMINC { FILE "disasm/menu_ram.inc"; };
 
 LABEL { NAME "i2c_start_cont";     ADDR $E000; COMMENT "I2C start sequence (entered from $DFFD)"; };

@@ -19,7 +19,7 @@
 ; Controller 1 shift-register poll ($4016)
 ; ----------------------------------------------------------------------------
 .proc read_pad
-    lda #1
+    lda #JOY_STROBE
     sta JOY1
     lda #0
     sta JOY1
@@ -56,7 +56,7 @@
     sta PPUSCROLL
     sta PPUSCROLL
     sta PPUCTRL
-    lda #$0A                    ; show BG + leftmost 8 px
+    lda #MASK_BG                ; show BG + leftmost 8 px
     sta PPUMASK
     rts
 .endproc

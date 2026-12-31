@@ -9,7 +9,11 @@ GLOBAL {
     COMMENTS    4;
 };
 
-ASMINC { FILE "disasm/hw.inc"; };
+ASMINC { FILE "src/inc/regs/nes.inc"; };
+ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
+ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
+ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
+ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
 ASMINC { FILE "disasm/menu_ram.inc"; };
 
 LABEL { NAME "menu_string_data"; ADDR $C000; COMMENT "Null-terminated menu string table (non-code data)"; };

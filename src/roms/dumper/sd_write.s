@@ -393,9 +393,9 @@
     ldx #0
 @sync:
     lda VT_PPU_2030
-    cmp #$80
+    cmp #VT_PPU_SYNC_HI
     bcs @kick
-    cmp #$39
+    cmp #VT_PPU_SYNC_LO
     bcc @kick
     dex
     bne @sync
@@ -409,7 +409,7 @@
     ldx #0
 @wait:
     lda VT_SD_431C
-    and #$01
+    and #VT_SD_DMA_DONE
     bne @got_431c
     dex
     bne @wait
@@ -418,7 +418,7 @@
     sec
     rts
 @got_431c:
-    lda #$01
+    lda #VT_SD_DMA_DONE
     sta VT_SD_431C
     ora res_wr_431c
     sta res_wr_431c
@@ -432,7 +432,7 @@
     ldx #0
 @busy:
     lda VT_SD_STAT0
-    and #$01
+    and #VT_SD_BUSY
     beq @ok
     dex
     bne @busy

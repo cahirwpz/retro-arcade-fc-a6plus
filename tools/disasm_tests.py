@@ -9,10 +9,12 @@ import disasm
 
 class DisasmMapTests(unittest.TestCase):
     def test_tracked_inc_files_have_inline_comments(self):
-        inc_files = sorted(disasm.DISASM_DIR.glob("*.inc"))
-        self.assertGreaterEqual(len(inc_files), 3)
+        inc_files = sorted(disasm.DISASM_DIR.glob("*.inc")) + sorted(
+            (disasm.REPO_ROOT / "src" / "inc" / "regs").glob("*.inc")
+        )
+        self.assertGreaterEqual(len(inc_files), 7)
         for inc in inc_files:
-            with self.subTest(inc=inc.name):
+            with self.subTest(inc=str(inc.relative_to(disasm.REPO_ROOT))):
                 disasm.validate_inc(inc)
 
     def test_tracked_info_files_run_cleanly_on_synthetic_image(self):

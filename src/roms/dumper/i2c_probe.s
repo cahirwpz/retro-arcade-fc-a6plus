@@ -17,22 +17,22 @@
     ; Save pin-mux state and switch Port B bits 6-7 to GPIO (preserving SD/LCD).
     lda VT_PINMUX_4156
     pha
-    and #$3F
+    and #<(~VT_PB_I2C_SW)
     sta VT_PINMUX_4156
     lda VT_GPIO_415E
     pha
-    and #$BE
+    and #<(~(VT_415E_BIT6 | VT_415E_I2C_HW))
     sta VT_GPIO_415E
 
     ; Initialize Port B direction shadow preserving bits 0-5 (LCD D/C = bit 1).
     lda VT_GPIO_B_DIR
-    ora #$C0                    ; SCL + SDA outputs
+    ora #VT_PB_I2C_SW           ; SCL + SDA outputs
     sta i2c_dir
     sta VT_GPIO_B_DIR
     ldx #$0A
     jsr i2c_delay
     lda VT_GPIO_B_OUT
-    ora #$C0                    ; SCL=1, SDA=1 (idle bus)
+    ora #VT_PB_I2C_SW           ; SCL=1, SDA=1 (idle bus)
     sta VT_GPIO_B_OUT
     ldx #$14
     jsr i2c_delay
@@ -184,7 +184,7 @@
 
 .proc i2c_scl_hi
     lda VT_GPIO_B_OUT
-    ora #$80
+    ora #VT_PB_I2C_SCL
     sta VT_GPIO_B_OUT
     ldx #$01
     jmp i2c_delay
@@ -192,7 +192,7 @@
 
 .proc i2c_scl_lo
     lda VT_GPIO_B_OUT
-    and #$7F
+    and #<(~VT_PB_I2C_SCL)
     sta VT_GPIO_B_OUT
     ldx #$01
     jmp i2c_delay
@@ -200,7 +200,7 @@
 
 .proc i2c_sda_hi
     lda VT_GPIO_B_OUT
-    ora #$40
+    ora #VT_PB_I2C_SDA
     sta VT_GPIO_B_OUT
     ldx #$01
     jmp i2c_delay
@@ -208,7 +208,7 @@
 
 .proc i2c_sda_lo
     lda VT_GPIO_B_OUT
-    and #$BF
+    and #<(~VT_PB_I2C_SDA)
     sta VT_GPIO_B_OUT
     ldx #$01
     jmp i2c_delay
@@ -216,8 +216,8 @@
 
 .proc i2c_sda_in
     lda i2c_dir
-    and #$3F
-    ora #$80                    ; SCL output, SDA input
+    and #<(~VT_PB_I2C_SW)
+    ora #VT_PB_I2C_SCL          ; SCL output, SDA input
     sta i2c_dir
     sta VT_GPIO_B_DIR
     ldx #$01
@@ -226,7 +226,7 @@
 
 .proc i2c_sda_out
     lda i2c_dir
-    ora #$C0                    ; SCL + SDA outputs
+    ora #VT_PB_I2C_SW           ; SCL + SDA outputs
     sta i2c_dir
     sta VT_GPIO_B_DIR
     ldx #$01
@@ -275,7 +275,7 @@
     ldy #$10
 @ack_inner:
     lda VT_GPIO_B_OUT
-    and #$40
+    and #VT_PB_I2C_SDA
     beq @got_ack
     dey
     bne @ack_inner
@@ -304,7 +304,7 @@
     jsr i2c_scl_hi
     asl i2c_byte
     lda VT_GPIO_B_OUT
-    and #$40
+    and #VT_PB_I2C_SDA
     beq @zero
     inc i2c_byte
 @zero:

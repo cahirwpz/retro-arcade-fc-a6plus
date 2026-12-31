@@ -10,7 +10,11 @@ GLOBAL {
     COMMENTS    4;
 };
 
-ASMINC { FILE "disasm/hw.inc"; };
+ASMINC { FILE "src/inc/regs/nes.inc"; };
+ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
+ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
+ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
+ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
 ASMINC { FILE "disasm/loader_ram.inc"; };
 
 LABEL { NAME "pct_tile_tables";  ADDR $089E; COMMENT "OAM digit and progress-bar tile lookup tables"; };

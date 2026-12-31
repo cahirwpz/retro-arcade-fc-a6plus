@@ -36,7 +36,8 @@ banks, or propose a new `.info` segment.
 Record confirmed discoveries in their single owner file. After a read-only
 question, propose the patch instead of editing silently.
 
-- Hardware register roles with evidence tags go in [hw.inc](../../../disasm/hw.inc).
+- Hardware register addresses with evidence tags go in `src/inc/regs/*.inc`;
+  bit masks go in `src/inc/*.inc`.
 - RAM layouts live only in `disasm/*_ram.inc`; avoid duplicate Markdown tables.
 - Code and data ranges or labels go in `disasm/<segment>.info`.
 - New banks add a `disasm/<segment>.info` file and a row in [disasm/README.md](../../../disasm/README.md).

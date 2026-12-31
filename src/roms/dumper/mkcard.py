@@ -2,7 +2,7 @@
 """Build an MBR + FAT16 SD card image for the A6Plus hardware probe/dumper ROM.
 
 Allocates contiguous /MASKROM.BIN, /FLASH.BIN, and /GAMES/DUMPER.NES files,
-stamps verification sentinels matching src/dumper/main.s, and patches the
+stamps verification sentinels matching src/roms/dumper/main.s, and patches the
 allocated LBAs into the ROM copy's embedded A6PCFG01 block.
 """
 
@@ -13,7 +13,7 @@ import struct
 import sys
 from pathlib import Path
 
-TOOLS_DIR = Path(__file__).resolve().parents[2] / "tools"
+TOOLS_DIR = Path(__file__).resolve().parents[3] / "tools"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 

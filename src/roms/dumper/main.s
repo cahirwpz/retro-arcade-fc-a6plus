@@ -100,14 +100,14 @@ res_i2c_low:    .res 16         ; I2C $E0/$E1 single-byte regs $00-$0F
     cld
     ldx #$FF
     txs
-    lda #$C0
+    lda #(FRAME_5STEP | FRAME_IRQ_OFF)
     sta JOY2_FRAME
     lda #0
     sta PPUCTRL
     sta PPUMASK
-    sta $4010
+    sta APU_DMC_FREQ
     sta APU_STATUS
-    sta $E000
+    sta MMC3_IRQ_DIS
     sta VT_IRQ_DISABLE
     sta VT_DMA_4034
 
@@ -135,14 +135,14 @@ res_i2c_low:    .res 16         ; I2C $E0/$E1 single-byte regs $00-$0F
     ; Configure standard MMC3 CHR/PRG banking.
     ldx #0
 @banks:
-    stx $8000
+    stx MMC3_BANK_SEL
     lda banks_init,x
-    sta $8001
+    sta MMC3_BANK_DATA
     inx
     cpx #8
     bne @banks
-    lda #1
-    sta $A000
+    lda #MMC3_MIRROR_H
+    sta MMC3_MIRROR
 
     ; Load high-contrast palette (blue backdrop, white text).
     bit PPUSTATUS
@@ -167,7 +167,7 @@ main_loop:
     jsr wait_vblank
     jsr read_pad
     lda pad_new
-    and #$10                    ; START ($10): dump 8 MiB SPI NOR to /FLASH.BIN
+    and #BUTTON_START           ; START: dump 8 MiB SPI NOR to /FLASH.BIN
     beq @chk_a
     lda page_id
     bne @chk_a
@@ -181,10 +181,10 @@ main_loop:
     jmp main_loop
 @chk_a:
     lda pad_new
-    and #$80                    ; A ($80): re-run probes
+    and #BUTTON_A               ; A: re-run probes
     bne rerun_all
     lda pad_new
-    and #$60                    ; B ($40) or SELECT ($20): cycle page
+    and #(BUTTON_B | BUTTON_SELECT) ; B or SELECT: cycle page
     beq main_loop
     inc page_id
     lda page_id
@@ -220,7 +220,7 @@ main_loop:
 ; ----------------------------------------------------------------------------
 .segment "RODATA"
 
-; Patched in the card copy by `src/dumper/mkcard.py` (magic + mask_lba + flash_lba).
+; Patched in the card copy by `src/roms/dumper/mkcard.py` (magic + mask_lba + flash_lba).
 slot_cfg:
     .byte "A6PCFG01"
 slot_mask_lba:

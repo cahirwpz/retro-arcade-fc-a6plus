@@ -29,12 +29,12 @@ CMD_ACMD6      = 8
 
     ; Unlock VT36x extended peripherals + WRAM ($6000-$7FFF), matching
     ; bank_3e:ldr_main ($D770) before SD/DMA access.
-    lda #$A1
+    lda #VT_CTRL_FULL
     sta VT_CTRL_411C
-    lda #$80
-    sta $A001
+    lda #MMC3_WRAM_EN
+    sta MMC3_WRAM_CTRL
     lda VT_GPIO_415E
-    ora #$04
+    ora #VT_415E_DMA_EN
     sta VT_GPIO_415E
 
     ; Pre-check: try reading LBA 0 into $7A00 using the loader's live SD state
@@ -197,32 +197,32 @@ CMD_ACMD6      = 8
 .proc sd_init
     ; Pin-mux Port B bits 2-5 and Port F bits 4-5 to SD/MMC controller.
     lda VT_GPIO_B_DIR
-    ora #$3C
+    ora #VT_PB_SD_MASK
     sta VT_GPIO_B_DIR
     lda VT_PINMUX_4156
-    ora #$3C
+    ora #VT_PB_SD_MASK
     sta VT_PINMUX_4156
     lda VT_GPIO_F_DIR
-    ora #$30
+    ora #VT_PF_SD_MASK
     sta VT_GPIO_F_DIR
     lda VT_PINMUX_415B
-    ora #$30
+    ora #VT_PF_SD_MASK
     sta VT_PINMUX_415B
     lda VT_GPIO_415E
-    and #$FE
-    ora #$10
+    and #<(~VT_415E_I2C_HW)
+    ora #VT_415E_SD_MUX
     sta VT_GPIO_415E
 
     ; Slow init clock + reset 4-bit/HS mode back to cold-boot defaults.
     lda #$00
     sta VT_SD_431E
-    lda #$81
+    lda #VT_SD_CLK_INIT
     sta VT_PERIPH_4213
     lda VT_SD_431F
-    and #$FC
-    ora #$01
+    and #<(~VT_SD_MODE_MASK)
+    ora #VT_SD_MODE_INIT
     sta VT_SD_431F
-    lda #$01
+    lda #VT_SD_RESET
     sta VT_SD_4322
     lda #$FF
     sta VT_SD_4324
@@ -274,7 +274,7 @@ CMD_ACMD6      = 8
     rts
 
 @ready:
-    and #$40                    ; CCS bit 6 -> SDHC/SDXC block addressing
+    and #VT_SD_OCR_CCS          ; CCS bit 6 -> SDHC/SDXC block addressing
     beq @not_sdhc
     lda #1
     sta sd_is_sdhc
@@ -301,13 +301,13 @@ CMD_ACMD6      = 8
     sta sd_rca_hi
 
     ; Switch to high-speed 4-bit clock ($4213=$5A, $431F, $431E=$01).
-    lda #$5A
+    lda #VT_SD_CLK_HS
     sta VT_PERIPH_4213
     lda VT_SD_431F
-    and #$FC
-    ora #$02
+    and #<(~VT_SD_MODE_MASK)
+    ora #VT_SD_MODE_HS
     sta VT_SD_431F
-    lda #$01
+    lda #VT_SD_4BIT_HS
     sta VT_SD_431E
     lda VT_SD_431E
 
@@ -409,7 +409,7 @@ CMD_ACMD6      = 8
     ldx #0
 @wait_done:
     lda VT_SD_4326
-    and #$01
+    and #VT_SD_CMD_DONE
     bne @done_chk
     dex
     bne @wait_done
@@ -419,7 +419,7 @@ CMD_ACMD6      = 8
     rts
 @done_chk:
     lda VT_SD_4327
-    and #$80
+    and #VT_SD_CMD_ERR
     beq @ok
     lda VT_SD_4328
 @ok:
@@ -434,10 +434,10 @@ CMD_ACMD6      = 8
     lda VT_SD_4326
     tay
     lda VT_SD_4327
-    and #$80
+    and #VT_SD_CMD_ERR
     bne @rca_err
     tya
-    and #$01
+    and #VT_SD_CMD_DONE
     bne @ok
     dex
     bne @wait_rca
@@ -462,10 +462,10 @@ CMD_ACMD6      = 8
     lda VT_SD_4326
     tay
     lda VT_SD_4327
-    and #$80
+    and #VT_SD_CMD_ERR
     bne @err
     tya
-    and #$01
+    and #VT_SD_CMD_DONE
     bne @ok
     dex
     bne @loop
@@ -523,9 +523,9 @@ CMD_ACMD6      = 8
     ldx #0
 @sync:
     lda VT_PPU_2030
-    cmp #$80
+    cmp #VT_PPU_SYNC_HI
     bcs @kick
-    cmp #$39
+    cmp #VT_PPU_SYNC_LO
     bcc @kick
     dex
     bne @sync
@@ -538,7 +538,7 @@ CMD_ACMD6      = 8
     ldx #0
 @wait:
     lda VT_SD_431C
-    and #$01
+    and #VT_SD_DMA_DONE
     bne @done
     dex
     bne @wait
@@ -547,7 +547,7 @@ CMD_ACMD6      = 8
     sec
     rts
 @done:
-    lda #$01
+    lda #VT_SD_DMA_DONE
     sta VT_SD_431C
     clc
     rts

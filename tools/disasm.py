@@ -411,13 +411,22 @@ def render(
     return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
 
 
+DEFAULT_HW_ASMINCS: tuple[str, ...] = (
+    "src/inc/regs/nes.inc",
+    "src/inc/regs/vt_ppu.inc",
+    "src/inc/regs/vt_sys.inc",
+    "src/inc/regs/vt_gpio.inc",
+    "src/inc/regs/vt_storage.inc",
+)
+
+
 def render_range(
     image_path: Path,
     *,
     offset: int,
     size: int,
     start_addr: int,
-    asmincs: tuple[str, ...] = ("disasm/hw.inc",),
+    asmincs: tuple[str, ...] = DEFAULT_HW_ASMINCS,
     da65_bin: Path | None = None,
     cwd: Path = REPO_ROOT,
     allow_unknown: bool = False,

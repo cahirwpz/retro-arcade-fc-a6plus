@@ -95,7 +95,7 @@
 ; Switches VT_BASE to (fb_base_lo, fb_base_hi), reads 8 bytes from (fb_src_lo),
 ; restores VT_BASE=$0080 (0x100000 staging slot) and 32K PRG window, returns.
 flash_stub_src:
-    lda #$00
+    lda #VT_PRG_512K
     sta VT_PRG_SIZE
     sta VT_PRG_BANK0
     lda fb_base_lo
@@ -114,7 +114,7 @@ flash_stub_src:
     sta VT_BASE_LO
     lda #$00
     sta VT_BASE_HI
-    lda #$04
+    lda #VT_PRG_32K
     sta VT_PRG_SIZE
     lda #$00
     sta VT_PRG_BANK0
@@ -143,7 +143,7 @@ flash_stub_end:
 ; Reads 512 bytes from flash bank (fb_base_hi:fb_base_lo) at (fb_src_hi:fb_src_lo)
 ; into SD_DMA_BUF ($7A00-$7BFF), then restores VT_BASE=$0080 (0x100000 staging).
 flash_512_stub_src:
-    lda #$00
+    lda #VT_PRG_512K
     sta VT_PRG_SIZE
     sta VT_PRG_BANK0
     lda fb_base_lo
@@ -167,7 +167,7 @@ flash_512_stub_src:
     sta VT_BASE_LO
     lda #$00
     sta VT_BASE_HI
-    lda #$04
+    lda #VT_PRG_32K
     sta VT_PRG_SIZE
     lda #$00
     sta VT_PRG_BANK0

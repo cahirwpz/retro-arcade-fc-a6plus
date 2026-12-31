@@ -2,7 +2,7 @@
 
 CA65 ?= ca65
 LD65 ?= ld65
-CA65FLAGS := --cpu 6502 --warnings-as-errors -I disasm
+CA65FLAGS := --cpu 6502 --warnings-as-errors -I src/inc
 LD65FLAGS := --warnings-as-errors
 
 ROMS :=

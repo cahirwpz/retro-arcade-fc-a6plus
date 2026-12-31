@@ -1,5 +1,5 @@
 HELLO_ROM  := $(BUILD)/hello.nes
-HELLO_CFG  := src/hello/mmc3.cfg
+HELLO_CFG  := src/roms/hello/mmc3.cfg
 HELLO_OBJS := $(BUILD)/hello/hello.o
 
 ROMS           += $(HELLO_ROM)
@@ -13,7 +13,7 @@ hello: $(HELLO_ROM)
 $(BUILD)/hello:
 	mkdir -p $@
 
-$(BUILD)/hello/%.o: src/hello/%.s | $(BUILD)/hello
+$(BUILD)/hello/%.o: src/roms/hello/%.s | $(BUILD)/hello
 	$(ASSEMBLE_6502)
 
 $(HELLO_ROM): $(HELLO_OBJS) $(HELLO_CFG)

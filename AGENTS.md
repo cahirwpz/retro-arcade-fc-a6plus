@@ -44,6 +44,13 @@ Consult `docs/` and existing analysis maps before inspecting raw dumps.
 Fold verified ranges, labels, RAM layouts and register roles back into their owner files.
 After read-only questions, propose those updates rather than editing silently.
 
+## Documentation
+
+- Target homebrew authors first and hardware hackers second; assume 6502/NES fluency (NESdev Wiki).
+- Lead with hardware mental models, memory/data formats and workflows over dry register lists.
+- Keep addresses in `src/inc/regs/`, bit masks in `src/inc/` and RAM symbols in `disasm/*_ram.inc`.
+- Keep one concern per page; separate SoC/software facts from concrete board, firmware and recovery facts.
+
 ## Tools and checks
 
 Use Python's standard library for host tools. Run `source ./activate` in

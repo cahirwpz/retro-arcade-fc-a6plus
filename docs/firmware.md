@@ -34,6 +34,19 @@ Offsets below are raw SPI NOR byte addresses in `w25q64jv.u3` (observed).
 | `0x200000–0x68FFFF` | ~4.6 MiB | Built-in game PRG banks (185 entries) and CHR |
 | `0x690000–0x7FFFFF` | ~1.4 MiB | Built-in game CHR graphics banks |
 
+## Loader toolchain
+
+The TF loader (`bank_3c`–`3f`, `ram_*`) is C code linked with the cc65 2.10 runtime.
+This is a strong inference from exact code matches (R1, R15).
+
+- `condes.s` matches only revisions from 2003-12-14 to 2004-03-24.
+- The shift helpers predate the rewrite of 2004-07-05.
+- cc65 changed its version from 2.9 to 2.10 on 2003-12-26.
+
+A later 2.10.x release could carry the same files.
+The dump records no `ca65` version; `ca65` ships with cc65, so 2.10 is likely.
+The stock menu (`bank_7e`–`7f`) shows no cc65 runtime.
+
 ## Owner flash comparison
 
 Readback via [dumper.nes](../src/README.md) verified an 8 MiB dump of the

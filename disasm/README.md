@@ -28,6 +28,10 @@ This directory stores Git-tracked `da65` metadata for the reference
 | `src/inc/regs/*.inc` | NES and VT02+/VT36x register addresses | All segments (and `src/inc/*.inc`) |
 | [menu_ram.inc](menu_ram.inc) | Menu zero page and RAM windows | `bank_7e`, `bank_7f` |
 | [loader_ram.inc](loader_ram.inc) | TF-card loader zero page and RAM | `bank_3c`–`3f`, `ram_*` |
+| [cc65_crt.inc](cc65_crt.inc) | cc65 runtime entry points in `ram_723a` | `bank_3c`–`3f`, `ram_*` |
+
+Runtime names come from exact code matches against [cc65 2.10](../docs/firmware.md#loader-toolchain).
+Internal `_printf` helpers in `bank_3f` use a `pf_` prefix.
 
 Every equate line in `*.inc` requires an inline `;` comment.
 Pinned `da65` crashes if an `ASMINC` equate omits a comment.
@@ -60,6 +64,7 @@ a6plus disasm private/vt369_mask.bin \
 
 `da65` and `unidasm` omit VT3xx SPU opcodes (`vtadcx`, `vtsetdbk`,
 `vtgetdbk`, `vtldabank`).
+MAME also swaps `plx` and `ply` ([spu.md](../docs/spu.md#memory-regions-and-isolation)).
 Use optional MAME (`:soc:soundcpu`) with a short Lua script to
 disassemble `0x000–0x7FF` into `build/vt369_spu.s`:
 

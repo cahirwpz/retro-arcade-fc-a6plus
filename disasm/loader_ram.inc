@@ -46,7 +46,7 @@ LDR_ARGC        = $04E6 ; cc65 main() argc slot
 LDR_ARGV        = $04E8 ; cc65 main() argv slot
 
 ; --- $0800-$0FFF: Extended 2 KiB VT36x RAM (relocated SPI flasher + handoff) ---
-LDR_SPI_RAM     = $0800 ; relocated SPI NOR flasher, progress bar & launch code
+LDR_DRAW_PCT    = $0800 ; base of relocated SPI flasher; entry redraws load progress
 LDR_HDR_BASE_LO = $08D4 ; saved $FFF4 byte (reboot base low for VT_BASE_LO)
 LDR_HDR_BASE_HI = $08D5 ; saved $FFF5 byte (reboot base high for VT_BASE_HI)
 LDR_HDR_SLOT    = $08D6 ; saved $FFF6 byte ($10 = staging base 0x100000)
@@ -60,7 +60,7 @@ VT_EXT_PAL_5000 = $5000 ; 256-byte RGB555 extended palette RAM bank 0
 VT_EXT_PAL_5200 = $5200 ; 256-byte RGB555 extended palette RAM bank 1
 
 ; --- $6000-$7FFF: 8 KiB WRAM (relocated FAT/SD library, runtime, and buffers) ---
-LDR_WRAM_LIB    = $6000 ; relocated library code ($6000-$7239 from bank $3B)
+LDR_FLASH_RUN   = $6000 ; base of relocated library; entry flashes and launches a file
 LDR_WRAM_CRT    = $723A ; relocated cc65 runtime ($723A-$79E7 from bank $3A)
 LDR_SEC_BUF     = $7A00 ; 512-byte SD sector / FAT / iNES read buffer ($7A00-$7BFF)
 LDR_PAGE_BUF    = $7C00 ; 512-byte shifted payload / GAMETABL buffer ($7C00-$7DFF)

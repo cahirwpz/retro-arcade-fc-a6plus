@@ -67,3 +67,8 @@ Read 2026-12-31; the archive ships its source in `src.7z`.
 
 `OneBus_VT369.cpp` and `h_OneBus.cpp` model VT369 video, DMA, ALU and SPU.
 An independent second opinion to R1, not a hardware guarantee.
+
+**R15.** [cc65 source history](https://github.com/cc65/cc65).
+Read 2026-12-31 at commit `568b49d4` and older revisions.
+
+Its history dates the loader's [C runtime](firmware.md#loader-toolchain).

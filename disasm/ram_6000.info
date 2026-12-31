@@ -16,12 +16,20 @@ ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
 ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
 ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
 ASMINC { FILE "disasm/loader_ram.inc"; };
+ASMINC { FILE "disasm/cc65_crt.inc"; };
 
 LABEL { NAME "sd_read_cached";    ADDR $61CD; COMMENT "Read 512-byte SD sector with last-sector cache"; };
 LABEL { NAME "sd_read_lba";       ADDR $6207; COMMENT "Translate LBA (SDHC vs SDSC) and invoke $0ECD DMA"; };
 LABEL { NAME "ram_uart_putc";     ADDR $6270; COMMENT "WRAM copy of VT_UART_TX ($419D) debug putc"; };
+LABEL { NAME "fat_find_entry";    ADDR $627B; COMMENT "Find a directory entry by 8.3 or long name; return 0 if absent"; };
+LABEL { NAME "fat_entry_lba";     ADDR $6721; COMMENT "LBA of the FAT sector that holds a cluster's entry"; };
+LABEL { NAME "fat_last_cluster";  ADDR $6786; COMMENT "Follow a cluster chain to its last cluster"; };
+LABEL { NAME "fat_next_cluster";  ADDR $6802; COMMENT "Read the next cluster number through a one-sector FAT cache"; };
 LABEL { NAME "fat_open_file";     ADDR $692F; COMMENT "Open FAT16/32 file by 8.3 dir/file in $0481/$048D"; };
+LABEL { NAME "fat_open_entry";    ADDR $69E2; COMMENT "Find a file in a directory cluster and fill the file state ($04AF)"; };
+LABEL { NAME "fat_cluster_to_lba"; ADDR $6C58; COMMENT "First sector LBA of a cluster (cluster 0 counts as 2)"; };
 LABEL { NAME "flash_stream_raw";  ADDR $6CB2; COMMENT "Stream raw file (SDSYSTEM.BIN / non-iNES) to flash"; };
 LABEL { NAME "flash_stream_ines"; ADDR $6E56; COMMENT "Parse iNES (NROM/MMC3), strip 16B hdr, flash + tag"; };
+LABEL { NAME "fat_resolve_dir";   ADDR $70DB; COMMENT "Walk an 11-character-per-level path; return its cluster or -1"; };
 
 RANGE { START $6000; END $7239; TYPE Code; };

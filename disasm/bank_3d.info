@@ -16,16 +16,26 @@ ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
 ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
 ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
 ASMINC { FILE "disasm/loader_ram.inc"; };
+ASMINC { FILE "disasm/cc65_crt.inc"; };
 
 LABEL { NAME "ldr_ui_tables";   ADDR $A000; COMMENT "Loader nametable / attribute tables"; };
 LABEL { NAME "ldr_sd_fat_init"; ADDR $A500; COMMENT "SD card and FAT16/32 initialization entry"; };
+LABEL { NAME "fat_bad_signature"; ADDR $ACEA; COMMENT "Return 1 unless the two byte arguments are $55 and $AA"; };
 LABEL { NAME "sd_cmd_ptrs";     ADDR $AD2E; COMMENT "Pointer table for 10 SD/MMC command descriptors"; };
 LABEL { NAME "sd_cmd_table";    ADDR $AD42; COMMENT "SD/MMC command descriptors (CMD0/8/55/ACMD41/2/3/7/16/6)"; };
+LABEL { NAME "sd_cmd";          ADDR $AD7A; COMMENT "Send sd_cmd_ptrs command A; carry set on error"; };
 LABEL { NAME "sd_send_cmd";     ADDR $AD8A; COMMENT "Write SD command/arg to $4310-$4315 and poll $4326-$4327"; };
+LABEL { NAME "sd_cmd_rca";      ADDR $ADBD; COMMENT "Same as sd_cmd, with the card RCA in the argument high bytes"; };
 LABEL { NAME "sd_gpio_init";    ADDR $AE00; COMMENT "Configure SD card GPIO / pin-mux ($4148/$4156/$41E8/$415B)"; };
+LABEL { NAME "sd_delay_short";  ADDR $AE2B; COMMENT "128-iteration X spin delay"; };
+LABEL { NAME "sd_card_init";    ADDR $AE32; COMMENT "Full SD init: 0 = ready, 1 = no CMD8 reply, 2 = ACMD41 timeout"; };
 LABEL { NAME "sd_ctrl_init";    ADDR $AE3B; COMMENT "Configure $4213 and SD controller $431F/$4322-$4325"; };
 LABEL { NAME "sd_read_resp";    ADDR $AECE; COMMENT "Read 4-byte SD response from $4318-$431B"; };
-LABEL { NAME "fat_scan_dir";    ADDR $AF6E; COMMENT "Scan FAT16/32 dir (LFN, .NES type 2, SDSYSTEM.BIN type 1)"; };
+LABEL { NAME "fat_scan_dir";    ADDR $AF6E; COMMENT "Resolve a FAT16/32 directory, cache its cluster chain, list page 0"; };
+LABEL { NAME "fat_list_page";   ADDR $B0EA; COMMENT "List directory entries from a page index (LFN, .NES type 2, SDSYSTEM.BIN type 1)"; };
+LABEL { NAME "nmi_sd_read";     ADDR $B87A; COMMENT "NMI flag bit 6 task: read queued sector $04DC into $7A00"; };
+LABEL { NAME "fat_read_dir_sector"; ADDR $B8B3; COMMENT "Read directory sector N via the $4980 cluster table (NMI or direct)"; };
+LABEL { NAME "fat_find_volume"; ADDR $B9CE; COMMENT "Return the FAT volume LBA: 0 for superfloppy, else MBR partition 1"; };
 
 RANGE { START $A000; END $A4FF; TYPE ByteTable; };
 RANGE { START $A500; END $AD2D; TYPE Code; };

@@ -17,12 +17,15 @@ ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
 ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
 ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
 ASMINC { FILE "disasm/loader_ram.inc"; };
+ASMINC { FILE "disasm/cc65_crt.inc"; };
 
+LABEL { NAME "show_load_sprites"; ADDR $0885; COMMENT "OAM DMA, then sprites only (PPUMASK=$10; background off)"; };
 LABEL { NAME "pct_tile_tables";  ADDR $089E; COMMENT "OAM digit and progress-bar tile lookup tables"; };
 LABEL { NAME "spi_erase_nes";    ADDR $08D8; COMMENT "Erase N 64 KiB blocks at 0x100000 for iNES ROM"; };
 LABEL { NAME "spi_prep_write";   ADDR $08E7; COMMENT "Toggle $4214/$4363/$411F for SPI flash programming"; };
 LABEL { NAME "spi_erase_sys";    ADDR $091B; COMMENT "Erase N 64 KiB blocks at 0x000000 for SDSYSTEM.BIN"; };
 LABEL { NAME "spi_erase_raw";    ADDR $0958; COMMENT "Erase N 64 KiB blocks at 0x100000 for raw binary"; };
+LABEL { NAME "spi_erase_loop";   ADDR $098C; COMMENT "Erase $74 blocks from LDR_SPI_ADDR2 and update progress"; };
 LABEL { NAME "spi_cmd_routines"; ADDR $09C7; COMMENT "Deassert SPI CS and reset target address to slot"; };
 LABEL { NAME "spi_chip_erase";   ADDR $09DB; COMMENT "SPI NOR WREN ($06) + Chip Erase ($60) helper"; };
 LABEL { NAME "spi_block_erase";  ADDR $0A17; COMMENT "SPI NOR WREN ($06) + 64 KiB Block Erase ($D8)"; };
@@ -43,6 +46,7 @@ LABEL { NAME "return_to_menu_2"; ADDR $0D0E; COMMENT "Reset PPU/VT regs, restore
 LABEL { NAME "spi_reenter_xip";  ADDR $0D25; COMMENT "Finish SPI writes ($4350/$4359) and switch $4300 $26->$2A"; };
 LABEL { NAME "reset_vt_for_nes"; ADDR $0D53; COMMENT "Reset VT36x PPU/banking registers for game launch"; };
 LABEL { NAME "launch_flashed";   ADDR $0D95; COMMENT "Program PRG/CHR masks from $0E26-$0E81 and JMP ($FFFC)"; };
+LABEL { NAME "launch_nes_reset"; ADDR $0D9B; COMMENT "Alternate entry: reset_vt_for_nes, then launch_flashed setup"; };
 LABEL { NAME "size_idx_map";     ADDR $0E26; COMMENT "iNES bank-count to table-index lookup"; };
 LABEL { NAME "tbl_prg_410b";     ADDR $0E66; COMMENT "VT_PRG_CTRL ($410B) values by size index"; };
 LABEL { NAME "tbl_chr_201a_lo";  ADDR $0E6D; COMMENT "VT_CHR_MASK ($201A) low bits by PRG size index"; };
@@ -50,6 +54,7 @@ LABEL { NAME "tbl_chr_2018";     ADDR $0E74; COMMENT "VT_CHR_OUTER ($2018) value
 LABEL { NAME "tbl_chr_201a_hi";  ADDR $0E7B; COMMENT "VT_CHR_MASK ($201A) CHR bits by CHR size index"; };
 LABEL { NAME "launch_alt";       ADDR $0E82; COMMENT "Launch raw non-iNES binary at 0x100000 via JMP ($FFFC)"; };
 LABEL { NAME "spi_wait_xip";     ADDR $0EC5; COMMENT "Poll VT_SPI_XIP_STAT ($4303) bit 0 until clear"; };
+LABEL { NAME "sd_dma_read";      ADDR $0ECD; COMMENT "C entry: pop LBA and buffer, then run sd_dma_setup"; };
 LABEL { NAME "sd_dma_setup";     ADDR $0EE4; COMMENT "Program SD read DMA $4340-$4347 with $2030 scanline sync"; };
 LABEL { NAME "sd_read_block";    ADDR $0F22; COMMENT "Issue CMD12 stop transmission and restart SD DMA read"; };
 

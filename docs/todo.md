@@ -5,7 +5,7 @@ When finished, update the owning page and delete the item here.
 
 ## CPU, banking and VRAM
 
-- [ ] Run [tester](../src/README.md) tests 1–4: `$3000`/`$5000` mirrors, `$4119`, [ALU](cpu.md) (`$4130–$4137`) and [bulk DMA](vram.md) (`$4024/$4034`).
+- [ ] Run [tester](../src/README.md) tests 1–4: `$3000`/`$5000` mirrors, `$4119`, [mul/div](cpu.md) (`$4130–$4137`) and [bulk DMA](vram.md) (`$4024/$4034`).
 - [ ] Check whether `$5000–$53FF` reads back or is write-only (R14), and whether `$5800–$59FF` direct OAM exists.
 - [ ] Identify `VT_DMA_EXT` (`$412D`) bit roles and whether VT03 2nd APU (`$4020–$4035`) outputs audio alongside DMA.
 - [ ] Probe `$411F` bits 0–1 (CPU 2× clock, XIP handoff bit) and `VT_EXT_ROM_BANK` (`$411E`).

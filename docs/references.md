@@ -13,7 +13,7 @@ Reference dumps and physical measurements describe different specimens.
 
 ## Sources
 
-**R1.** [MAME A6Plus driver](https://github.com/mamedev/mame/blob/master/src/mame/nintendo/nes_vt369_vtunknown.cpp)
+**R1.** [MAME VT369 driver](https://github.com/mamedev/mame/blob/master/src/mame/nintendo/nes_vt369_vtunknown.cpp)
 and [VT36x SoC implementation](https://github.com/mamedev/mame/blob/master/src/mame/nintendo/nes_vt369_vtunknown_soc.cpp).
 
 Read 2026-12-29; moving branch. The driver records the ROM and disk hashes.

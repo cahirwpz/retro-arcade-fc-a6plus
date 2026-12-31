@@ -11,7 +11,7 @@ Evidence labels follow [references](../../references.md#evidence).
 | Product | Retro Arcade FC A6Plus, Powkiddy A6 Plus | Retail / owner |
 | SoC | VT369 (4 KiB internal ROM confirmed at `$1000–$1FFF`) | Observed on hardware; R1, R3 |
 | Controllers | Standard NES `$4016`/`$4017` shift registers only | Observed in dump |
-| Display | [ST7789 16-bit 8080 panel](panel.md) | Observed; reference code |
+| Display | [ST7789 16-bit 8080 panel](panel.md) | Strong inference; reference code |
 | Storage | [8 MiB `W25Q64JV` flash](firmware.md), [TF card slot](sd-card.md) | Observed on hardware |
 | Video out | Analog AV (GPIO D bit 0 detect) | Retail listing; dump; R5 |
 

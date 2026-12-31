@@ -23,9 +23,9 @@ Nametables stay 8-bit by default; `VT_NT_FORMAT` bit 0 selects 16-bit little-end
 
 Both RGB555 layouts store 16-bit little-endian words (R 14–10, G 9–5, B 4–0):
 
-- **Linear 512-colour (`VT_VID2_EXT` set):** `$5000–$51FF` holds 256 BG colours and `$5200–$53FF` holds 256 sprite colours.
+- **Linear 512-entry RGB555 (`VT_VID2_EXT` set):** `$5000–$51FF` holds 256 BG colours and `$5200–$53FF` holds 256 sprite colours.
   Write `VT_EXT_VID2` before loading `$5000–$53FF`, or `$5200` aliases `$5000` in R14.
-- **Split 128-colour (`VT_VID2_EXT` clear, `VT_PPU_COLCOMP` set):** Works even in 2bpp NES mode.
+- **Split 128-entry RGB555 (`VT_VID2_EXT` clear, `VT_PPU_COLCOMP` set):** Works even in 2bpp NES mode.
   PPU `$3F00–$3F7F` holds low bytes; `$3F80–$3FFF` holds high bytes (RGB555 in R14; VT03 12-bit in R1).
 
 ## 128-sprite planar OAM

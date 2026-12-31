@@ -1,6 +1,6 @@
 # Homebrew
 
-This directory holds original 6502 ROMs for the A6Plus VT369 console.
+This directory holds clean-room 6502 homebrew ROMs for VT369 consoles (tested on A6Plus).
 It is not a VT369 SDK.
 
 ## Layout and build
@@ -33,7 +33,7 @@ The [stock loader](../docs/boards/a6plus/sd-card.md#running-homebrew) reads neit
   Press `START` to blank the LCD (`PPUMASK=$00`) and dump verified 8 MiB
   `/FLASH.BIN`.
 - **`tester/` (`build/tester.nes`):** Joypad-driven VT369 feature tester.
-  Tests `$3000/$5000` mirrors, `$411C`/`$4112`/`$4119`, ALU and `$4024/$4034` DMA.
+  Tests `$3000/$5000` mirrors, `$411C`/`$4112`/`$4119`, mul/div math and `$4024/$4034` DMA.
   Also tests [extended video](../docs/video.md), APU2, SPU boot and the
   behavior the [SPU ROM](../docs/spu-rom.md) relies on.
 

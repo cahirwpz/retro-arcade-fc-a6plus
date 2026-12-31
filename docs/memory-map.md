@@ -18,7 +18,7 @@ See [spu](spu.md) for the sound CPU map; evidence labels follow [references](ref
 | `$3000–$3FFF` | Direct mirror of PPU `$2000–$2FFF` ([vram](vram.md)) | Dump; R1, R3, R14 |
 | `$4000–$401F` | RP2A03 APU, OAM DMA (`$4014`), pads | Observed on hardware |
 | `$4020–$403F` | [VT DMA](vram.md) (`$4024`/`$4034`); 2nd APU removed | Dump; R3 |
-| `$4100–$41FF` | [Banking](banking.md), [CPU/ALU](cpu.md), GPIO, I²C, [UART](uart.md) | Observed on hardware |
+| `$4100–$41FF` | [Banking](banking.md), [CPU/mul-div](cpu.md), GPIO, I²C, [UART](uart.md) | Partial on hw; mul-div/UART open |
 | `$4200–$43FF` | [SD/MMC DMA](boards/a6plus/sd-card.md) (`$4310–$4347`), SPI NOR (`$4300–$4363`) | Observed on hardware |
 | `$4800–$4FFF` | 2 KiB shared [SPU RAM](spu.md) | Observed on hardware |
 | `$5000–$53FF` | Direct mirror of PPU `$3C00–$3FFF` ([vram](vram.md), [video](video.md)) | Dump (`$5000`/`$5200`); R3 |
@@ -44,5 +44,5 @@ See [spu](spu.md) for the sound CPU map; evidence labels follow [references](ref
 - VT369 repurposed VT18's `$4112`, `$411F` and `$4120–$412A` (R13); stock firmware also writes `$2008`.
 - `$6000–$7FFF` stayed WRAM under `$411C` bit 6 (`tester` test 2), contrary to R1 and R14.
 - R14 models a write-only 512-byte OAM window at `$5800–$59FF` (unverified on silicon).
-- Stock flash and SD games never touch `$2011`, `$4105`, `$411D–$411E`, `$4130–$4137` or `$4201`.
+- A6Plus stock firmware never touches `$2011`, `$4105`, `$411D–$411E`, `$4130–$4137` or `$4201`.
   Unverified windows and registers live in [todo](todo.md).

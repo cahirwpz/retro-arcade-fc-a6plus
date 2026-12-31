@@ -23,7 +23,7 @@ Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 | Page | Question answered |
 | --- | --- |
 | [memory-map.md](memory-map.md) | Where do RAM, direct PPU windows, SPU RAM and ROM sit? |
-| [cpu.md](cpu.md) | How do I use 3× `CPU5M` speed, the mul/div ALU and region flags? |
+| [cpu.md](cpu.md) | How do I use 3× `CPU5M` speed, the mul/div unit and region flags? |
 | [banking.md](banking.md) | How do MMC3, OneBus (`$4100–$410B`), `VT_BASE` and CHR banking interact? |
 | [vram.md](vram.md) | How do I update VRAM via direct windows or bulk VRAM/OAM DMA? |
 | [video.md](video.md) | How do I prepare and display 4bpp/8bpp tiles, RGB555 and 128 sprites? |

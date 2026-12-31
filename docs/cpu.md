@@ -13,9 +13,9 @@ Live [tester](../src/README.md) runs measured roughly 3× loop throughput per fr
 - `VT_XIP_BUS_CPU2X` (`$411F` bit 0) models a separate 2× CPU clock in R14.
   Stock firmware clears it; console behavior is [open](todo.md).
 
-## Hardware multiply and divide ALU
+## Hardware multiplier and divider
 
-The VT369 ALU performs unsigned 16×16→32-bit multiply and 32÷16→32-bit divide with a 16-bit remainder.
+A memory-mapped math unit (`$4130–$4137`) performs unsigned 16×16→32-bit multiply and 32÷16→32-bit divide with 16-bit remainder.
 Roles come from MAME (R1) and NintendulatorNRS (R14); live console verification via [tester](../src/README.md) is open.
 
 All multi-byte operands and results are little-endian in `VT_ALU_OP0–3` and `VT_ALU_MUL_LO/HI`:

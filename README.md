@@ -1,4 +1,4 @@
-# retro-arcade-fc-a6plus
+# vt369-homebrew
 
 Building an open, hardware-verified VT369 programmer's reference, 6502 toolchain and multi-board RE tools.
 Familiarity with 6502 assembly and NES hardware ([NESdev Wiki](https://www.nesdev.org/wiki/Nesdev_Wiki)) is assumed.
@@ -6,13 +6,14 @@ Familiarity with 6502 assembly and NES hardware ([NESdev Wiki](https://www.nesde
 ## Why VT369?
 
 Inside many budget handhelds sits a VT369 chip built on a familiar NES core.
-Beyond plain NES mode, the silicon adds major hardware upgrades:
+Beyond standard NES hardware, the silicon adds concrete upgrades:
 
-- **3× faster 6502 (`CPU5M`):** 4 KiB RAM, 8 KiB WRAM, direct VRAM, bulk DMA and ALU.
-- **Expanded banking:** MMC3-compatible switching layered under OneBus registers and outer banks up to 32 MiB.
-- **Extended video:** chunky 4bpp/8bpp tiles, 256 BG + 256 sprite RGB555 colours and 128 sprites.
-- **Dedicated sound CPU (SPU):** second 6502-like audio core with 6 KiB RAM, ADPCM decoder and DACs.
-- **Board peripherals:** SDHC DMA, debug UART and, on TF-slot boards, zero-mod `/GAMES/*.NES` boot.
+- **Faster CPU & math:** 3× 6502 speed (`CPU5M`) plus a memory-mapped 16×16 multiplier and 32÷16 divider.
+- **RAM & banking:** 4 KiB RAM, 8 KiB `$6000` WRAM and MMC3/OneBus banking to 32 MiB.
+- **Faster VRAM access:** CPU-mapped nametables (`$3000`) and palettes (`$5000`), plus bulk VRAM/OAM DMA.
+- **Extended video:** chunky 4bpp/8bpp tiles, 128 sprites and 256 BG + 256 sprite RGB555 colours.
+- **Sound CPU (SPU):** second 6502-like core, 6 KiB private RAM, ADPCM decoder and stereo DACs.
+- **On-chip I/O:** SDHC sector DMA, SPI flash, debug UART and `/GAMES` boot on TF boards.
 
 ## What this repo offers—and what is still open
 
@@ -21,7 +22,7 @@ We reverse-engineer firmware and probe live hardware to build an evidence-backed
 
 - **Ready to reuse:** complete NES/VT369 `ca65` headers, ROM templates, test ROMs and multi-board RE tools.
 - **Verified on one A6Plus unit:** `/GAMES` boot, 3× speed, custom SPU code, SDHC DMA and dumps.
-- **Disassembled, untested on silicon:** extended video, bulk DMA, ALU, stock SPU ROM and 24C16 recovery.
+- **Disassembled, untested on silicon:** extended video, bulk DMA, mul/div math, stock SPU ROM and 24C16 recovery.
 - **Honest scope:** bare-metal 6502 assembly (`ca65`/`ld65`), not a C game SDK; open items live in [docs/todo.md](docs/todo.md).
 
 ## Supported boards
@@ -48,6 +49,6 @@ New to this repository? Pick your starting track:
 
 ## Scope
 
-We publish only original documentation, tools and homebrew source; see [LICENSE](LICENSE).
+We publish only clean-room documentation, tools and homebrew source; see [LICENSE](LICENSE).
 No stock firmware, commercial ROMs, extracted assets or PCB schematics belong in Git.
 No affiliation with any retailer or chip vendor is implied.

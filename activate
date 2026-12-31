@@ -5,10 +5,10 @@
 # The venv and requirements.txt resolve against $(pwd).
 # zsh names the sourced file in $0 at top level; bash in BASH_SOURCE.
 if ! [ "${BASH_SOURCE[0]:-$0}" -ef ./activate ]; then
-  A6PLUS_TOP=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)
-  echo "activate: must be sourced from ${A6PLUS_TOP}, not $(pwd)"
-  echo "  cd ${A6PLUS_TOP} && source ./activate"
-  unset A6PLUS_TOP
+  VT369_TOP=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)
+  echo "activate: must be sourced from ${VT369_TOP}, not $(pwd)"
+  echo "  cd ${VT369_TOP} && source ./activate"
+  unset VT369_TOP
   return 1
 fi
 
@@ -21,8 +21,8 @@ fi
 
 # shellcheck source=/dev/null
 if ! { make -s -j"$(nproc)" -f setup/Makefile && source .venv/bin/activate; }; then
-  echo "retro-arcade-fc-a6plus environment setup failed!"
+  echo "vt369-homebrew environment setup failed!"
   return 1
 fi
 
-echo "retro-arcade-fc-a6plus environment in $(pwd) configured!"
+echo "vt369-homebrew environment in $(pwd) configured!"

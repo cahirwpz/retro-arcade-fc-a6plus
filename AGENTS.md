@@ -60,7 +60,7 @@ new shells and keep setup in `.venv` without `sudo`.
 Use repo tools and generated outputs before writing ad-hoc scripts.
 When a raw-dump query repeats, propose extending the tool or map.
 
-Use ca65 and ld65 for original 6502 code. Do not assume NES mapper behavior
+Use ca65 and ld65 for clean-room 6502 code. Do not assume NES mapper behavior
 equals VT369 behavior.
 
 Run `make check` and keep `pre-commit` hooks green before committing.

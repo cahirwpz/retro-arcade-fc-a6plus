@@ -28,8 +28,9 @@ claiming a register is unused. Confirm raw hits are real code, not tile
 or table bytes.
 
 For multi-entry regions, decode local entry titles with `vt369 games`
-into gitignored `build/` files. Use `vt369 disasm --offset` for ad-hoc
-banks, or propose a new `.info` segment.
+into gitignored `build/` files. Use `consoles.py regs` to survey register
+values across `roms/<id>/`. Use `vt369 disasm --offset` (auto-reading
+`opcode_swap`, or `--cpu vt3xx_spu` for SPU code) before adding a `.info` map.
 
 ## Promoting findings
 

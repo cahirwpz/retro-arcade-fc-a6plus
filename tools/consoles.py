@@ -6,6 +6,7 @@ Subcommands:
   scan      Fingerprint local read-only dumps in roms/<id>/ and optionally update
             docs/consoles.json.
   summary   Summarize registered consoles by SoC, deployment method, or evidence.
+  regs      Survey clustered hardware register writes across local ROM dumps.
 """
 
 from __future__ import annotations
@@ -98,6 +99,7 @@ NON_FLASH_SUFFIXES = frozenset({".img", ".chd", ".zip", ".7z", ".json", ".txt", 
 AUX_FILENAMES = frozenset({"serial-rom.bin", "mystery chip.bin", "t24c04a.bin"})
 
 WRITE_OPS = (0x8D, 0x8E, 0x8C)
+LOAD_IMM_FOR_WRITE = ((0x8D, 0xA9), (0x8E, 0xA2), (0x8C, 0xA0))
 RW_OPS = (0x8D, 0x8E, 0x8C, 0xAD, 0xAE, 0xAC, 0x2C)
 SPU_21XX_ADDRS = (
     tuple(range(0x2100, 0x2110))
@@ -105,6 +107,50 @@ SPU_21XX_ADDRS = (
     + tuple(range(0x2120, 0x2124))
     + tuple(range(0x2128, 0x2130))
 )
+REG_GROUPS: dict[str, tuple[tuple[int, ...], tuple[int, ...], bool]] = {
+    # group: (target_regs, context_regs_for_clustering, is_spu)
+    "video": (
+        (0x2010, 0x201C, 0x201D, 0x201E, 0x2008, 0x2050, 0x2051),
+        (
+            0x2000,
+            0x2001,
+            0x2008,
+            0x2010,
+            0x2018,
+            0x201A,
+            0x201C,
+            0x201D,
+            0x201E,
+            0x2020,
+            0x2022,
+            0x2050,
+            0x2051,
+        ),
+        False,
+    ),
+    "spu": (
+        (0x2102, 0x2205, 0x2400, 0x2401, 0x2800, 0x2810),
+        (
+            0x2100,
+            0x2101,
+            0x2102,
+            0x2103,
+            0x2205,
+            0x2206,
+            0x2400,
+            0x2401,
+            0x2404,
+            0x2800,
+            0x2801,
+        ),
+        True,
+    ),
+    "dma": (
+        (0x4014, 0x4024, 0x4034, 0x412D, 0x4201),
+        (0x2003, 0x2006, 0x2008, 0x4014, 0x4024, 0x4034, 0x412D, 0x4200, 0x4201),
+        False,
+    ),
+}
 
 
 def _swap_bits(byte: int, bit_a: int, bit_b: int) -> int:
@@ -466,6 +512,89 @@ def load_registry(path: Path) -> dict:
         raise ValueError(f"invalid JSON in {path}: {exc}") from exc
 
 
+def lookup_opcode_swap(
+    console_id: str | None = None,
+    image_path: Path | None = None,
+    registry_path: Path = DEFAULT_REGISTRY,
+) -> tuple[str | None, str]:
+    """Resolve (console_id, opcode_swap) from consoles.json by ID or parent dir."""
+    if not registry_path.is_file():
+        if console_id is not None:
+            raise ValueError(f"console registry not found: {registry_path}")
+        return None, "none"
+    doc = load_registry(registry_path)
+    by_id = {entry["id"]: entry for entry in doc.get("consoles", ())}
+    if console_id is not None:
+        entry = by_id.get(console_id)
+        if entry is None:
+            raise ValueError(f"unknown console id {console_id!r} in {registry_path}")
+        return console_id, entry["opcode_swap"]
+    if image_path is not None:
+        parent = image_path.resolve().parent.name
+        entry = by_id.get(parent)
+        if entry is not None:
+            return parent, entry["opcode_swap"]
+    return None, "none"
+
+
+def survey_registers(
+    data: bytes,
+    regs: tuple[int, ...],
+    *,
+    opcode_swap: str = "none",
+    context_regs: tuple[int, ...] | None = None,
+    window: int = 48,
+) -> dict[str, dict[str, dict]]:
+    """Summarize clustered writes (immediate values or 'dyn') to target registers."""
+    if not regs:
+        raise ValueError("at least one register address is required")
+    eff_swap = "none" if opcode_swap in ("none", "unknown") else opcode_swap
+    ctx_set = set(context_regs if context_regs is not None else regs) | set(regs)
+    w_ops = bytes(swap_opcode(op, eff_swap) for op in WRITE_OPS)
+    op_to_load = {
+        swap_opcode(st, eff_swap): swap_opcode(ld, eff_swap)
+        for st, ld in LOAD_IMM_FOR_WRITE
+    }
+    all_hits = _find_abs_hits(data, tuple(sorted(ctx_set)), w_ops)
+    target_set = set(regs)
+
+    # Filter hits to those with at least one other distinct register in +/- window.
+    by_reg: dict[int, dict[str, dict]] = {r: {} for r in regs}
+    total = len(all_hits)
+    left = 0
+    right = 0
+    for off, addr in all_hits:
+        if addr not in target_set:
+            continue
+        while left < total and all_hits[left][0] < off - window:
+            left += 1
+        while right < total and all_hits[right][0] <= off + window:
+            right += 1
+        has_peer = any(all_hits[j][1] != addr for j in range(left, right))
+        if len(ctx_set) > 1 and not has_peer:
+            continue
+        st_op = data[off]
+        ld_op = op_to_load[st_op]
+        if off >= 2 and data[off - 2] == ld_op:
+            val_key = f"${data[off - 1]:02X}"
+        else:
+            val_key = "dyn"
+        bucket = by_reg[addr].get(val_key)
+        if bucket is None:
+            by_reg[addr][val_key] = {"count": 1, "first_offset": f"{off:#x}"}
+        else:
+            bucket["count"] += 1
+
+    result: dict[str, dict[str, dict]] = {}
+    for addr in regs:
+        entries = by_reg[addr]
+        if entries:
+            result[f"${addr:04X}"] = dict(
+                sorted(entries.items(), key=lambda kv: (-kv[1]["count"], kv[0]))
+            )
+    return result
+
+
 def cmd_validate(args: argparse.Namespace) -> int:
     raw = args.registry.read_text(encoding="utf-8")
     try:
@@ -599,6 +728,94 @@ def cmd_summary(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_reg_addr(text: str) -> int:
+    s = text.strip()
+    val = int(s[1:], 16) if s.startswith("$") else int(s, 0)
+    if not 0 <= val <= 0xFFFF:
+        raise ValueError(f"register address out of 16-bit range: {text!r}")
+    return val
+
+
+def cmd_regs(args: argparse.Namespace) -> int:
+    if args.group is not None and args.reg:
+        raise ValueError("specify either --group or --reg, not both")
+    if args.group is not None:
+        regs, ctx_regs, is_spu = REG_GROUPS[args.group]
+        label = args.group
+    elif args.reg:
+        regs = tuple(_parse_reg_addr(r) for r in args.reg)
+        ctx_regs = regs
+        is_spu = args.spu
+        label = "custom"
+    else:
+        regs, ctx_regs, is_spu = REG_GROUPS["video"]
+        label = "video"
+    if args.spu:
+        is_spu = True
+
+    doc = load_registry(args.registry)
+    errors = validate_registry(doc)
+    if errors:
+        raise ValueError(f"invalid registry {args.registry}: {errors[0]}")
+    by_id = {entry["id"]: entry for entry in doc["consoles"]}
+
+    targets: list[tuple[str, Path, str]] = []
+    if args.target.is_file():
+        cid, reg_swap = lookup_opcode_swap(
+            console_id=args.id,
+            image_path=args.target,
+            registry_path=args.registry,
+        )
+        swap = args.swap if args.swap is not None else reg_swap
+        targets.append((cid or args.target.stem, args.target, swap))
+    elif args.target.is_dir():
+        if args.id:
+            dirs = [args.target / args.id]
+        else:
+            dirs = sorted(p for p in args.target.iterdir() if p.is_dir())
+        for board_dir in dirs:
+            cid = board_dir.name
+            entry = by_id.get(cid)
+            if entry is None and not args.id:
+                continue
+            main_rom, _ = find_dump_files(board_dir)
+            if main_rom is None:
+                continue
+            reg_swap = entry["opcode_swap"] if entry is not None else "none"
+            swap = args.swap if args.swap is not None else reg_swap
+            targets.append((cid, main_rom, swap))
+    else:
+        raise ValueError(f"path not found: {args.target}")
+
+    boards_out: list[dict] = []
+    for cid, rom_path, swap in targets:
+        eff_swap = "none" if is_spu else swap
+        if not is_spu and eff_swap == "unknown":
+            boards_out.append({"id": cid, "opcode_swap": "unknown", "skipped": True})
+            continue
+        if not is_spu:
+            swap_opcode(0, eff_swap)
+        data = rom_path.read_bytes()
+        hits = survey_registers(
+            data,
+            regs,
+            opcode_swap=eff_swap,
+            context_regs=ctx_regs,
+            window=args.window,
+        )
+        boards_out.append(
+            {
+                "id": cid,
+                "opcode_swap": eff_swap,
+                "spu": is_spu,
+                "registers": hits,
+            }
+        )
+
+    print(json.dumps({"group": label, "boards": boards_out}, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
@@ -626,6 +843,39 @@ def build_parser() -> argparse.ArgumentParser:
     sm.add_argument("--observed-only", action="store_true")
     sm.add_argument("--format", choices=("text", "json"), default="text")
 
+    rg = sub.add_parser(
+        "regs", help="survey clustered hardware register writes across ROM dumps"
+    )
+    rg.add_argument(
+        "target",
+        type=Path,
+        help="roms/ directory containing <id>/ folders or a ROM file",
+    )
+    rg.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+    rg.add_argument(
+        "--id", help="restrict to one console id (or set id for a single file)"
+    )
+    rg.add_argument("--group", choices=sorted(REG_GROUPS), help="named register group")
+    rg.add_argument(
+        "--reg", action="append", help="custom register address ($201D or 0x201D)"
+    )
+    rg.add_argument(
+        "--spu",
+        action="store_true",
+        help="scan unswapped SPU code instead of main-CPU opcode swap",
+    )
+    rg.add_argument(
+        "--swap",
+        choices=sorted(s for s in VALID_SWAPS if s != "unknown"),
+        help="override opcode_swap from consoles.json",
+    )
+    rg.add_argument(
+        "--window",
+        type=int,
+        default=48,
+        help="cluster window in bytes (default 48)",
+    )
+
     return p
 
 
@@ -636,6 +886,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_validate(args)
         if args.command == "scan":
             return cmd_scan(args)
+        if args.command == "regs":
+            return cmd_regs(args)
         return cmd_summary(args)
     except (OSError, ValueError) as exc:
         print(f"consoles: {exc}", file=sys.stderr)

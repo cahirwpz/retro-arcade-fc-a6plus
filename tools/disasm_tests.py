@@ -380,3 +380,80 @@ class DisasmMapTests(unittest.TestCase):
             ]:
                 with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                     disasm.render_range(img, allow_unknown=True, **kwargs)
+
+    def test_render_range_auto_opcode_swap_and_spu_cpu(self):
+        import consoles
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            # Build a d1_d4-swapped 6502 snippet where operands MUST NOT be swapped:
+            # LDA #$A9; STA $201D; RTS
+            # Raw bytes: swap(A9)=BB, imm A9 unchanged, swap(8D)=9F, $201D, swap(60)=60
+            swapped_code = bytes(
+                [
+                    consoles.swap_opcode(0xA9, "d1_d4"),
+                    0xA9,
+                    consoles.swap_opcode(0x8D, "d1_d4"),
+                    0x1D,
+                    0x20,
+                    consoles.swap_opcode(0x60, "d1_d4"),
+                ]
+            )
+            # Unswapped SPU snippet: spu_phx ($C2); LDA #$98; STA $2400; RTI
+            spu_code = bytes([0xC2, 0xA9, 0x98, 0x8D, 0x00, 0x24, 0x40])
+
+            # Put image under a directory matching a d1_d4 console id in consoles.json
+            cdir = root / "240in1ar"
+            cdir.mkdir()
+            img = cdir / "synth.bin"
+            img.write_bytes(b"\x00" * 16 + swapped_code + b"\x00" * 10 + spu_code)
+
+            # Auto-detects d1_d4 from parent dir 240in1ar in docs/consoles.json
+            listing = disasm.render_range(
+                img,
+                offset=16,
+                size=len(swapped_code),
+                start_addr=0xC000,
+                allow_unknown=True,
+            )
+            self.assertIn("; Opcode swap: d1_d4", listing)
+            self.assertIn("lda     #$A9", listing)
+            self.assertIn("sta     VT_EXT_VID1", listing)
+            self.assertIn("rts", listing)
+
+            # SPU cpu mode ignores d1_d4 swap and uses spu.inc + spu_* macros
+            spu_off = 16 + len(swapped_code) + 10
+            spu_listing = disasm.render_range(
+                img,
+                offset=spu_off,
+                size=len(spu_code),
+                start_addr=0x1800,
+                cpu=disasm.SPU_CPU,
+                allow_unknown=True,
+            )
+            self.assertNotIn("; Opcode swap:", spu_listing)
+            self.assertIn("spu_phx", spu_listing)
+            self.assertIn("SPU_ADPCM_ADDR_HI", spu_listing)
+
+            # Explicit non-none --swap with vt3xx_spu is refused
+            with self.assertRaisesRegex(ValueError, "never opcode-swapped"):
+                disasm.render_range(
+                    img,
+                    offset=spu_off,
+                    size=len(spu_code),
+                    start_addr=0x1800,
+                    cpu=disasm.SPU_CPU,
+                    swap="d1_d4",
+                    allow_unknown=True,
+                )
+
+            # Unknown console id is refused
+            with self.assertRaisesRegex(ValueError, "unknown console id"):
+                disasm.render_range(
+                    img,
+                    offset=16,
+                    size=len(swapped_code),
+                    start_addr=0xC000,
+                    console="nonexistent_console_id",
+                    allow_unknown=True,
+                )

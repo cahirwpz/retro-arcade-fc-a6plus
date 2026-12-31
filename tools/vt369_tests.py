@@ -346,3 +346,47 @@ class CliTests(unittest.TestCase):
         )
         self.assertEqual((code, out), (1, ""))
         self.assertIn("no default menu offset", err)
+
+    def test_disasm_swap_console_and_cpu_cli(self):
+        # Build d5_d6-swapped LDA #$0F; STA $201D; RTI
+        # swap_d5_d6(A9)=C9, swap_d5_d6(8D)=8D, swap_d5_d6(40)=20
+        swapped = bytes([0xC9, 0x0F, 0x8D, 0x1D, 0x20, 0x20])
+        flash = self.root / "swap.bin"
+        flash.write_bytes(b"\x00" * 16 + swapped)
+
+        # --console lpgm240 looks up d5_d6 in docs/consoles.json
+        code, out, err = run_cli(
+            [
+                "disasm",
+                str(flash),
+                "--offset",
+                "0x10",
+                "--size",
+                "6",
+                "--start-addr",
+                "0xE000",
+                "--console",
+                "lpgm240",
+                "--allow-unknown",
+            ]
+        )
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("; Opcode swap: d5_d6", out)
+        self.assertIn("lda     #$0F", out)
+        self.assertIn("sta     VT_EXT_VID1", out)
+        self.assertIn("rti", out)
+
+        # --cpu without --offset is refused
+        code, out, err = run_cli(
+            [
+                "disasm",
+                str(flash),
+                "--segment",
+                "bank_7f",
+                "--cpu",
+                "vt3xx_spu",
+                "--allow-unknown",
+            ]
+        )
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--cpu", err)

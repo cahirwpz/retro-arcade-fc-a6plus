@@ -8,6 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 import boards
+import consoles
 import fat
 import firmware
 import ines
@@ -102,6 +103,20 @@ def parser() -> argparse.ArgumentParser:
         "--board",
         choices=board_choices,
         help="board map set (default: auto-detect by SHA-1, or a6plus for --list)",
+    )
+    dis.add_argument(
+        "--console",
+        help="console id in consoles.json for opcode_swap (default: parent dir)",
+    )
+    dis.add_argument(
+        "--swap",
+        choices=sorted(s for s in consoles.VALID_SWAPS if s != "unknown"),
+        help="override CPU opcode bit-swap (default: auto from docs/consoles.json)",
+    )
+    dis.add_argument(
+        "--cpu",
+        choices=("6502", disasm.SPU_CPU),
+        help="CPU mode for ad-hoc --offset disassembly (default 6502)",
     )
     dis.add_argument("--list", action="store_true", help="list mapped segments")
     dis.add_argument("--segment", help="single mapped segment name to disassemble")
@@ -298,6 +313,9 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
             size=args.size,
             start_addr=args.start_addr,
             board=args.board,
+            console=args.console,
+            swap=args.swap,
+            cpu=args.cpu if args.cpu is not None else "6502",
             allow_unknown=args.allow_unknown,
         )
         if args.output is not None:
@@ -313,6 +331,8 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
                 "bytes": len(listing.encode("utf-8")),
             }, 0
         return listing, 0
+    if args.cpu is not None:
+        raise ValueError("--cpu is only supported with ad-hoc --offset disassembly")
     if bool(args.segment) == bool(args.all):
         raise ValueError(
             "specify exactly one of --segment, --all, or --offset/--size/--start-addr"
@@ -320,7 +340,12 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
     if args.lint and args.output is None and args.output_dir is None:
         names = None if args.all else [args.segment]
         reports = disasm.lint_segments(
-            args.image, names, board=args.board, allow_unknown=args.allow_unknown
+            args.image,
+            names,
+            board=args.board,
+            console=args.console,
+            swap=args.swap,
+            allow_unknown=args.allow_unknown,
         )
         code = 1 if _lint_failed(reports, strict=args.strict) else 0
         return {"lint": reports}, code
@@ -334,6 +359,8 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
             None,
             args.output_dir,
             board=args.board,
+            console=args.console,
+            swap=args.swap,
             force=args.force,
             allow_unknown=args.allow_unknown,
             lint=args.lint,
@@ -348,6 +375,8 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
             [args.segment],
             args.output_dir,
             board=args.board,
+            console=args.console,
+            swap=args.swap,
             force=args.force,
             allow_unknown=args.allow_unknown,
             lint=args.lint,
@@ -355,7 +384,12 @@ def run_disasm(args: argparse.Namespace) -> tuple[dict | str, int]:
         code = 1 if args.lint and _lint_failed(written, strict=args.strict) else 0
         return {"written": written}, code
     listing = disasm.render(
-        args.image, args.segment, board=args.board, allow_unknown=args.allow_unknown
+        args.image,
+        args.segment,
+        board=args.board,
+        console=args.console,
+        swap=args.swap,
+        allow_unknown=args.allow_unknown,
     )
     if args.output is not None:
         if args.output.exists() and not args.force:

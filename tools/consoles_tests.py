@@ -348,6 +348,121 @@ class ValidationAndCliTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 consoles.scan_board_dir(empty)
 
+    def test_lookup_opcode_swap_and_regs_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reg_path = root / "consoles.json"
+            doc = _sample_registry(
+                [
+                    _sample_entry("board_swap", opcode_swap="d1_d4"),
+                    _sample_entry("board_unk", opcode_swap="unknown"),
+                ]
+            )
+            reg_path.write_text(consoles.format_registry(doc), encoding="utf-8")
+
+            roms_dir = root / "roms"
+            sdir = roms_dir / "board_swap"
+            sdir.mkdir(parents=True)
+            rom_bytes = bytearray(b"\xff" * 65536)
+            # Swapped video setup: LDA #$0B; STA $201D; LDA #$0F; STA $201E; STA $201C
+            vid = (
+                _emit_lda_sta(0x0B, 0x201D, "d1_d4")
+                + _emit_lda_sta(0x0F, 0x201E, "d1_d4")
+                + _emit_abs(0x8D, 0x201C, "d1_d4")
+            )
+            # Unswapped embedded SPU code: LDA #$98; STA $2400; LDA #$00; STA $2401
+            spu = _emit_lda_sta(0x98, 0x2400, "none") + _emit_lda_sta(
+                0x00, 0x2401, "none"
+            )
+            rom_bytes[0x100 : 0x100 + len(vid)] = vid
+            rom_bytes[0x400 : 0x400 + len(spu)] = spu
+            rom_path = sdir / "flash.bin"
+            rom_path.write_bytes(rom_bytes)
+
+            udir = roms_dir / "board_unk"
+            udir.mkdir()
+            (udir / "unk.bin").write_bytes(b"\xff" * 65536)
+
+            # Auto-lookup by parent dir and explicit console id
+            self.assertEqual(
+                consoles.lookup_opcode_swap(
+                    image_path=rom_path, registry_path=reg_path
+                ),
+                ("board_swap", "d1_d4"),
+            )
+            self.assertEqual(
+                consoles.lookup_opcode_swap(
+                    console_id="board_unk", registry_path=reg_path
+                ),
+                ("board_unk", "unknown"),
+            )
+            with self.assertRaises(ValueError):
+                consoles.lookup_opcode_swap(
+                    console_id="no_such_board", registry_path=reg_path
+                )
+
+            # Video group uses board_swap's d1_d4 and skips unknown-swap board
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = consoles.main(
+                    [
+                        "regs",
+                        str(roms_dir),
+                        "--group",
+                        "video",
+                        "--registry",
+                        str(reg_path),
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            rep = json.loads(out.getvalue())
+            by_id = {b["id"]: b for b in rep["boards"]}
+            self.assertEqual(by_id["board_swap"]["opcode_swap"], "d1_d4")
+            self.assertEqual(
+                by_id["board_swap"]["registers"]["$201D"]["$0B"]["count"], 1
+            )
+            self.assertEqual(
+                by_id["board_swap"]["registers"]["$201C"]["dyn"]["count"], 1
+            )
+            self.assertTrue(by_id["board_unk"]["skipped"])
+
+            # SPU group scans unswapped even on d1_d4 and unknown boards
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = consoles.main(
+                    [
+                        "regs",
+                        str(rom_path),
+                        "--group",
+                        "spu",
+                        "--registry",
+                        str(reg_path),
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            spu_rep = json.loads(out.getvalue())
+            self.assertEqual(
+                spu_rep["boards"][0]["registers"]["$2400"]["$98"]["count"], 1
+            )
+
+            # Custom --reg + --group conflict is refused
+            err = io.StringIO()
+            with redirect_stderr(err):
+                rc = consoles.main(
+                    [
+                        "regs",
+                        str(rom_path),
+                        "--group",
+                        "video",
+                        "--reg",
+                        "$201D",
+                        "--registry",
+                        str(reg_path),
+                    ]
+                )
+            self.assertEqual(rc, 1)
+            self.assertIn("not both", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import boards
+import consoles
 import fat
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -63,6 +64,7 @@ _ASMINC_RE = re.compile(
 )
 _RANGE_RE = re.compile(r"\bRANGE\s*\{([^}]*)\}\s*;", re.IGNORECASE | re.DOTALL)
 _LABEL_RE = re.compile(r"\bLABEL\s*\{([^}]*)\}\s*;", re.IGNORECASE | re.DOTALL)
+_INPUTOFFS_RE = re.compile(r"\bINPUTOFFS\s+(?:\$[0-9A-Fa-f]+|\d+)\s*;", re.IGNORECASE)
 _CPU_RE = re.compile(r'\bCPU\s+"([^"]+)"\s*;', re.IGNORECASE)
 _FIELD_RE = {
     "start_addr": re.compile(r"\bSTARTADDR\s+(\$[0-9A-Fa-f]+|\d+)\s*;", re.IGNORECASE),
@@ -324,11 +326,12 @@ def _validate_image(
     *,
     board: str = boards.DEFAULT_BOARD,
     allow_unknown: bool,
+    require_on_die_size: bool = True,
 ) -> Path:
     resolved = image_path.resolve()
     with fat.open_regular(resolved) as stream:
         size = fat.regular_size(stream)
-        on_die = any(s.cpu == SPU_CPU for s in segments)
+        on_die = require_on_die_size and any(s.cpu == SPU_CPU for s in segments)
         if on_die and size != boards.ON_DIE_ROM_BYTES:
             raise ValueError("SPU segments need the 4 KiB on-die ROM dump")
         needed = max(s.input_offs + s.input_size for s in segments)
@@ -351,22 +354,77 @@ def _validate_image(
     return resolved
 
 
-def _swap_spu_opcodes(data: bytes, segment: Segment) -> tuple[bytes, dict[int, int]]:
-    """Return a copy da65 can decode and the original SPU opcode by address."""
-    out = bytearray(data)
-    swapped: dict[int, int] = {}
-    delta = segment.input_offs - segment.start_addr
+def resolve_opcode_swap(
+    image_path: Path | None,
+    *,
+    console: str | None = None,
+    swap: str | None = None,
+    cpu: str = "6502",
+    registry_path: Path = consoles.DEFAULT_REGISTRY,
+) -> str:
+    """Resolve the CPU opcode swap mode from consoles.json or explicit flags."""
+    if cpu == SPU_CPU:
+        if swap is not None and swap != "none":
+            raise ValueError("SPU code (vt3xx_spu) is never opcode-swapped")
+        return "none"
+    if swap is not None:
+        if swap == "unknown":
+            raise ValueError("specify a concrete opcode swap, not 'unknown'")
+        consoles.swap_opcode(0, swap)
+        return swap
+    cid, reg_swap = consoles.lookup_opcode_swap(
+        console_id=console, image_path=image_path, registry_path=registry_path
+    )
+    if reg_swap == "unknown":
+        raise ValueError(
+            f"console '{cid}' has unknown opcode_swap in consoles.json; pass --swap"
+        )
+    return reg_swap
+
+
+def _unswap_code_opcodes(
+    slice_data: bytes, segment: Segment, opcode_swap: str
+) -> tuple[bytes, int]:
+    """Unswap only CPU opcode bytes in Code ranges of a segment slice."""
+    if opcode_swap == "none":
+        return slice_data, 0
+    out = bytearray(slice_data)
+    changed = 0
     code = [(r.start, r.end) for r in segment.ranges if r.kind.lower() == "code"]
     if not segment.ranges:
         code = [(segment.start_addr, segment.end_addr)]
     for start, end in code:
         addr = start
         while addr <= end:
-            opcode = out[addr + delta]
+            pos = addr - segment.start_addr
+            raw_op = out[pos]
+            plain_op = consoles.swap_opcode(raw_op, opcode_swap)
+            length = 1 + (plain_op in _TWO_BYTES) + 2 * (plain_op in _THREE_BYTES)
+            if plain_op != raw_op and addr + length - 1 <= end:
+                out[pos] = plain_op
+                changed += 1
+            addr += length
+    return bytes(out), changed
+
+
+def _swap_spu_opcodes(
+    slice_data: bytes, segment: Segment
+) -> tuple[bytes, dict[int, int]]:
+    """Return a segment slice copy da65 can decode and original SPU opcodes."""
+    out = bytearray(slice_data)
+    swapped: dict[int, int] = {}
+    code = [(r.start, r.end) for r in segment.ranges if r.kind.lower() == "code"]
+    if not segment.ranges:
+        code = [(segment.start_addr, segment.end_addr)]
+    for start, end in code:
+        addr = start
+        while addr <= end:
+            pos = addr - segment.start_addr
+            opcode = out[pos]
             stand_in = _SPU_OPCODES.get(opcode, (opcode,))[0]
             length = 1 + (stand_in in _TWO_BYTES) + 2 * (stand_in in _THREE_BYTES)
             if stand_in != opcode and addr + length - 1 <= end:
-                out[addr + delta] = stand_in
+                out[pos] = stand_in
                 swapped[addr] = opcode
             addr += length
     return bytes(out), swapped
@@ -401,6 +459,7 @@ def _run_da65(
     *,
     da65_bin: Path,
     cwd: Path,
+    opcode_swap: str = "none",
 ) -> str:
     inc_equates: dict[int, tuple[str, str]] = {}
     for rel in segment.asmincs:
@@ -416,18 +475,39 @@ def _run_da65(
                 f"{segment.info_path.name}: LABEL {lbl.name} (${lbl.addr:04x}) "
                 f"collides with {inc_name} in {inc_file}"
             )
-    if segment.cpu != SPU_CPU:
-        return _call_da65(da65_bin, segment.info_path.resolve(), image_path, cwd)
-    data, swapped = _swap_spu_opcodes(image_path.read_bytes(), segment)
-    info = segment.info_path.read_text(encoding="utf-8")
-    with tempfile.TemporaryDirectory() as td:
-        tmp_info = Path(td) / segment.info_path.name
-        tmp_info.write_text(_CPU_RE.sub('CPU "6502";', info), encoding="utf-8")
-        tmp_image = Path(td) / image_path.name
-        tmp_image.write_bytes(data)
-        listing = _call_da65(da65_bin, tmp_info, tmp_image, cwd)
-        listing = listing.replace(str(tmp_image), str(image_path))
-    return _restore_spu_opcodes(listing, swapped)
+    if segment.cpu == SPU_CPU:
+        with fat.open_regular(image_path) as stream:
+            raw_slice = fat.read_at(stream, segment.input_offs, segment.input_size)
+        data, swapped = _swap_spu_opcodes(raw_slice, segment)
+        info = _INPUTOFFS_RE.sub(
+            "INPUTOFFS   $0;",
+            _CPU_RE.sub('CPU "6502";', segment.info_path.read_text(encoding="utf-8")),
+        )
+        with tempfile.TemporaryDirectory() as td:
+            tmp_info = Path(td) / segment.info_path.name
+            tmp_info.write_text(info, encoding="utf-8")
+            tmp_image = Path(td) / image_path.name
+            tmp_image.write_bytes(data)
+            listing = _call_da65(da65_bin, tmp_info, tmp_image, cwd)
+            listing = listing.replace(str(tmp_image), str(image_path))
+        return _restore_spu_opcodes(listing, swapped)
+    if opcode_swap != "none":
+        with fat.open_regular(image_path) as stream:
+            raw_slice = fat.read_at(stream, segment.input_offs, segment.input_size)
+        data, changed = _unswap_code_opcodes(raw_slice, segment, opcode_swap)
+        info = _INPUTOFFS_RE.sub(
+            "INPUTOFFS   $0;", segment.info_path.read_text(encoding="utf-8")
+        )
+        with tempfile.TemporaryDirectory() as td:
+            tmp_info = Path(td) / segment.info_path.name
+            tmp_info.write_text(info, encoding="utf-8")
+            tmp_image = Path(td) / image_path.name
+            tmp_image.write_bytes(data)
+            listing = _call_da65(da65_bin, tmp_info, tmp_image, cwd)
+            listing = listing.replace(str(tmp_image), str(image_path))
+        note = f"; Opcode swap: {opcode_swap} ({changed} code opcodes unswapped)\n"
+        return note + listing
+    return _call_da65(da65_bin, segment.info_path.resolve(), image_path, cwd)
 
 
 def _call_da65(da65_bin: Path, info: Path, image: Path, cwd: Path) -> str:
@@ -560,6 +640,8 @@ def render(
     *,
     disasm_dir: Path | None = None,
     board: str | None = None,
+    console: str | None = None,
+    swap: str | None = None,
     da65_bin: Path | None = None,
     cwd: Path = REPO_ROOT,
     allow_unknown: bool = False,
@@ -571,8 +653,9 @@ def render(
     resolved = _validate_image(
         image_path, [seg], board=resolved_board, allow_unknown=allow_unknown
     )
+    eff_swap = resolve_opcode_swap(resolved, console=console, swap=swap, cpu=seg.cpu)
     exe = da65_bin if da65_bin is not None else find_da65()
-    return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
+    return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd, opcode_swap=eff_swap)
 
 
 DEFAULT_HW_ASMINCS: tuple[str, ...] = (
@@ -583,6 +666,7 @@ DEFAULT_HW_ASMINCS: tuple[str, ...] = (
     "src/inc/regs/vt_gpio.inc",
     "src/inc/regs/vt_storage.inc",
 )
+DEFAULT_SPU_ASMINCS: tuple[str, ...] = ("src/inc/regs/spu.inc",)
 
 
 def render_range(
@@ -592,7 +676,10 @@ def render_range(
     size: int,
     start_addr: int,
     board: str | None = None,
-    asmincs: tuple[str, ...] = DEFAULT_HW_ASMINCS,
+    console: str | None = None,
+    swap: str | None = None,
+    cpu: str = "6502",
+    asmincs: tuple[str, ...] | None = None,
     da65_bin: Path | None = None,
     cwd: Path = REPO_ROOT,
     allow_unknown: bool = False,
@@ -604,20 +691,27 @@ def render_range(
         raise ValueError("size must be positive")
     if not 0 <= start_addr <= 0xFFFF or start_addr + size > 0x10000:
         raise ValueError("range overflows 6502 16-bit address space")
+    if cpu not in ("6502", SPU_CPU):
+        raise ValueError(f"unsupported cpu {cpu!r}; expected '6502' or '{SPU_CPU}'")
     resolved_board = resolve_board(image_path, board)
+    eff_asmincs = (
+        asmincs
+        if asmincs is not None
+        else (DEFAULT_SPU_ASMINCS if cpu == SPU_CPU else DEFAULT_HW_ASMINCS)
+    )
     end_addr = start_addr + size - 1
     lines = [
         "GLOBAL {",
-        '    CPU         "6502";',
+        f'    CPU         "{cpu}";',
         f"    STARTADDR   ${start_addr:04X};",
         f"    INPUTOFFS   ${offset:X};",
         f"    INPUTSIZE   ${size:X};",
         "    COMMENTS    4;",
         "};",
     ]
-    for inc in asmincs:
+    for inc in eff_asmincs:
         lines.append(f'ASMINC {{ FILE "{inc}"; }};')
-    if end_addr == 0xFFFF and size >= 6:
+    if cpu != SPU_CPU and end_addr == 0xFFFF and size >= 6:
         if start_addr < 0xFFFA:
             lines.append(f"RANGE {{ START ${start_addr:04X}; END $FFF9; TYPE Code; }};")
         lines.append("RANGE { START $FFFA; END $FFFF; TYPE AddrTable; };")
@@ -630,10 +724,15 @@ def render_range(
         tmp_info.write_text("\n".join(lines) + "\n", encoding="utf-8")
         seg = parse_segment(tmp_info)
         resolved = _validate_image(
-            image_path, [seg], board=resolved_board, allow_unknown=allow_unknown
+            image_path,
+            [seg],
+            board=resolved_board,
+            allow_unknown=allow_unknown,
+            require_on_die_size=False,
         )
+        eff_swap = resolve_opcode_swap(resolved, console=console, swap=swap, cpu=cpu)
         exe = da65_bin if da65_bin is not None else find_da65()
-        return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
+        return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd, opcode_swap=eff_swap)
 
 
 def lint_segments(
@@ -642,6 +741,8 @@ def lint_segments(
     *,
     disasm_dir: Path | None = None,
     board: str | None = None,
+    console: str | None = None,
+    swap: str | None = None,
     da65_bin: Path | None = None,
     cwd: Path = REPO_ROOT,
     allow_unknown: bool = False,
@@ -656,7 +757,10 @@ def lint_segments(
     exe = da65_bin if da65_bin is not None else find_da65()
     reports: list[dict] = []
     for seg in selected:
-        listing = _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
+        eff_swap = resolve_opcode_swap(
+            resolved, console=console, swap=swap, cpu=seg.cpu
+        )
+        listing = _run_da65(resolved, seg, da65_bin=exe, cwd=cwd, opcode_swap=eff_swap)
         reports.append(lint_listing(listing, seg))
     return reports
 
@@ -668,6 +772,8 @@ def write_listings(
     *,
     disasm_dir: Path | None = None,
     board: str | None = None,
+    console: str | None = None,
+    swap: str | None = None,
     da65_bin: Path | None = None,
     cwd: Path = REPO_ROOT,
     force: bool = False,
@@ -692,7 +798,10 @@ def write_listings(
     output_dir.mkdir(parents=True, exist_ok=True)
     written: list[dict] = []
     for seg, dst in targets:
-        listing = _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
+        eff_swap = resolve_opcode_swap(
+            resolved, console=console, swap=swap, cpu=seg.cpu
+        )
+        listing = _run_da65(resolved, seg, da65_bin=exe, cwd=cwd, opcode_swap=eff_swap)
         dst.write_text(listing, encoding="utf-8")
         entry: dict = {
             "segment": seg.name,

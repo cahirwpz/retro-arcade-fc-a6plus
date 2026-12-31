@@ -41,8 +41,10 @@ python3 tools/vt369.py disasm roms/a6plus/w25q64jv.u3 \
 
 This runs `da65` with the tracked [disassembly maps](../disasm/README.md)
 or an ad-hoc `--offset`/`--size`/`--start-addr` range.
-`--board` is auto-detected from known flash SHA-1s when omitted.
+`--board` is auto-detected from flash SHA-1s.
+`opcode_swap` comes from [consoles.json](../docs/consoles.json) by parent folder or `--console`.
 
+Pass `--swap` to override opcode unswapping, or `--cpu vt3xx_spu` for embedded SPU code.
 The shared SPU ROM map needs any 4 KiB VT369 on-die ROM dump.
 Pass `--lint` to catch misaligned labels and inline `.byte` runs; add `--strict`
 to fail on warnings.
@@ -76,11 +78,12 @@ make card
 python3 tools/consoles.py validate
 python3 tools/consoles.py scan roms/ --update
 python3 tools/consoles.py summary --soc vt369
+python3 tools/consoles.py regs roms/ --group video
 ```
 
 `mkcard.py` builds MBR + FAT16 card images with content-hashed `/GAMES/*.NES` names.
-`consoles.py` validates [consoles.json](../docs/consoles.json) and fingerprints
-read-only dumps under `roms/<id>/` by VT369/VT4FFX register clusters.
+`consoles.py` validates [consoles.json](../docs/consoles.json), fingerprints dumps under
+`roms/<id>/`, and surveys clustered register writes (`regs`).
 
 ## Tests
 

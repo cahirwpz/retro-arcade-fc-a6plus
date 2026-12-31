@@ -12,7 +12,7 @@ Use this workflow to build persistent knowledge across sessions.
 
 ## Steps
 
-1. Read [disasm/README.md](../../../disasm/README.md) and shared `*.inc` files first.
+1. Read [docs/README.md](../../../docs/README.md), [disasm/README.md](../../../disasm/README.md) and shared `*.inc` files first.
 2. Render mapped segments once with `a6plus disasm`, then read or grep `build/disasm/*.s`.
 3. Inspect `Lxxxx` targets, RAM buffers and registers without ad-hoc binary scripts.
 4. Track active `VT_BASE` (`$4161:$4160`, 8 KiB units) and `VT_PRG_SIZE` (`$410B`)

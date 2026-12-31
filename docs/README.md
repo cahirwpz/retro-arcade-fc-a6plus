@@ -14,7 +14,7 @@ Pick the path that matches your goal:
 - **Working with dumps or cards:** [firmware](firmware.md), [boot](boot.md),
   [sd-card](sd-card.md), then the [disassembly map](../disasm/README.md).
 - **Writing homebrew:** [src](../src/README.md), [init](init.md),
-  [sd-card](sd-card.md) and [tools](../tools/README.md).
+  [spu](spu.md), [sd-card](sd-card.md) and [tools](../tools/README.md).
 
 ## All documents
 

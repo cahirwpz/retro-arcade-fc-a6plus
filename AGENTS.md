@@ -9,7 +9,7 @@ These rules apply to everyone who changes this repository, human or agent.
 | Concern | Owner |
 | --- | --- |
 | Repository rules | This file, `checks/` |
-| Hardware and file formats | [docs/README.md](docs/README.md) |
+| Hardware, firmware and formats | [docs/README.md](docs/README.md), `docs/` |
 | Disassembly maps | [disasm/README.md](disasm/README.md), `disasm/` |
 | Host tools | [tools/README.md](tools/README.md), docstrings |
 | Console code | [src/README.md](src/README.md), `src/` |
@@ -40,8 +40,8 @@ checking its license.
 Keep open tasks and questions only in [todo](docs/todo.md). Delete finished
 items there and record the result on the owner page.
 
-Consult existing analysis maps before inspecting raw dumps. Fold verified
-ranges, labels, RAM layouts and register roles back into their owner files.
+Consult `docs/` and existing analysis maps before inspecting raw dumps.
+Fold verified ranges, labels, RAM layouts and register roles back into their owner files.
 After read-only questions, propose those updates rather than editing silently.
 
 ## Tools and checks

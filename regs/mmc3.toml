@@ -1,0 +1,82 @@
+schema_version = 1
+module = "mmc3"
+bus = "cpu"
+emit_regs_inc = false
+header = [
+  "MMC3 (NES mapper 4) compatibility write ports and bit definitions (R10).",
+  "Excluded from src/inc/regs/ because $8000-$FFFF overlap PRG ROM in da65.",
+  "On VT02+/VT369, writes forward to $4101-$4108 and $2012-$2017 when",
+  "VT_PRG_CTRL bit 3 = 0, except $A001, which has no effect there (R14).",
+]
+
+[reg.MMC3_BANK_SEL]
+addr = 0x8000
+access = "W"
+evidence = "nes"
+desc = "bank register select (b2-0) + PRG/CHR mode"
+fields = [
+  { mask = 0b1000_0000, name = "MMC3_CHR_INV", desc = "swap 2x2K / 4x1K CHR regions ($0000 <-> $1000)" },
+  { mask = 0b0100_0000, name = "MMC3_PRG_SWAP", desc = "swap $8000 and $C000 PRG slots (R6 <-> -2)" },
+  { mask = 0b0000_0111, values = [
+    { name = "MMC3_REG_CHR0", value = 0b0000_0000, desc = "R0: 2 KiB CHR bank at $0000 (or $1000)" },
+    { name = "MMC3_REG_CHR1", value = 0b0000_0001, desc = "R1: 2 KiB CHR bank at $0800 (or $1800)" },
+    { name = "MMC3_REG_CHR2", value = 0b0000_0010, desc = "R2: 1 KiB CHR bank at $1000 (or $0000)" },
+    { name = "MMC3_REG_CHR3", value = 0b0000_0011, desc = "R3: 1 KiB CHR bank at $1400 (or $0400)" },
+    { name = "MMC3_REG_CHR4", value = 0b0000_0100, desc = "R4: 1 KiB CHR bank at $1800 (or $0800)" },
+    { name = "MMC3_REG_CHR5", value = 0b0000_0101, desc = "R5: 1 KiB CHR bank at $1C00 (or $0C00)" },
+    { name = "MMC3_REG_PRG0", value = 0b0000_0110, desc = "R6: 8 KiB PRG bank at $8000 (or $C000)" },
+    { name = "MMC3_REG_PRG1", value = 0b0000_0111, desc = "R7: 8 KiB PRG bank at $A000" },
+  ] },
+]
+
+[reg.MMC3_BANK_DATA]
+addr = 0x8001
+access = "W"
+evidence = "nes"
+desc = "bank register data for selected slot"
+
+[reg.MMC3_MIRROR]
+addr = 0xA000
+access = "W"
+evidence = "nes"
+desc = "nametable mirroring (0=vertical, 1=horizontal)"
+fields = [
+  { mask = 0b0000_0001, values = [
+    { name = "MMC3_MIRROR_V", value = 0b0000_0000, desc = "vertical mirroring" },
+    { name = "MMC3_MIRROR_H", value = 0b0000_0001, desc = "horizontal mirroring" },
+  ] },
+]
+
+[reg.MMC3_WRAM_CTRL]
+addr = 0xA001
+access = "W"
+evidence = "nes"
+desc = "PRG RAM enable and write protect"
+fields = [
+  { mask = 0b1000_0000, name = "MMC3_WRAM_EN", desc = "enable $6000-$7FFF WRAM" },
+  { mask = 0b0100_0000, name = "MMC3_WRAM_RO", desc = "write-protect $6000-$7FFF WRAM" },
+]
+
+[reg.MMC3_IRQ_LATCH]
+addr = 0xC000
+access = "W"
+evidence = "nes"
+desc = "scanline IRQ counter reload value"
+
+[reg.MMC3_IRQ_RELOAD]
+addr = 0xC001
+access = "W_TRIG"
+evidence = "nes"
+desc = "scanline IRQ counter reload trigger"
+
+[reg.MMC3_IRQ_DIS]
+addr = 0xE000
+access = "W_TRIG"
+evidence = "nes"
+desc = "scanline IRQ disable and acknowledge"
+
+[reg.MMC3_IRQ_EN]
+addr = 0xE001
+access = "W_TRIG"
+evidence = "nes"
+desc = "scanline IRQ enable"

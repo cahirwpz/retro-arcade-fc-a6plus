@@ -1,7 +1,7 @@
 # Extended video modes
 
 How to lay out tiles, palettes and 128-sprite OAM beyond 2bpp NES PPU rendering.
-Addresses live in [regs/vt_ppu.inc](../src/inc/regs/vt_ppu.inc); bit masks live in [vt_ppu.inc](../src/inc/vt_ppu.inc).
+Register definitions live in [vt_video.toml](../regs/vt_video.toml) (generating [vt_video.inc](../src/inc/vt_video.inc)).
 Roles come from the dump, MAME (R1) and NintendulatorNRS (R14); [tester](../src/README.md) console checks remain open.
 
 ## Tile layout and addressing

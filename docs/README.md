@@ -5,7 +5,7 @@ Secondary audience: **hardware hackers** probing boards, reversing firmware or r
 
 Familiarity with 6502 assembly and NES hardware ([NESdev Wiki](https://www.nesdev.org/wiki/Nesdev_Wiki)) is assumed.
 These pages cover VT369 mental models, data formats and board protocols.
-Register addresses live in `src/inc/regs/`, bit masks in `src/inc/` and RAM maps in `disasm/*/*_ram.inc`.
+Register definitions live in `regs/*.toml` (generating `src/inc/`); RAM maps live in `disasm/*/*_ram.inc`.
 
 Check [evidence labels](references.md#evidence) before trusting any claim on live hardware.
 

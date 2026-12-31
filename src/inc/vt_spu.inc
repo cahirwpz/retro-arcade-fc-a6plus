@@ -1,7 +1,9 @@
 ; Main-CPU view of the VT369 sound CPU (vt3xx_spu): shared RAM ($4800-$4FFF),
-; reset control ($4162), and stock 2 KiB SPU ROM software mailbox ($4860-$48CF).
-; SPU-side memory regions and $2100-$2832 MMIO live separately in spu_hw.inc.
+; reset control ($4162 via vt_sys.inc), and stock 2 KiB SPU ROM software mailbox
+; ($4860-$48CF). SPU-side memory regions and $2100-$2832 MMIO live in spu_hw.inc.
 ; See docs/spu.md for bus isolation, IRQ flow, and evidence notes.
+
+.include "vt_sys.inc"
 
 ; --- Main-CPU shared SPU RAM window ($4800-$4FFF <-> SPU $1800-$1FFF) ---
 VT_SPU_RAM        = $4800       ; 2 KiB shared SPU RAM base on main CPU (R1, R3)
@@ -9,10 +11,6 @@ VT_SPU_RAM_END    = $4FFF       ; end of shared SPU RAM window on main CPU
 VT_SPU_VEC_IRQ    = $4FF8       ; shared RAM slot read by SPU $FFFE-$FFFF (R1)
 VT_SPU_VEC_NMI    = $4FFA       ; shared RAM slot read by SPU $FFFA-$FFFB (R1)
 VT_SPU_VEC_RESET  = $4FFC       ; shared RAM slot read by SPU $FFFC-$FFFD (R1)
-
-; --- VT_SPU_CTRL ($4162) values (defined in regs/vt_sys.inc; R1) ---
-VT_SPU_RUN        = $0D         ; release reset; R14 restarts at VT_SPU_VEC_RESET
-VT_SPU_HOLD_RESET = $00         ; hold SPU in reset (written by stock firmware)
 
 ; --- Stock 2 KiB SPU ROM software mailbox ($4860-$48CF; live ROM dump) ---
 ; Software convention of the built-in ROM only, not hardware registers.

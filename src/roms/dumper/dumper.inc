@@ -4,10 +4,13 @@
 .include "ppu.inc"
 .include "apu.inc"
 .include "mmc3.inc"
-.include "vt_ppu.inc"
+.include "vt_video.inc"
+.include "vt_banking.inc"
+.include "vt_dma.inc"
 .include "vt_sys.inc"
 .include "vt_gpio.inc"
-.include "vt_storage.inc"
+.include "vt_sd.inc"
+.include "vt_spi.inc"
 .include "console.inc"
 
 ; Zero page (defined in main.s)

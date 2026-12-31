@@ -9,7 +9,8 @@ Run `source ./activate` once to build pinned `ca65` and `ld65` in `.venv`.
 Shared headers live in `src/inc/` and shared console code in `src/lib/`.
 
 The MIT-0 Base Seven font lives in `src/assets/`.
-Register addresses in `src/inc/regs/` are shared with `da65`.
+Hardware headers in `src/inc/` and `src/inc/regs/` are generated from `regs/*.toml` via `make regs`.
+Only `spu_hw.inc` (opcode macros), `vt_spu.inc` (stock mailbox) and `console.inc` are hand-written.
 
 Each subdirectory has its own `Makefile` using `src/mk/rom.mk`.
 Build from the repo root or inside any ROM directory:

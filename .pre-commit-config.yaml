@@ -53,6 +53,13 @@ repos:
         files: ^(setup/Makefile|setup/install/.*\.sh|requirements\.txt)$
         pass_filenames: false
 
+      - id: regs-check
+        name: regs-check
+        entry: .venv/bin/python3 tools/regs.py check
+        language: system
+        files: ^(regs/.*\.toml|src/inc/.*|tools/regs\.py)$
+        pass_filenames: false
+
       - id: checks-unittest
         name: checks unittest
         entry: .venv/bin/python3 -m unittest discover -s checks -p '*_tests.py'

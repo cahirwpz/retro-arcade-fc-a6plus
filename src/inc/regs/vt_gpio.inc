@@ -1,12 +1,12 @@
+; Generated from regs/vt_gpio.toml by tools/regs.py — do not edit.
+; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
 ; VT36x GPIO Ports A-F and pin-mux register addresses ($4144-$415E, $41E4-$41EB).
-; Shared by da65 (ASMINC) and ca65; keep an inline ";" comment on every equate.
 ; Every port has the same four registers (R14; matches the dump and live I2C):
 ;   +0 DIR   1 = output
 ;   +1 PULL  pull/mode control
 ;   +2 LATCH output latch, read back as written; never shows an input level
 ;   +3 PIN   R: pin level on inputs, latch on outputs; W: changes output bits only
 ; R14 also has ports at $4140 (mux $4154) and $41E0 (mux $4159), unused in the dump.
-; Logical LCD assignments live in docs/panel.md.
 
 VT_GPIO_A_DIR   = $4144 ; GPIO port A direction (LCD RESET#/D15/WR#/CS#; dump)
 VT_GPIO_A_LATCH = $4146 ; GPIO port A output latch (dump, R14)

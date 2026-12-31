@@ -1,0 +1,10 @@
+; Generated from regs/vt_uart.toml by tools/regs.py — do not edit.
+; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
+; VT369 debug UART registers ($4198-$419D; TX on Port A bit 7).
+; See docs/uart.md for baud dividers and live-hardware verification.
+
+VT_UART_CTRL    = $4198 ; VT369 debug UART control ($00 on init; VT268-like, R1)
+VT_UART_STAT    = $4199 ; VT369 debug UART status (bit 1 TX ready; dump, R1)
+VT_UART_BAUD_LO = $419A ; VT369 debug UART 16-bit baud divider low ($7B; dump)
+VT_UART_BAUD_HI = $419B ; VT369 debug UART 16-bit baud divider high ($05; dump)
+VT_UART_TX      = $419D ; VT369 debug UART TX data port (Port A bit 7; dump, R1)

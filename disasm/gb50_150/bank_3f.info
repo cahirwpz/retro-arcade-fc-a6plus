@@ -9,12 +9,7 @@ GLOBAL {
     COMMENTS    4;
 };
 
-ASMINC { FILE "src/inc/regs/ppu.inc"; };
-ASMINC { FILE "src/inc/regs/apu.inc"; };
-ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
-ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
-ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
-ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
 
 LABEL { NAME "cold_boot";   ADDR $F859; COMMENT "Cold-boot reset vector: backlight, AV, VT36x sys init"; };
 LABEL { NAME "nmi_handler"; ADDR $F920; COMMENT "Bank $3F NMI vector"; };

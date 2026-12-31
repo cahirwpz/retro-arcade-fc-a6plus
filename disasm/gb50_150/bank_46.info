@@ -9,12 +9,7 @@ GLOBAL {
     COMMENTS    4;
 };
 
-ASMINC { FILE "src/inc/regs/ppu.inc"; };
-ASMINC { FILE "src/inc/regs/apu.inc"; };
-ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
-ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
-ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
-ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
 ASMINC { FILE "disasm/gb50_150/loader_ram.inc"; };
 
 LABEL { NAME "uart_init";       ADDR $CD5B; COMMENT "Mux Port A bit 7 and set UART divider $057B (115200 8N1)"; };

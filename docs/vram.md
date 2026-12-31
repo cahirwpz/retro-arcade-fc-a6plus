@@ -1,8 +1,8 @@
 # Direct VRAM access and bulk DMA
 
 How to update nametables, palettes and OAM faster than standard NES `$2006`/`$2007` loops.
-Addresses live in [regs/vt_sys.inc](../src/inc/regs/vt_sys.inc) and [regs/vt_ppu.inc](../src/inc/regs/vt_ppu.inc).
-Bit masks live in [vt_sys.inc](../src/inc/vt_sys.inc) and [vt_ppu.inc](../src/inc/vt_ppu.inc).
+Register definitions live in [vt_dma.toml](../regs/vt_dma.toml) and [vt_video.toml](../regs/vt_video.toml).
+Generated `ca65` headers live in [vt_dma.inc](../src/inc/vt_dma.inc) and [vt_video.inc](../src/inc/vt_video.inc).
 
 ## Direct CPU-mapped PPU windows
 

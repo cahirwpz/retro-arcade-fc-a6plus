@@ -1,7 +1,7 @@
 # CPU and PPU memory map
 
 Holistic address-space layout for the VT369 main CPU and PPU beyond standard NES regions.
-Individual register addresses live in `src/inc/regs/`; bit masks live in `src/inc/`.
+Individual register definitions live in `regs/*.toml` (generating `src/inc/`).
 See [spu](spu.md) for the sound CPU map; evidence labels follow [references](references.md#evidence).
 
 ## Main CPU memory map

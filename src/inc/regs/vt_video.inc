@@ -1,5 +1,6 @@
-; VT02+/VT36x extended PPU, CHR banking, and LCDC register addresses ($2008-$2051).
-; Shared by da65 (ASMINC) and ca65; keep an inline ";" comment on every equate.
+; Generated from regs/vt_video.toml by tools/regs.py — do not edit.
+; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
+; VT02+/VT36x extended PPU, CHR banking, and sprite register addresses ($2008-$2030, $2050-$2051).
 ; External references (R1 MAME, R3 NESdev, R13 VRT VT18, R14 NRS) live in docs/references.md.
 ; Facts citing only R1/R14 are emulator models, unconfirmed on the console.
 
@@ -24,15 +25,5 @@ VT_TILE_BASE2   = $2022 ; VT369 sprite tile base low, 8 KiB units (R1, R14, unco
 VT_TILE_BASE3   = $2023 ; VT369 sprite tile base high (R1, R14, unconfirmed)
 VT_PPU_2024     = $2024 ; lightgun 1 Y / extended PPU control 2024 (R1)
 VT_PPU_SYNC     = $2030 ; PPU scanline/status polled before SD DMA (observed in dump)
-VT_LCDC_REG0    = $2040 ; VT369 LCDC geometry/scaling/timing reg 0 (R1; active on hw)
-VT_LCDC_REG1    = $2041 ; VT369 LCDC scan setup, paired with $2047 (LCD size/rotation in R14; active on hw)
-VT_LCDC_REG2    = $2042 ; VT369 LCDC geometry/scaling/timing reg 2 (R1; active on hw)
-VT_LCDC_REG3    = $2043 ; VT369 LCDC first visible column + 64 (row if rotated; R14; active on hw)
-VT_LCDC_REG4    = $2044 ; VT369 LCDC geometry/scaling/timing reg 4 (R1; active on hw)
-VT_LCDC_REG5    = $2045 ; VT369 LCDC geometry/scaling/timing reg 5 (R1; active on hw)
-VT_LCDC_REG6    = $2046 ; VT369 LCDC first visible row (column if rotated; R14; active on hw)
-VT_LCDC_REG7    = $2047 ; VT369 LCDC scan setup, paired with $2041 (R1, R14; active on hw)
-VT_LCDC_REG8    = $2048 ; VT369 LCDC geometry/scaling/timing reg 8 (R1; active on hw)
-VT_LCDC_REG9    = $2049 ; VT369 LCDC reg 9; write last, it applies $2040-$2048 (R1, R14; active on hw)
 VT_NT_FORMAT    = $2050 ; nametable entry format (b0 = 16-bit little-endian tile numbers, R14; $00 in dump)
 VT_SPR_TILE_SRC = $2051 ; sprite tile source ($01 = NTRAM in loader 4bpp UI; inferred from dump)

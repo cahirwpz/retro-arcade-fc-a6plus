@@ -1,8 +1,8 @@
 # Memory banking and scanline IRQs
 
 How the VT369 layers outer flash bases, OneBus banking, MMC3 forwarding and CHR windows.
-Addresses live in [regs/vt_sys.inc](../src/inc/regs/vt_sys.inc) and [regs/vt_ppu.inc](../src/inc/regs/vt_ppu.inc).
-Bit masks live in [vt_sys.inc](../src/inc/vt_sys.inc) and [vt_ppu.inc](../src/inc/vt_ppu.inc).
+Register definitions live in [vt_banking.toml](../regs/vt_banking.toml), [mmc3.toml](../regs/mmc3.toml) and [vt_video.toml](../regs/vt_video.toml).
+Generated `ca65` headers live in [vt_banking.inc](../src/inc/vt_banking.inc), [mmc3.inc](../src/inc/mmc3.inc) and [vt_video.inc](../src/inc/vt_video.inc).
 
 ## Layered PRG and CHR model
 

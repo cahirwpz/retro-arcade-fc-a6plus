@@ -1,0 +1,239 @@
+schema_version = 1
+module = "apu"
+bus = "cpu"
+header = [
+  "Standard NES 2A03 APU and controller register addresses and bit definitions.",
+]
+regs_header = [
+  "Standard NES 2A03 APU and controller register addresses ($4000-$4013, $4015-$4017).",
+]
+
+[shared_fields.sq_vol]
+title = "APU_SQ1_VOL ($4000), APU_SQ2_VOL ($4004), APU_NOISE_VOL ($400C) bits"
+fields = [
+  { mask = 0b1100_0000, mask_name = "SQ_DUTY_MASK", desc = "pulse duty field (bits 7-6)", values = [
+    { name = "SQ_DUTY_12", value = 0b0000_0000, desc = "pulse duty: 12.5%" },
+    { name = "SQ_DUTY_25", value = 0b0100_0000, desc = "pulse duty: 25%" },
+    { name = "SQ_DUTY_50", value = 0b1000_0000, desc = "pulse duty: 50%" },
+    { name = "SQ_DUTY_75", value = 0b1100_0000, desc = "pulse duty: 75% (25% inverted)" },
+  ] },
+  { mask = 0b0010_0000, name = "VOL_HALT", desc = "envelope loop / length counter halt" },
+  { mask = 0b0001_0000, name = "VOL_CONSTANT", desc = "constant volume (0 = envelope decay)" },
+  { mask = 0b0000_1111, mask_name = "VOL_MASK", desc = "volume / envelope period (bits 3-0)" },
+]
+
+[shared_fields.sq_sweep]
+title = "APU_SQ1_SWEEP ($4001), APU_SQ2_SWEEP ($4005) bits"
+fields = [
+  { mask = 0b1000_0000, name = "SWEEP_ON", desc = "enable frequency sweep" },
+  { mask = 0b0111_0000, mask_name = "SWEEP_PERIOD_MASK", desc = "divider period (bits 6-4)" },
+  { mask = 0b0000_1000, name = "SWEEP_NEGATE", desc = "negate sweep (pitch up)" },
+  { mask = 0b0000_0111, mask_name = "SWEEP_SHIFT_MASK", desc = "shift count (bits 2-0)" },
+]
+
+[shared_fields.timer_hi]
+title = "APU_*_HI ($4003, $4007, $400B, $400F) bits"
+fields = [
+  { mask = 0b1111_1000, mask_name = "LEN_INDEX_MASK", desc = "length counter table index (bits 7-3)" },
+  { mask = 0b0000_0111, mask_name = "TIMER_HI_MASK", desc = "timer high bits 10-8 (bits 2-0)" },
+]
+
+[reg.APU_SQ1_VOL]
+addr = 0x4000
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+use_fields = ["sq_vol"]
+desc = "APU pulse 1 duty/halt/volume (observed in flash games)"
+
+[reg.APU_SQ1_SWEEP]
+addr = 0x4001
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+use_fields = ["sq_sweep"]
+desc = "APU pulse 1 sweep (observed in flash games)"
+
+[reg.APU_SQ1_LO]
+addr = 0x4002
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+desc = "APU pulse 1 timer low (observed in flash games)"
+
+[reg.APU_SQ1_HI]
+addr = 0x4003
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+use_fields = ["timer_hi"]
+desc = "APU pulse 1 timer high / length (observed in flash games)"
+
+[reg.APU_SQ2_VOL]
+addr = 0x4004
+access = "W"
+evidence = "nes"
+groups = ["apu"]
+use_fields = ["sq_vol"]
+desc = "APU pulse 2 duty/halt/volume"
+
+[reg.APU_SQ2_SWEEP]
+addr = 0x4005
+access = "W"
+evidence = "nes"
+groups = ["apu"]
+use_fields = ["sq_sweep"]
+desc = "APU pulse 2 sweep"
+
+[reg.APU_SQ2_LO]
+addr = 0x4006
+access = "W"
+evidence = "nes"
+groups = ["apu"]
+desc = "APU pulse 2 timer low"
+
+[reg.APU_SQ2_HI]
+addr = 0x4007
+access = "W"
+evidence = "nes"
+groups = ["apu"]
+use_fields = ["timer_hi"]
+desc = "APU pulse 2 timer high / length"
+
+[reg.APU_TRI_LINEAR]
+addr = 0x4008
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+desc = "APU triangle linear counter (observed in flash games)"
+fields = [
+  { mask = 0b1000_0000, name = "TRI_HALT", desc = "length counter halt / linear counter control" },
+  { mask = 0b0111_1111, mask_name = "TRI_LINEAR_MASK", desc = "linear counter reload value (bits 6-0)" },
+]
+
+[reg.APU_TRI_LO]
+addr = 0x400A
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+desc = "APU triangle timer low (observed in flash games)"
+
+[reg.APU_TRI_HI]
+addr = 0x400B
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+use_fields = ["timer_hi"]
+desc = "APU triangle timer high / length (observed in flash games)"
+
+[reg.APU_NOISE_VOL]
+addr = 0x400C
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+use_fields = ["sq_vol"]
+desc = "APU noise halt/volume (observed in flash games)"
+
+[reg.APU_NOISE_LO]
+addr = 0x400E
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+desc = "APU noise mode/period (observed in flash games)"
+fields = [
+  { mask = 0b1000_0000, name = "NOISE_PERIODIC", desc = "short 93-step periodic noise mode" },
+  { mask = 0b0000_1111, mask_name = "NOISE_PERIOD_MASK", desc = "noise period table index (bits 3-0)" },
+]
+
+[reg.APU_NOISE_HI]
+addr = 0x400F
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+use_fields = ["timer_hi"]
+desc = "APU noise length counter (observed in flash games)"
+
+[reg.APU_DMC_FREQ]
+addr = 0x4010
+access = "W"
+evidence = "nes"
+groups = ["apu"]
+desc = "APU DMC IRQ, loop, rate"
+fields = [
+  { mask = 0b1000_0000, name = "DMC_IRQ", desc = "assert IRQ when sample completes" },
+  { mask = 0b0100_0000, name = "DMC_LOOP", desc = "loop sample playback" },
+  { mask = 0b0000_1111, mask_name = "DMC_RATE_MASK", desc = "DMC rate table index (bits 3-0)" },
+]
+
+[reg.APU_DMC_RAW]
+addr = 0x4011
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+desc = "APU DMC 7-bit direct load (observed in flash games)"
+fields = [
+  { mask = 0b0111_1111, mask_name = "DMC_RAW_MASK", desc = "7-bit DAC direct load (bits 6-0)" },
+]
+
+[reg.APU_DMC_ADDR]
+addr = 0x4012
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+desc = "APU DMC sample address ($C000 + $40*n; flash games)"
+
+[reg.APU_DMC_LEN]
+addr = 0x4013
+access = "W"
+evidence = "observed"
+groups = ["apu"]
+desc = "APU DMC sample length ($10*n + 1; flash games)"
+
+[reg.APU_STATUS]
+addr = 0x4015
+access = "RW"
+evidence = "nes"
+groups = ["apu"]
+desc = "APU channel enable (W) / status and IRQ flags (R)"
+fields = [
+  { mask = 0b1000_0000, name = "APU_DMC_IRQ", desc = "R: DMC IRQ flag active" },
+  { mask = 0b0100_0000, name = "APU_FRAME_IRQ", desc = "R: frame counter IRQ active (cleared on read)" },
+  { mask = 0b0001_0000, name = "APU_EN_DMC", desc = "RW: DMC channel enable / active" },
+  { mask = 0b0000_1000, name = "APU_EN_NOISE", desc = "RW: noise channel enable / active" },
+  { mask = 0b0000_0100, name = "APU_EN_TRI", desc = "RW: triangle channel enable / active" },
+  { mask = 0b0000_0010, name = "APU_EN_SQ2", desc = "RW: pulse 2 channel enable / active" },
+  { mask = 0b0000_0001, name = "APU_EN_SQ1", desc = "RW: pulse 1 channel enable / active" },
+]
+
+[reg.JOY1]
+addr = 0x4016
+access = "RW"
+evidence = "nes"
+groups = ["apu"]
+desc = "controller 1 strobe (W) / serial data (R)"
+
+[reg.JOY2_FRAME]
+addr = 0x4017
+access = "RW"
+evidence = "nes"
+groups = ["apu"]
+desc = "APU frame counter (W) / controller 2 data (R)"
+fields = [
+  { mask = 0b1000_0000, name = "FRAME_5STEP", desc = "5-step APU frame sequencer" },
+  { mask = 0b0100_0000, name = "FRAME_IRQ_OFF", desc = "inhibit APU frame IRQ" },
+]
+
+[[sections]]
+title = "JOY1 ($4016) / JOY2 ($4017) strobe, serial bit, and shifted buttons"
+consts = [
+  { name = "JOY_STROBE", value = 0b0000_0001, format = "bin8", desc = "W ($4016): latch shift registers" },
+  { name = "JOY_DATA_BIT", value = 0b0000_0001, format = "bin8", desc = "R ($4016/$4017): next serial button bit" },
+  { name = "BUTTON_A", value = 0b1000_0000, format = "bin8" },
+  { name = "BUTTON_B", value = 0b0100_0000, format = "bin8" },
+  { name = "BUTTON_SELECT", value = 0b0010_0000, format = "bin8" },
+  { name = "BUTTON_START", value = 0b0001_0000, format = "bin8" },
+  { name = "BUTTON_UP", value = 0b0000_1000, format = "bin8" },
+  { name = "BUTTON_DOWN", value = 0b0000_0100, format = "bin8" },
+  { name = "BUTTON_LEFT", value = 0b0000_0010, format = "bin8" },
+  { name = "BUTTON_RIGHT", value = 0b0000_0001, format = "bin8" },
+]

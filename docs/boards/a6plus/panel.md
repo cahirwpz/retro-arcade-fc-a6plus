@@ -2,7 +2,7 @@
 
 Hardware-hacking and repair notes for the A6Plus display panel and replacement candidates.
 Stock firmware initializes the LCD before game handoff ([init](init.md)), so homebrew inherits a live screen.
-Logical GPIO pin assignments live in [regs/vt_gpio.inc](../../../src/inc/regs/vt_gpio.inc) and [vt_gpio.inc](../../../src/inc/vt_gpio.inc).
+Register definitions live in [vt_lcdc.toml](../../../regs/vt_lcdc.toml) and [vt_gpio.toml](../../../regs/vt_gpio.toml) ([vt_lcdc.inc](../../../src/inc/vt_lcdc.inc), [vt_gpio.inc](../../../src/inc/vt_gpio.inc)).
 
 **Table 1.** Owner's specimen, 2026-12-29
 

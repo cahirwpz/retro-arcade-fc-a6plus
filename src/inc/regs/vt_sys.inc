@@ -1,32 +1,10 @@
-; VT02+/VT36x DMA, OneBus PRG banking, IRQ, ALU, OTP, I2C, and UART addresses.
-; Shared by da65 (ASMINC) and ca65; keep an inline ";" comment on every equate.
+; Generated from regs/vt_sys.toml by tools/regs.py — do not edit.
+; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
+; VT36x system, CPU mode, OTP/trim, boot, and SPU reset addresses ($4119-$41CE).
 ; External references (R1 MAME, R3 NESdev, R13 VRT VT18, R14 NRS) live in docs/references.md.
-; Facts citing only R1/R14 are emulator models, unconfirmed on the console.
 
-; --- VT36x extended OAM/VRAM DMA ($4024, $4034) ---
-VT_DMA_SRC_LO   = $4024 ; VT36x DMA source low byte (write after $4034, which reloads it; R1, R14)
-VT_DMA_CTRL     = $4034 ; VT02+/VT36x DMA target (b0), length (b3-1), source b7-4 (dump, R1, R3, R13, R14)
-
-; --- VT02+/VT36x OneBus PRG banking and IRQ ($4100-$410B; R1, R3, R13) ---
-VT_BANK_OUTER   = $4100 ; PQ7/outer PRG (b7-4) and CHR (b3-0) bank base (R3, R13)
-VT_IRQ_LATCH    = $4101 ; OneBus scanline IRQ latch (R3, R13)
-VT_IRQ_RELOAD   = $4102 ; OneBus scanline IRQ reload and start (R3, R13)
-VT_IRQ_DISABLE  = $4103 ; OneBus scanline IRQ disable / ack (R3, R13)
-VT_IRQ_ENABLE   = $4104 ; OneBus scanline IRQ enable (R3, R13)
-VT_BANK_MODE    = $4105 ; MMC3 $8000 image: CHR/PRG swap, NTRAM-as-CHR-RAM, pointer (R3, R13, R14)
-VT_MIRROR       = $4106 ; nametable mirroring (b0 H/V, b1 one-page; R3, R13)
-VT_PRG_BANK0    = $4107 ; PQ0 $8000-$9FFF 8 KiB PRG bank (R3, R13)
-VT_PRG_BANK1    = $4108 ; PQ1 $A000-$BFFF 8 KiB PRG bank (R3, R13)
-VT_PRG_BANK2    = $4109 ; PQ2 $C000-$DFFF 8 KiB PRG bank ($FE unless $410B b6 = 1; R3, R13, R14)
-VT_PRG_BANK3    = $410A ; PQ3 bank bits above the $410B window, all slots ($E000 = last bank; R14)
-VT_PRG_CTRL     = $410B ; PRG size (b2-0), XRWB (b3), PQ2EN (b6), HSYNC IRQ (b7) (R3, R13)
-
-; --- VT36x system, video, OTP, ALU, I2C, UART, and outer-base ($4112-$4201) ---
-VT_BANK6000     = $4112 ; VT369 $6000-$7FFF 8 KiB ROM bank, windowed by $410B (R1, R14; absent in test 2 on the console)
 VT_REGION_STAT  = $4119 ; RS232 flags + NTSC/PAL (b3) + 60/50 Hz (b4) (flash games; R1, R3, R13; 0 in R14)
 VT_CPU_CTRL     = $411C ; CPU5M (b7), $6000 ROM (b6), EXT2421EN (b5), mode (b0) (R1, R13)
-VT_MAPPER_CTRL  = $411D ; CHR-RAM (b2; R1, R14), mapper mode (b1-0; R14 on VT32)
-VT_EXT_ROM_BANK = $411E ; VT369 external ROM outer bank, 32 MiB units (R1, R14, unconfirmed)
 VT_XIP_BUS_CTRL = $411F ; VT369 bus/SPI XIP control (b4 XIP, b0 CPU clock x2; observed in ROM, R14)
 VT_AV_CTRL      = $4120 ; VT369 video/AV-out routing (b4 toggled on AV-detect; dump)
 VT_VID_4121     = $4121 ; video/clock control 4121 (observed in dump)
@@ -36,37 +14,13 @@ VT_OTP_ADDR_LO  = $4127 ; OTP/eFuse bit select low (observed in mask ROM)
 VT_OTP_ADDR_HI  = $4128 ; OTP/eFuse bit select high (observed in mask ROM)
 VT_OTP_CFG      = $4129 ; OTP/eFuse config ($20; observed in mask ROM)
 VT_OTP_STROBE   = $412A ; OTP/eFuse read strobe ($18/$1C/$10; observed in mask ROM)
-VT_DMA_EXT      = $412D ; VT36x DMA extension control ($02 VRAM DMA; $00 zeroes $4024 in R14; dump)
 VT_BOOT_STRAP   = $412F ; boot strap status (bit 4 bypasses mask ROM init; observed)
-VT_ALU_OP0      = $4130 ; VT369 ALU multiplicand/dividend byte 0 (W), result byte 0 (R) (R1, R14)
-VT_ALU_OP1      = $4131 ; VT369 ALU multiplicand/dividend byte 1 (W), result byte 1 (R) (R1, R14)
-VT_ALU_OP2      = $4132 ; VT369 ALU dividend byte 2 (W; ignored by mul), result byte 2 (R) (R1, R14)
-VT_ALU_OP3      = $4133 ; VT369 ALU dividend byte 3 (W; ignored by mul), result byte 3 (R) (R1, R14)
-VT_ALU_MUL_LO   = $4134 ; VT369 ALU 16-bit multiplier low / remainder low (R1, R14)
-VT_ALU_MUL_HI   = $4135 ; VT369 ALU 16-bit multiplier hi (W triggers 16x16 mul) / rem hi (R1, R14)
-VT_ALU_DIV_LO   = $4136 ; VT369 ALU 16-bit divisor low (W) / nonzero while busy (R; R14, always 0 in R1)
-VT_ALU_DIV_HI   = $4137 ; VT369 ALU 16-bit divisor hi (W triggers 32/16 div; no-op if divisor is 0) (R1, R14)
-VT_ALU_RESULT   = $4138 ; read mirror of $4130-$4135, 6 bytes (R1, R14)
-VT_BASE_LO      = $4160 ; VT368/369 additive 8 KiB outer bank low (observed on hw; R1, R3)
-VT_BASE_HI      = $4161 ; VT368/369 additive 8 KiB outer bank hi, b3-0 only in R14 (observed on hw; R1, R3)
 VT_SPU_CTRL     = $4162 ; VT369 sound CPU control/reset ($0D runs from reset, others stop; R1, R14)
 VT_SYS_4165     = $4165 ; VT36x control 4165 ($20 on boot/launch; dump, R1)
 VT_ROM_CRYPT    = $4169 ; VT369 internal ROM / opcode encryption (b0 = 1 plain opcodes, R14; $01 cold boot; R1)
 VT_TRIM_HI      = $4178 ; OTP/eFuse trim target (6 bits from mask ROM; observed)
-VT_I2C_ADDR     = $4180 ; hardware I2C slave address ($A1 = 24C16 read; observed in ROM)
-VT_I2C_CTRL     = $4181 ; hardware I2C control ($01; observed in mask ROM)
-VT_I2C_SUB_LO   = $4182 ; hardware I2C byte offset low (observed in mask ROM)
-VT_I2C_SUB_HI   = $4183 ; hardware I2C byte offset high (observed in mask ROM)
-VT_I2C_DATA     = $4184 ; hardware I2C trigger write / data read (observed in ROM)
-VT_I2C_STAT     = $4185 ; hardware I2C status (bit 0 NACK, bit 1 done; observed in ROM)
-VT_UART_CTRL    = $4198 ; VT369 debug UART control ($00 on init; VT268-like, R1)
-VT_UART_STAT    = $4199 ; VT369 debug UART status (bit 1 TX ready; dump, R1)
-VT_UART_BAUD_LO = $419A ; VT369 debug UART 16-bit baud divider low ($7B; dump)
-VT_UART_BAUD_HI = $419B ; VT369 debug UART 16-bit baud divider high ($05; dump)
-VT_UART_TX      = $419D ; VT369 debug UART TX data port (Port A bit 7; dump, R1)
 VT_SYS_41B3     = $41B3 ; VT36x misc I/O 41B3 ($08 on boot/A+B; dump, R1)
 VT_SYS_41B4     = $41B4 ; VT36x misc I/O 41B4 ($08 on boot/A+B; dump, R1)
 VT_BL_CTRL      = $41BA ; LCD backlight / power GPIO bit 0 (dump, R1)
 VT_SYS_41C9     = $41C9 ; VT36x control 41C9 (observed in dump)
 VT_BOOT_41CE    = $41CE ; cleared ($00) on mask ROM cold reset (observed in ROM)
-VT_SPR_DMA_HI   = $4201 ; VT369 512-byte OAM DMA page; also selects 8-byte hi-res sprites in R14 (R1)

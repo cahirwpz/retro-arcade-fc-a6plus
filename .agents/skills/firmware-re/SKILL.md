@@ -12,7 +12,7 @@ Use this workflow to build persistent knowledge across sessions.
 
 ## Steps
 
-1. Read [docs/README.md](../../../docs/README.md), [disasm/README.md](../../../disasm/README.md) and shared `*.inc` files first.
+1. Read [docs/README.md](../../../docs/README.md), [disasm/README.md](../../../disasm/README.md) and `regs/*.toml` first.
 2. Render mapped segments once with `vt369 disasm`, then read or grep `build/disasm/*.s`.
 3. Inspect `Lxxxx` targets, RAM buffers and registers without ad-hoc binary scripts.
 4. Track active `VT_BASE` (`$4161:$4160`, 8 KiB units) and `VT_PRG_SIZE` (`$410B`)
@@ -28,17 +28,18 @@ claiming a register is unused. Confirm raw hits are real code, not tile
 or table bytes.
 
 For multi-entry regions, decode local entry titles with `vt369 games`
-into gitignored `build/` files. Use `consoles.py regs` to survey register
-values across `roms/<id>/`. Use `vt369 disasm --offset` (auto-reading
-`opcode_swap`, or `--cpu vt3xx_spu` for SPU code) before adding a `.info` map.
+into gitignored `build/` files. Use `consoles.py regs` (supports `--reg NAME`
+and bitmask decoding) and `tools/regs.py decode` to inspect register values.
+Use `vt369 disasm --offset` (auto-reading `opcode_swap`, or `--cpu vt3xx_spu`
+for SPU code) before adding a `.info` map.
 
 ## Promoting findings
 
 Record confirmed discoveries in their single owner file. After a read-only
 question, propose the patch instead of editing silently.
 
-- Hardware register addresses with evidence tags go in `src/inc/regs/*.inc`;
-  bit masks go in `src/inc/*.inc`.
+- Hardware register addresses, bitmasks, values and evidence tags go in `regs/<concern>.toml`.
+  Run `python3 tools/regs.py generate` instead of editing generated `src/inc/` files.
 - RAM layouts live only in `disasm/<board>/*_ram.inc` (or `disasm/vt369/` for on-die ROMs).
 - Code and data ranges or labels go in `disasm/<board>/<segment>.info`.
 - New banks add a `disasm/<board>/<segment>.info` file and a row in [disasm/README.md](../../../disasm/README.md).
@@ -53,5 +54,5 @@ Never commit raw bytes, generated listings or commercial game names.
 Keep an inline `;` comment on every `disasm/*/*.inc` equate; avoid duplicate
 labels across `*.inc` and `*.info`.
 
-After editing maps, re-render with `vt369 disasm --lint`, then run
-`make check` and `pre-commit`.
+After editing `regs/*.toml` or maps, run `python3 tools/regs.py generate`,
+re-render with `vt369 disasm --lint`, then run `make check` and `pre-commit`.

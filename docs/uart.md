@@ -1,7 +1,7 @@
 # Debug UART
 
 How to emit one-wire serial logs via VT369 debug UART, and what stock firmware prints.
-Addresses live in [regs/vt_sys.inc](../src/inc/regs/vt_sys.inc); status bits live in [vt_sys.inc](../src/inc/vt_sys.inc).
+Register definitions live in [vt_uart.toml](../regs/vt_uart.toml) (generating [vt_uart.inc](../src/inc/vt_uart.inc)).
 For physical board de-bricking, see [recovery](recovery.md).
 
 ## Logging from homebrew

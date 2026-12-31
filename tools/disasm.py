@@ -658,14 +658,7 @@ def render(
     return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd, opcode_swap=eff_swap)
 
 
-DEFAULT_HW_ASMINCS: tuple[str, ...] = (
-    "src/inc/regs/ppu.inc",
-    "src/inc/regs/apu.inc",
-    "src/inc/regs/vt_ppu.inc",
-    "src/inc/regs/vt_sys.inc",
-    "src/inc/regs/vt_gpio.inc",
-    "src/inc/regs/vt_storage.inc",
-)
+DEFAULT_HW_ASMINCS: tuple[str, ...] = ("src/inc/regs/cpu_all.inc",)
 DEFAULT_SPU_ASMINCS: tuple[str, ...] = ("src/inc/regs/spu.inc",)
 
 

@@ -10,12 +10,7 @@ GLOBAL {
     COMMENTS    4;
 };
 
-ASMINC { FILE "src/inc/regs/ppu.inc"; };
-ASMINC { FILE "src/inc/regs/apu.inc"; };
-ASMINC { FILE "src/inc/regs/vt_ppu.inc"; };
-ASMINC { FILE "src/inc/regs/vt_sys.inc"; };
-ASMINC { FILE "src/inc/regs/vt_gpio.inc"; };
-ASMINC { FILE "src/inc/regs/vt_storage.inc"; };
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
 ASMINC { FILE "disasm/a6plus/loader_ram.inc"; };
 ASMINC { FILE "disasm/a6plus/cc65_crt.inc"; };
 

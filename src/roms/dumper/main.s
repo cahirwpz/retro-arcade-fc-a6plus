@@ -82,8 +82,8 @@ res_fl_done:    .res 1          ; 0=idle, 1=8M OK, 2=8M error
 res_fl_err:     .res 1          ; DMA timeout count during 8M dump/verify
 res_fl_wsum:    .res 2          ; Fletcher-16 over 8M read from SPI NOR
 res_fl_rsum:    .res 2          ; Fletcher-16 over 8M read back from SD
-res_gpio_b:     .res 1          ; VT_GPIO_B_LATCH ($414A)
-res_gpio_f:     .res 1          ; VT_GPIO_F_LATCH ($41EA)
+res_gpio_b:     .res 1          ; VT_GPIO_B_PIN ($414B)
+res_gpio_f:     .res 1          ; VT_GPIO_F_PIN ($41EB)
 res_i2c_ack:    .res 1          ; bit0=$E0, bit1=reg08, bit2=$E1, bit3=$C1 ACK
 res_i2c_08:     .res 8          ; I2C $E0/$E1 reg $08 (8 bytes)
 res_i2c_09:     .res 8          ; I2C $E0/$E1 reg $09 (8 bytes)
@@ -208,9 +208,9 @@ main_loop:
     jsr probe_sd_card
     jsr dump_mask_rom
     jsr probe_i2c_e0
-    lda VT_GPIO_B_LATCH
+    lda VT_GPIO_B_PIN
     sta res_gpio_b
-    lda VT_GPIO_F_LATCH
+    lda VT_GPIO_F_PIN
     sta res_gpio_f
     rts
 .endproc

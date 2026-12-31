@@ -48,8 +48,9 @@ After read-only questions, propose those updates rather than editing silently.
 
 - Target homebrew authors first and hardware hackers second; assume 6502/NES fluency (NESdev Wiki).
 - Lead with hardware mental models, memory/data formats and workflows over dry register lists.
-- Keep addresses in `src/inc/regs/`, bit masks in `src/inc/` and RAM symbols in `disasm/*_ram.inc`.
+- Keep addresses in `src/inc/regs/`, bit masks in `src/inc/` and RAM symbols in `disasm/*/*_ram.inc`.
 - Keep one concern per page; separate SoC/software facts from concrete board, firmware and recovery facts.
+- Write candidly: state verified vs. unverified limits upfront and lower the entry bar for newcomers.
 
 ## Tools and checks
 

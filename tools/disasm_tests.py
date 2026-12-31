@@ -124,19 +124,22 @@ class DisasmMapTests(unittest.TestCase):
         )
         self.assertEqual([label.name for label in segment.labels], ["a", "b"])
 
-    def test_refuses_malformed_blocks_and_fields(self):
-        base = "GLOBAL { STARTADDR $E000; INPUTOFFS $0; INPUTSIZE 16; };\n"
-        for bad in (
-            'LABEL { NAME "a"; ADDR $E000; }\n',
-            'LABEL { NAME "a; ADDR $E000; };\n',
-            'LABEL { NAME "a"; ADDR $E000 };\n',
-            "stray\n",
+    def test_info_errors_name_the_line(self):
+        base = "GLOBAL { STARTADDR $E000; INPUTOFFS $0; INPUTSIZE 16; };\n# note\n"
+        for bad, message in (
+            ('LABEL { NAME "a"; ADDR $E000; }\nRANGE', "4: expected ;, got 'RANGE'"),
+            ('LABEL { NAME "a"; ADDR $E000 };', "3: expected ;, got '}'"),
+            ('LABEL { NAME "a"; ADDR $E0G0; };', "3: expected ;, got 'G0'"),
+            ('LABEL {\n NAME "a;\n};', "4: expected string or number or word"),
+            ('LABEL {\n NAME "a";', "4: expected word or }, got 'end of file'"),
+            ("\n; stray", "4: expected word or end of file, got ';'"),
+            ('LABEL { NAME "a"; };', "3: LABEL requires ADDR"),
+            ('LABEL { NAME "a"; ADDR "b"; };', "3: LABEL ADDR must be a number"),
+            ("ASMINC { FILE 1; };", "3: ASMINC FILE must be text"),
         ):
-            with (
-                self.subTest(bad=bad),
-                self.assertRaisesRegex(ValueError, "malformed"),
-            ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError) as caught:
                 disasm.parse_info("bad.info", base + bad)
+            self.assertIn(f"bad.info:{message}", str(caught.exception))
 
     def test_static_info_validation_rejects_bad_ranges_and_labels(self):
         with tempfile.TemporaryDirectory() as td:

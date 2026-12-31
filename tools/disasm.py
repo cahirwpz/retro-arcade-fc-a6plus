@@ -16,7 +16,7 @@ import re
 import shutil
 import subprocess
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -49,9 +49,11 @@ _SPU_OPCODES = {
     0xD2: (0xEA, "spu_phy"),
 }
 
-_COMMENT_RE = re.compile(r'("[^"\n]*")|#[^\n]*')
-_BLOCK_RE = re.compile(r'(\w+)\s*\{((?:"[^"]*"|[^"}])*)\}\s*;')
-_FIELD_RE = re.compile(r'(\w+)\s+("[^"]*"|[^\s;"]+)\s*;')
+_TOKEN_RE = re.compile(
+    r"""(?P<skip>[^\S\n]+|\#[^\n]*) | (?P<newline>\n) | (?P<string>"[^"\n]*")
+    | (?P<number>\$[0-9A-Fa-f]+|\d+) | (?P<word>[A-Za-z_]\w*) | (?P<punct>.)""",
+    re.VERBOSE,
+)
 _INPUTOFFS_RE = re.compile(r"\bINPUTOFFS\s+[^\s;]+\s*;", re.IGNORECASE)
 _CPU_RE = re.compile(r'\bCPU\s+"[^"]+"\s*;', re.IGNORECASE)
 _EQUATE_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:?=\s*([^;]+?)(?:;(.*))?$")
@@ -121,25 +123,65 @@ def _parse_da65_int(token: str) -> int:
     return int(text, 10)
 
 
-def _parse_blocks(text: str, info: str) -> list[tuple[str, dict[str, str]]]:
-    """Split .info text into (BLOCK, {FIELD: value}) pairs; refuse leftover text."""
-    text = _COMMENT_RE.sub(r"\1", text)
-    if junk := _BLOCK_RE.sub("", text).split():
-        raise ValueError(f"{info}: malformed block near {junk[0]!r}")
+@dataclass(frozen=True)
+class Block:
+    name: str
+    line: int
+    fields: dict[str, str | int]
+
+
+def _tokenize(text: str) -> Iterator[tuple[str, str, int]]:
+    """Yield (kind, text, line); the kind of punctuation is the character itself."""
+    line = 1
+    for match in _TOKEN_RE.finditer(text):
+        kind, token = match.lastgroup, match.group()
+        if kind == "newline":
+            line += 1
+        elif kind != "skip":
+            yield token if kind == "punct" else kind, token, line
+    yield "end of file", "end of file", line
+
+
+def _parse_blocks(text: str, info: str) -> list[Block]:
+    """Parse .info text by its grammar, naming the line of any syntax error.
+
+    file  := block* ;  block := word "{" field* "}" ";"
+    field := word (string | number | word) ";"
+    """
+    tokens = _tokenize(text)
+
+    def take(*kinds: str) -> tuple[str, str, int]:
+        kind, token, line = next(tokens)
+        if kind not in kinds:
+            expected = " or ".join(kinds)
+            raise ValueError(f"{info}:{line}: expected {expected}, got {token!r}")
+        return kind, token, line
+
     blocks = []
-    for block, body in _BLOCK_RE.findall(text):
-        if junk := _FIELD_RE.sub("", body).split():
-            raise ValueError(f"{info}: malformed {block} field near {junk[0]!r}")
-        fields = {k.upper(): v.strip('"') for k, v in _FIELD_RE.findall(body)}
-        blocks.append((block.upper(), fields))
+    while (head := take("word", "end of file"))[0] == "word":
+        take("{")
+        fields: dict[str, str | int] = {}
+        while (key := take("word", "}"))[0] == "word":
+            kind, token, _ = take("string", "number", "word")
+            fields[key[1].upper()] = (
+                _parse_da65_int(token) if kind == "number" else token.strip('"')
+            )
+            take(";")
+        take(";")
+        blocks.append(Block(head[1].upper(), head[2], fields))
     return blocks
 
 
-def _require(fields: dict[str, str], names: tuple[str, ...], where: str) -> list[str]:
-    missing = [n for n in names if n not in fields]
-    if missing:
-        raise ValueError(f"{where} requires {', '.join(missing)}")
-    return [fields[n] for n in names]
+def _require(info: str, block: Block, **types: type) -> list:
+    """Return the named fields in order, refusing missing or mistyped ones."""
+    where = f"{info}:{block.line}: {block.name}"
+    for name, kind in types.items():
+        if name not in block.fields:
+            raise ValueError(f"{where} requires {name}")
+        if not isinstance(block.fields[name], kind):
+            expected = "a number" if kind is int else "text"
+            raise ValueError(f"{where} {name} must be {expected}")
+    return [block.fields[name] for name in types]
 
 
 def validate_inc(path: Path) -> dict[int, str]:
@@ -207,29 +249,25 @@ def parse_segment(info_path: Path) -> Segment:
 def parse_info(info: str, text: str) -> Segment:
     """Parse and statically validate GLOBAL, ASMINC, RANGE, and LABEL blocks."""
     blocks = _parse_blocks(text, info)
-    glob = next((fields for block, fields in blocks if block == "GLOBAL"), None)
+    glob = next((block for block in blocks if block.name == "GLOBAL"), None)
     if glob is None:
         raise ValueError(f"{info}: missing GLOBAL block")
-    lo, offs, size = map(
-        _parse_da65_int,
-        _require(glob, ("STARTADDR", "INPUTOFFS", "INPUTSIZE"), f"{info}: GLOBAL"),
+    glob.fields.setdefault("CPU", "6502")
+    lo, offs, size, cpu = _require(
+        info, glob, STARTADDR=int, INPUTOFFS=int, INPUTSIZE=int, CPU=str
     )
     if size <= 0 or lo < 0 or lo + size > 0x10000:
         raise ValueError(f"{info}: segment outside the 6502 address space")
     hi = lo + size - 1
     ranges, labels, asmincs = [], [], []
-    for block, fields in blocks:
-        where = f"{info}: {block}"
-        if block == "RANGE":
-            start, end, kind = _require(fields, ("START", "END", "TYPE"), where)
-            ranges.append(
-                RangeSpec(_parse_da65_int(start), _parse_da65_int(end), kind.lower())
-            )
-        elif block == "LABEL":
-            name, addr = _require(fields, ("NAME", "ADDR"), where)
-            labels.append(LabelSpec(name, _parse_da65_int(addr)))
-        elif block == "ASMINC":
-            asmincs += _require(fields, ("FILE",), where)
+    for block in blocks:
+        if block.name == "RANGE":
+            start, end, kind = _require(info, block, START=int, END=int, TYPE=str)
+            ranges.append(RangeSpec(start, end, kind.lower()))
+        elif block.name == "LABEL":
+            labels.append(LabelSpec(*_require(info, block, NAME=str, ADDR=int)))
+        elif block.name == "ASMINC":
+            asmincs += _require(info, block, FILE=str)
     ranges.sort(key=lambda r: (r.start, r.end))
     _check_ranges(ranges, info, lo, hi)
     _check_labels(labels, ranges, info, lo, hi)
@@ -243,7 +281,7 @@ def parse_info(info: str, text: str) -> Segment:
         asmincs=tuple(asmincs),
         ranges=tuple(ranges),
         labels=tuple(labels),
-        cpu=glob.get("CPU", "6502"),
+        cpu=cpu,
     )
 
 

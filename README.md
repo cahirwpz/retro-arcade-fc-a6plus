@@ -18,13 +18,13 @@ See [hardware](docs/hardware.md) for what we know.
 | TF card | FAT16/32 stock & `/GAMES` boot; SDHC read/write DMA (`$4330–$4347`) | Verified on hardware ([sd-card](docs/sd-card.md)) |
 | Debug & recovery | TX-only [UART](docs/debug.md); [external 24C16 TF-slot boot or SPI flasher](docs/debug.md#de-bricking-spi-nor) | Disassembled; untested on board |
 | LCD panel | `FT32QV02BT3C24`; ST7789 family 16-bit 8080 ([panel](docs/panel.md)) | Strong inference; tables matched |
-| Disassembly & tools | 9 tracked `da65` maps, MAME SPU recipe and `a6plus` CLI | Working via `source ./activate` |
+| Disassembly & tools | 10 tracked `da65` maps (flash and SPU ROM) and `a6plus` CLI | Working via `source ./activate` |
 | Live hardware | MMC3 `/GAMES` boot, mask ROM, 8 MiB flash and I²C `$E0` dumps | Verified; UART, panel ID and SPU open |
 
 ## Start here
 
 - [Documentation guide](docs/README.md): board, SPU, LCD, boot, UART, flash and card.
-- [Disassembly map](disasm/README.md): tracked `da65` segments, SPU recipe and register equates.
+- [Disassembly map](disasm/README.md): tracked `da65` segments, SPU ROM and register equates.
 - [Tools](tools/README.md): inspect dumps, disassemble banks and inject test ROMs.
 - [Homebrew](src/README.md): build the VT369 tester and mask-ROM / flash dumper.
 - [Working rules](AGENTS.md): evidence, scope and checks.

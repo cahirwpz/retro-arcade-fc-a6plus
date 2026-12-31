@@ -1,0 +1,62 @@
+# On-die SPU ROM (vt369_mask.bin 0x000-0x7FF -> SPU $4000-$47FF)
+# Stock ADPCM and synth driver of the VT369 sound CPU; see docs/spu.md.
+# CPU "vt3xx_spu" needs `a6plus disasm`; plain da65 rejects this file.
+
+GLOBAL {
+    CPU         "vt3xx_spu";
+    STARTADDR   $4000;
+    INPUTOFFS   $000000;
+    INPUTSIZE   $0800;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/spu.inc"; };
+ASMINC { FILE "disasm/spu_ram.inc"; };
+
+LABEL { NAME "srom_entries"; ADDR $4000; COMMENT "Entry points: +4 ADPCM IRQ, +8 reset, +12 synth IRQ, rest NOP/RTI"; };
+LABEL { NAME "srom_ch0_fetch"; ADDR $400E; COMMENT "Advance the channel 0 pointer by X, return two flash bytes in X and A"; };
+LABEL { NAME "srom_ch1_fetch"; ADDR $4036; COMMENT "Same for channel 1"; };
+LABEL { NAME "srom_ch2_fetch"; ADDR $405E; COMMENT "Same for channel 2"; };
+LABEL { NAME "srom_ch3_fetch"; ADDR $4086; COMMENT "Same for channel 3"; };
+
+LABEL { NAME "srom_irq_adpcm"; ADDR $40AE; COMMENT "Timer IRQ: four ADPCM channels, mono or stereo"; };
+LABEL { NAME "srom_ch0_decode"; ADDR $411C; COMMENT "Start the decoder and store the sample"; };
+LABEL { NAME "srom_ch1_run"; ADDR $4132; };
+LABEL { NAME "srom_ch1_decode"; ADDR $4177; };
+LABEL { NAME "srom_ch2_run"; ADDR $418D; };
+LABEL { NAME "srom_ch2_decode"; ADDR $41D2; };
+LABEL { NAME "srom_ch3_run"; ADDR $41E8; };
+LABEL { NAME "srom_ch3_decode"; ADDR $422D; };
+LABEL { NAME "srom_adpcm_mix"; ADDR $4243; COMMENT "Sum, double and clip in SPU_ADD_RES, then write the DACs"; };
+LABEL { NAME "srom_dac_both"; ADDR $4280; COMMENT "A = clipped high byte for both DACs; also ends srom_irq_synth on negative clip"; };
+LABEL { NAME "srom_mix_stereo"; ADDR $4298; COMMENT "Sum from $1840 for DAC 0 and from $1844 for DAC 1"; };
+LABEL { NAME "srom_dac0_out"; ADDR $42C5; };
+LABEL { NAME "srom_dac1_out"; ADDR $42FB; };
+
+LABEL { NAME "srom_irq_synth"; ADDR $430D; COMMENT "Timer IRQ: four synth voices and ADPCM slot 3 (control bit 0)"; };
+LABEL { NAME "srom_release"; ADDR $4378; COMMENT "Lower one released voice by 4; X = voice * $10, Y = voice"; };
+LABEL { NAME "srom_syn0_run"; ADDR $4391; };
+LABEL { NAME "srom_syn0_env"; ADDR $43B8; COMMENT "Envelope tick: count down the level, load the next segment"; };
+LABEL { NAME "srom_syn0_decode"; ADDR $43F3; };
+LABEL { NAME "srom_syn1_run"; ADDR $4404; };
+LABEL { NAME "srom_syn1_decode"; ADDR $4457; };
+LABEL { NAME "srom_syn2_run"; ADDR $4468; };
+LABEL { NAME "srom_syn2_decode"; ADDR $44BB; };
+LABEL { NAME "srom_syn3_run"; ADDR $44CC; };
+LABEL { NAME "srom_syn3_decode"; ADDR $451F; };
+LABEL { NAME "srom_syn_ch3_run"; ADDR $4530; COMMENT "ADPCM slot 3; its sample ($1846) is outside the sum below"; };
+LABEL { NAME "srom_syn_ch3_decode"; ADDR $457A; };
+LABEL { NAME "srom_syn_mix"; ADDR $4590; COMMENT "Sum from $1848, double, clip, write both DACs"; };
+LABEL { NAME "srom_syn_dac"; ADDR $45C8; };
+
+LABEL { NAME "srom_nop_rti"; ADDR $45E0; COMMENT "Unused vectors"; };
+LABEL { NAME "srom_reset"; ADDR $45E2; COMMENT "Clear RAM, set pitches to $FF, start the timer"; };
+LABEL { NAME "srom_cmd_loop"; ADDR $4669; COMMENT "Wait for a new SROM_CMD value"; };
+LABEL { NAME "srom_cmd_timer"; ADDR $4679; COMMENT "Command $80: set $2810 and restart the timer; nonzero $2810 runs it 4x faster"; };
+LABEL { NAME "srom_tmr_plain"; ADDR $46A6; };
+LABEL { NAME "srom_cmd_dsp"; ADDR $46BA; COMMENT "Other commands: load $2811-$2832"; };
+LABEL { NAME "srom_dsp_loop"; ADDR $46BC; };
+
+RANGE { START $4000; END $400D; TYPE AddrTable; };
+RANGE { START $400E; END $46C9; TYPE Code; };
+RANGE { START $46CA; END $47FF; TYPE Skip; };

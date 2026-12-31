@@ -4,6 +4,10 @@ Each tracked .info file under disasm/ defines GLOBAL bounds (STARTADDR,
 INPUTOFFS, INPUTSIZE), LABEL/RANGE entries, and shared .inc symbol files via
 ASMINC. The module also provides static .info validation and listing linting
 to catch misaligned labels and unsplit inline data tables.
+
+da65 has no VT3xx SPU support. Maps with CPU "vt3xx_spu" run da65 on a
+temporary copy in which each SPU opcode is replaced by a 6502 opcode of the
+same length; the listing then gets the real bytes and spu_hw.inc macro names.
 """
 
 import itertools
@@ -21,12 +25,43 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DISASM_DIR = REPO_ROOT / "disasm"
 REFERENCE_FLASH_BYTES = 8 * 1024 * 1024
 
+SPU_CPU = "vt3xx_spu"
+# SPU opcode: (6502 stand-in with the same length and operand, macro name)
+_SPU_OPCODES = {
+    0x34: (0xEA, "spu_plx"),
+    0x3C: (0xEA, "spu_ply"),
+    0x5A: (0xEA, "spu_setdbk"),
+    0x62: (0x6D, "spu_adcx"),
+    0x7A: (0xEA, "spu_getdbk"),
+    0x80: (0x50, "spu_bra"),
+    0xA7: (0xB1, "spu_ldabank_idy"),
+    0xB7: (0xB9, "spu_ldabank_aby"),
+    0xBF: (0xBD, "spu_ldabank_abx"),
+    0xC2: (0xEA, "spu_phx"),
+    0xD2: (0xEA, "spu_phy"),
+}
+# Documented 6502 opcodes longer than one byte; da65 emits the rest as one byte.
+_TWO_BYTES = frozenset(
+    bytes.fromhex(
+        "0105060910111516212425262930313536414546495051555661656669707175"
+        "76818485869091949596a0a1a2a4a5a6a9b0b1b4b5b6c0c1c4c5c6c9d0d1d5d6"
+        "e0e1e4e5e6e9f0f1f5f6"
+    )
+)
+_THREE_BYTES = frozenset(
+    bytes.fromhex(
+        "0d0e191d1e202c2d2e393d3e4c4d4e595d5e6c6d6e797d7e8c8d8e999dacadae"
+        "b9bcbdbecccdced9dddeecedeef9fdfe"
+    )
+)
+
 _GLOBAL_RE = re.compile(r"\bGLOBAL\s*\{([^}]*)\}\s*;", re.IGNORECASE | re.DOTALL)
 _ASMINC_RE = re.compile(
     r'\bASMINC\s*\{[^}]*\bFILE\s+"([^"]+)"[^}]*\}\s*;', re.IGNORECASE | re.DOTALL
 )
 _RANGE_RE = re.compile(r"\bRANGE\s*\{([^}]*)\}\s*;", re.IGNORECASE | re.DOTALL)
 _LABEL_RE = re.compile(r"\bLABEL\s*\{([^}]*)\}\s*;", re.IGNORECASE | re.DOTALL)
+_CPU_RE = re.compile(r'\bCPU\s+"([^"]+)"\s*;', re.IGNORECASE)
 _FIELD_RE = {
     "start_addr": re.compile(r"\bSTARTADDR\s+(\$[0-9A-Fa-f]+|\d+)\s*;", re.IGNORECASE),
     "input_offs": re.compile(r"\bINPUTOFFS\s+(\$[0-9A-Fa-f]+|\d+)\s*;", re.IGNORECASE),
@@ -41,6 +76,11 @@ _EQUATE_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:?=\s*([^;]+?)(?:;(.*))
 _MID_INSN_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:=\s*\*\s*\+\s*(\d+)\b")
 _BYTE_LINE_RE = re.compile(
     r"^(?:[A-Za-z_][A-Za-z0-9_]*:\s*)?\.byte\s+.*;\s*([0-9A-Fa-f]{4})\b"
+)
+
+_INSN_LINE_RE = re.compile(
+    r"^(?P<label>(?:\w+:)?)\s+[a-z]{3}\s*(?P<operand>\S*)\s*; (?P<addr>[0-9A-F]{4}) "
+    r"[0-9A-F]{2}(?P<rest>(?: [0-9A-F]{2})*\s+)(?P<text>\S.*)$"
 )
 
 
@@ -67,6 +107,7 @@ class Segment:
     asmincs: tuple[str, ...]
     ranges: tuple[RangeSpec, ...] = ()
     labels: tuple[LabelSpec, ...] = ()
+    cpu: str = "6502"
 
     @property
     def end_addr(self) -> int:
@@ -76,6 +117,7 @@ class Segment:
         return {
             "name": self.name,
             "info": self.info_path.name,
+            "cpu": self.cpu,
             "start_addr": f"${self.start_addr:04x}",
             "input_offs": f"{self.input_offs:#x}",
             "input_size": f"{self.input_size:#x}",
@@ -209,6 +251,7 @@ def parse_segment(info_path: Path) -> Segment:
         raise ValueError(f"{info_path.name}: segment overflows 6502 address space")
     lo = values["start_addr"]
     hi = lo + values["input_size"] - 1
+    cpu = _CPU_RE.search(body)
     asmincs = tuple(_ASMINC_RE.findall(text))
     ranges = _parse_ranges(text, info_path.name, lo, hi)
     labels = _parse_labels(text, info_path.name, lo, hi, ranges)
@@ -221,6 +264,7 @@ def parse_segment(info_path: Path) -> Segment:
         asmincs=asmincs,
         ranges=ranges,
         labels=labels,
+        cpu=cpu.group(1) if cpu else "6502",
     )
 
 
@@ -248,6 +292,9 @@ def _validate_image(
     resolved = image_path.resolve()
     with fat.open_regular(resolved) as stream:
         size = fat.regular_size(stream)
+        on_die = any(s.cpu == SPU_CPU for s in segments)
+        if on_die and size != firmware.ON_DIE_ROM_BYTES:
+            raise ValueError("SPU segments need the 4 KiB on-die ROM dump")
         needed = max(s.input_offs + s.input_size for s in segments)
         if size < needed:
             raise ValueError(
@@ -255,11 +302,61 @@ def _validate_image(
             )
         if not allow_unknown:
             data = fat.read_at(stream, 0, size)
-            if not firmware.identify(data)["matches_reference"]:
+            ident = firmware.identify(data)
+            if on_die:
+                known = ident["sha1"] == firmware.ON_DIE_ROM_SHA1
+            else:
+                known = ident["matches_reference"]
+            if not known:
+                kind = "on-die ROM" if on_die else "flash"
                 raise ValueError(
-                    "unknown flash fingerprint; pass --allow-unknown to disassemble"
+                    f"unknown {kind} fingerprint; pass --allow-unknown to disassemble"
                 )
     return resolved
+
+
+def _swap_spu_opcodes(data: bytes, segment: Segment) -> tuple[bytes, dict[int, int]]:
+    """Return a copy da65 can decode and the original SPU opcode by address."""
+    out = bytearray(data)
+    swapped: dict[int, int] = {}
+    delta = segment.input_offs - segment.start_addr
+    code = [(r.start, r.end) for r in segment.ranges if r.kind.lower() == "code"]
+    if not segment.ranges:
+        code = [(segment.start_addr, segment.end_addr)]
+    for start, end in code:
+        addr = start
+        while addr <= end:
+            opcode = out[addr + delta]
+            stand_in = _SPU_OPCODES.get(opcode, (opcode,))[0]
+            length = 1 + (stand_in in _TWO_BYTES) + 2 * (stand_in in _THREE_BYTES)
+            if stand_in != opcode and addr + length - 1 <= end:
+                out[addr + delta] = stand_in
+                swapped[addr] = opcode
+            addr += length
+    return bytes(out), swapped
+
+
+def _restore_spu_opcodes(listing: str, swapped: dict[int, int]) -> str:
+    """Put the SPU opcodes back into a listing of the swapped copy."""
+    lines = listing.splitlines()
+    left = dict(swapped)
+    for i, raw in enumerate(lines):
+        match = _INSN_LINE_RE.match(raw)
+        if not match or int(match["addr"], 16) not in left:
+            continue
+        opcode = left.pop(int(match["addr"], 16))
+        # The macro name implies the addressing mode, so keep the address only.
+        operand = re.sub(r"^a:|^\(|\),y$|,[xy]$", "", match["operand"])
+        text = chr(opcode) if 0x20 < opcode < 0x7F else "."
+        head = f"{match['label']:<8}{_SPU_OPCODES[opcode][1]} {operand}".rstrip()
+        lines[i] = (
+            f"{head:<48}; {match['addr']} {opcode:02X}{match['rest']}{text}"
+            f"{match['text'][1:]}"
+        )
+    if left:
+        first = min(left)
+        raise ValueError(f"da65 did not decode the SPU opcode at ${first:04x}")
+    return "\n".join(lines) + "\n"
 
 
 def _run_da65(
@@ -283,11 +380,26 @@ def _run_da65(
                 f"{segment.info_path.name}: LABEL {lbl.name} (${lbl.addr:04x}) "
                 f"collides with {inc_name} in {inc_file}"
             )
-    cmd = [str(da65_bin), "-i", str(segment.info_path.resolve()), str(image_path)]
+    if segment.cpu != SPU_CPU:
+        return _call_da65(da65_bin, segment.info_path.resolve(), image_path, cwd)
+    data, swapped = _swap_spu_opcodes(image_path.read_bytes(), segment)
+    info = segment.info_path.read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as td:
+        tmp_info = Path(td) / segment.info_path.name
+        tmp_info.write_text(_CPU_RE.sub('CPU "6502";', info), encoding="utf-8")
+        tmp_image = Path(td) / image_path.name
+        tmp_image.write_bytes(data)
+        listing = _call_da65(da65_bin, tmp_info, tmp_image, cwd)
+        listing = listing.replace(str(tmp_image), str(image_path))
+    return _restore_spu_opcodes(listing, swapped)
+
+
+def _call_da65(da65_bin: Path, info: Path, image: Path, cwd: Path) -> str:
+    cmd = [str(da65_bin), "-i", str(info), str(image)]
     proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=False)
     if proc.returncode != 0:
         detail = proc.stderr.strip() or f"exit status {proc.returncode}"
-        raise ValueError(f"da65 failed on {segment.name}: {detail}")
+        raise ValueError(f"da65 failed on {info.stem}: {detail}")
     return proc.stdout
 
 
@@ -379,11 +491,17 @@ def lint_listing(listing: str, segment: Segment) -> dict:
 
 
 def _select_segments(
-    segment_names: list[str] | None, disasm_dir: Path
+    segment_names: list[str] | None, disasm_dir: Path, image_path: Path
 ) -> list[Segment]:
+    """Return the named segments, or all segments that belong to the image."""
     all_segments = {s.name: s for s in list_segments(disasm_dir)}
     if segment_names is None:
-        selected = [all_segments[name] for name in sorted(all_segments)]
+        on_die = image_path.stat().st_size == firmware.ON_DIE_ROM_BYTES
+        selected = [
+            all_segments[name]
+            for name in sorted(all_segments)
+            if (all_segments[name].cpu == SPU_CPU) == on_die
+        ]
     else:
         selected = []
         for name in segment_names:
@@ -405,7 +523,7 @@ def render(
     cwd: Path = REPO_ROOT,
     allow_unknown: bool = False,
 ) -> str:
-    seg = _select_segments([segment_name], disasm_dir)[0]
+    seg = _select_segments([segment_name], disasm_dir, image_path)[0]
     resolved = _validate_image(image_path, [seg], allow_unknown=allow_unknown)
     exe = da65_bin if da65_bin is not None else find_da65()
     return _run_da65(resolved, seg, da65_bin=exe, cwd=cwd)
@@ -477,7 +595,7 @@ def lint_segments(
     cwd: Path = REPO_ROOT,
     allow_unknown: bool = False,
 ) -> list[dict]:
-    selected = _select_segments(segment_names, disasm_dir)
+    selected = _select_segments(segment_names, disasm_dir, image_path)
     resolved = _validate_image(image_path, selected, allow_unknown=allow_unknown)
     exe = da65_bin if da65_bin is not None else find_da65()
     reports: list[dict] = []
@@ -499,7 +617,7 @@ def write_listings(
     allow_unknown: bool = False,
     lint: bool = False,
 ) -> list[dict]:
-    selected = _select_segments(segment_names, disasm_dir)
+    selected = _select_segments(segment_names, disasm_dir, image_path)
     resolved = _validate_image(image_path, selected, allow_unknown=allow_unknown)
     exe = da65_bin if da65_bin is not None else find_da65()
 

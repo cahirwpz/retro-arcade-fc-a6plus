@@ -57,7 +57,7 @@ No SPU-to-main-CPU interrupt is documented; both cores poll shared RAM.
 
 ## Built-in firmware (`$4000–$46C9`)
 
-Disassembly via MAME ([SPU recipe](../disasm/README.md#vt3xx-spu-disassembly-mame))
+The [`spu_rom` map](../disasm/README.md#on-die-rom)
 shows a dispatch table at `$4000–$400D`.
 It maps Reset (`$4008`), Mode 1 (`$4004`) and Mode 2 IRQ (`$400C`).
 

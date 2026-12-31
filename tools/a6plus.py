@@ -86,7 +86,9 @@ def parser() -> argparse.ArgumentParser:
         "--expect-offset", type=number, help="optional byte offset cross-check"
     )
     dis = sub.add_parser("disasm")
-    dis.add_argument("image", type=Path, nargs="?", help="private flash dump image")
+    dis.add_argument(
+        "image", type=Path, nargs="?", help="private flash or on-die ROM dump"
+    )
     dis.add_argument("--list", action="store_true", help="list mapped segments")
     dis.add_argument("--segment", help="single mapped segment name to disassemble")
     dis.add_argument("--all", action="store_true", help="disassemble all segments")

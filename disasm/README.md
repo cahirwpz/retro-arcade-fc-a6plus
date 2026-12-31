@@ -1,7 +1,7 @@
 # Disassembly map
 
 This directory stores Git-tracked `da65` metadata for the reference
-[flash image](../docs/firmware.md). Generated listings stay outside Git.
+[flash image](../docs/firmware.md) and the SPU ROM. Generated listings stay outside Git.
 
 ## Mapped segments
 
@@ -18,6 +18,7 @@ This directory stores Git-tracked `da65` metadata for the reference
 | `ram_0800` | `0x07723A` | `0x0771` | `$0800–$0F70` | Relocated SPI flasher, cache and stubs |
 | `ram_6000` | `0x076000` | `0x123A` | `$6000–$7239` | Relocated FAT/SD library code |
 | `ram_723a` | `0x074000` | `0x07AE` | `$723A–$79E7` | Relocated cc65 runtime helpers |
+| `spu_rom` | `0x000000` | `0x0800` | SPU `$4000–$47FF` | [SPU](../docs/spu.md) driver in the on-die dump |
 
 ## Shared symbol files
 
@@ -25,10 +26,11 @@ This directory stores Git-tracked `da65` metadata for the reference
 
 | File | Scope | Included by |
 | --- | --- | --- |
-| `src/inc/regs/*.inc` | NES and VT02+/VT36x register addresses | All segments (and `src/inc/*.inc`) |
+| `src/inc/regs/*.inc` | NES and VT02+/VT36x register addresses | All segments (`spu_rom` uses only `spu.inc`) |
 | [menu_ram.inc](menu_ram.inc) | Menu zero page and RAM windows | `bank_7e`, `bank_7f` |
 | [loader_ram.inc](loader_ram.inc) | TF-card loader zero page and RAM | `bank_3c`–`3f`, `ram_*` |
 | [cc65_crt.inc](cc65_crt.inc) | cc65 runtime entry points in `ram_723a` | `bank_3c`–`3f`, `ram_*` |
+| [spu_ram.inc](spu_ram.inc) | SPU zero page, mailbox and voice state | `spu_rom` |
 
 Runtime names come from exact code matches against [cc65 2.10](../docs/firmware.md#loader-toolchain).
 Internal `_printf` helpers in `bank_3f` use a `pf_` prefix.
@@ -50,38 +52,23 @@ Follow the [firmware-re workflow](../.agents/skills/firmware-re/SKILL.md)
 when adding labels or new segments. Never commit listings, raw bytes
 or commercial game names.
 
-## VT3xx SPU disassembly (MAME)
+## On-die ROM
 
-The 4 KiB VT369 internal ROM splits into two 2 KiB halves.
-See [boot.md](../docs/boot.md#stage-0-on-die-boot-rom) (`0x800–0xFFF`) and
-[spu.md](../docs/spu.md) (`0x000–0x7FF`).
-Disassemble the main-CPU boot half (`0x800–0xFFF`) with `a6plus disasm`:
+`spu_rom` needs the 4 KiB on-die ROM dump instead of the flash image.
+`--all` picks the maps that belong to the given image:
+
+```sh
+a6plus disasm private/vt369_mask.bin --all --output-dir build/disasm
+```
+
+`da65` lacks the [SPU opcodes](../docs/spu.md#memory-regions-and-isolation).
+Maps with `CPU "vt3xx_spu"` therefore need `a6plus disasm`.
+It prints them as `spu_*` macros from [spu_hw.inc](../src/inc/spu_hw.inc).
+
+The other half is the main-CPU [boot ROM](../docs/boot.md#stage-0-on-die-boot-rom).
+It has no map; disassemble it as a range:
 
 ```sh
 a6plus disasm private/vt369_mask.bin \
   --offset 0x800 --size 0x800 --start-addr 0x1800 --allow-unknown
 ```
-
-`da65` and `unidasm` omit VT3xx SPU opcodes (`vtadcx`, `vtsetdbk`,
-`vtgetdbk`, `vtldabank`).
-MAME also swaps `plx` and `ply` ([spu.md](../docs/spu.md#memory-regions-and-isolation)).
-Use optional MAME (`:soc:soundcpu`) with a short Lua script to
-disassemble `0x000–0x7FF` into `build/vt369_spu.s`:
-
-```lua
--- build/dasm_spu.lua (load 0x000-0x7FF into soundcpu RAM, skip 14-byte table)
-local sp = manager.machine.devices[":soc:soundcpu"].spaces["program"]
-local f = assert(io.open("private/vt369_mask.bin", "rb"))
-local data = f:read(0x800); f:close()
-for i = 0, #data - 1 do sp:write_u8(i, data:byte(i + 1)) end
-manager.machine.debugger:command("dasm build/vt369_spu.s,000e,7f2,1,:soc:soundcpu")
-manager.machine:exit()
-```
-
-```sh
-mame a6plus -rompath private/mameroms -video none -sound none \
-  -seconds_to_run 5 -debug -debugger none -autoboot_script build/dasm_spu.lua
-```
-
-`private/mameroms/a6plus/` needs `w25q64jv.u3` and `a6plus.chd`.
-Add `$4000` to each listed address to match the SPU runtime window.

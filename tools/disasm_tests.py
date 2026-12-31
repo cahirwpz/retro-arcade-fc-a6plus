@@ -4,6 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import firmware
+
 import disasm
 
 
@@ -20,14 +22,18 @@ class DisasmMapTests(unittest.TestCase):
     def test_tracked_info_files_run_cleanly_on_synthetic_image(self):
         segments = disasm.list_segments()
         self.assertGreaterEqual(len(segments), 9)
-        needed = max(s.input_offs + s.input_size for s in segments)
+        flash = [s for s in segments if s.cpu != disasm.SPU_CPU]
+        needed = max(s.input_offs + s.input_size for s in flash)
         self.assertLessEqual(needed, disasm.REFERENCE_FLASH_BYTES)
 
         with tempfile.TemporaryDirectory() as td:
-            synth = Path(td) / "synthetic.u3"
-            # NOP-filled synthetic buffer; never touches any private dump.
-            synth.write_bytes(bytes([0xEA]) * needed)
+            flash_image = Path(td) / "synthetic.u3"
+            # NOP-filled synthetic buffers; never touch any private dump.
+            flash_image.write_bytes(bytes([0xEA]) * needed)
+            on_die_image = Path(td) / "on_die.bin"
+            on_die_image.write_bytes(bytes([0xEA]) * firmware.ON_DIE_ROM_BYTES)
             for seg in segments:
+                synth = flash_image if seg in flash else on_die_image
                 with self.subTest(segment=seg.name):
                     listing = disasm.render(synth, seg.name, allow_unknown=True)
                     self.assertIn('.setcpu "6502"', listing)
@@ -235,6 +241,107 @@ class DisasmMapTests(unittest.TestCase):
             )[0]
             self.assertEqual(clean["errors"], [])
             self.assertEqual(clean["warnings"], [])
+
+    def _spu_fixture(self, root: Path, code: bytes, ranges: str = "") -> Path:
+        map_dir = root / "disasm"
+        map_dir.mkdir()
+        (map_dir / "ram.inc").write_text("PTR = $0080 ; pointer\n", encoding="utf-8")
+        (map_dir / "spu.info").write_text(
+            f'GLOBAL {{ CPU "{disasm.SPU_CPU}"; STARTADDR $4000; INPUTOFFS $0000; '
+            f"INPUTSIZE {len(code)}; COMMENTS 4; }};\n"
+            'ASMINC { FILE "disasm/ram.inc"; };\n' + ranges,
+            encoding="utf-8",
+        )
+        (map_dir / "main.info").write_text(
+            'GLOBAL { CPU "6502"; STARTADDR $8000; INPUTOFFS $0000; '
+            "INPUTSIZE $0010; COMMENTS 4; };\n",
+            encoding="utf-8",
+        )
+        image = root / "on_die.bin"
+        image.write_bytes(code.ljust(firmware.ON_DIE_ROM_BYTES, b"\x00"))
+        return image
+
+    def test_spu_opcodes_render_as_macros_with_real_bytes(self):
+        code = bytes.fromhex(
+            "c2d27a5a 628000 a780 b70080 bf0180 8002 a762 0234 3c60".replace(" ", "")
+        )
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            image = self._spu_fixture(root, code)
+            listing = disasm.render(
+                image, "spu", disasm_dir=root / "disasm", cwd=root, allow_unknown=True
+            )
+            self.assertEqual(image.read_bytes()[: len(code)], code)
+        lines = [" ".join(line.split()) for line in listing.splitlines()]
+        for expected in [
+            "spu_phx ; 4000 C2 .",
+            "spu_phy ; 4001 D2 .",
+            "spu_getdbk ; 4002 7A z",
+            "spu_setdbk ; 4003 5A Z",
+            "spu_adcx PTR ; 4004 62 80 00 b..",
+            "spu_ldabank_idy PTR ; 4007 A7 80 ..",
+            "spu_ldabank_aby $8000 ; 4009 B7 00 80 ...",
+            "spu_ldabank_abx $8001 ; 400C BF 01 80 ...",
+            "spu_bra L4013 ; 400F 80 02 ..",
+            "spu_ldabank_idy $62 ; 4011 A7 62 .b",
+            "L4013: .byte $02 ; 4013 02 .",
+            "spu_plx ; 4014 34 4",
+            "spu_ply ; 4015 3C <",
+        ]:
+            with self.subTest(line=expected):
+                self.assertIn(expected, lines)
+
+    def test_spu_opcode_lengths_match_da65(self):
+        # $C2 filler: a length that is too short swaps an operand, which render()
+        # rejects; one that is too long leaves a $C2 opcode as .byte.
+        code = b"".join(bytes([op, 0xC2, 0xC2]) for op in range(256))
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            image = self._spu_fixture(root, code)
+            listing = disasm.render(
+                image, "spu", disasm_dir=root / "disasm", cwd=root, allow_unknown=True
+            )
+        self.assertNotRegex(listing, r"\.byte\s+\$C2")
+        for op, (_, macro) in disasm._SPU_OPCODES.items():
+            with self.subTest(opcode=hex(op)):
+                where = f"{0x4000 + 3 * op:04X} {op:02X}"
+                self.assertRegex(listing, rf"{macro}\b.*; {where}")
+
+    def test_spu_data_ranges_keep_opcode_bytes(self):
+        ranges = (
+            "RANGE { START $4000; END $4001; TYPE ByteTable; };\n"
+            "RANGE { START $4002; END $4002; TYPE Code; };\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            image = self._spu_fixture(root, bytes([0xC2, 0x80, 0xC2]), ranges)
+            listing = disasm.render(
+                image, "spu", disasm_dir=root / "disasm", cwd=root, allow_unknown=True
+            )
+        self.assertIn("$C2,$80", listing)
+        self.assertEqual(listing.count("spu_phx"), 1)
+
+    def test_spu_segments_need_the_on_die_rom(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            image = self._spu_fixture(root, bytes([0xEA]) * 16)
+            map_dir = root / "disasm"
+            with self.assertRaisesRegex(ValueError, "unknown on-die ROM"):
+                disasm.render(image, "spu", disasm_dir=map_dir, cwd=root)
+
+            flash = root / "flash.u3"
+            flash.write_bytes(bytes([0xEA]) * 0x2000)
+            with self.assertRaisesRegex(ValueError, "4 KiB on-die"):
+                disasm.render(
+                    flash, "spu", disasm_dir=map_dir, cwd=root, allow_unknown=True
+                )
+            # --all keeps only the maps that belong to the image.
+            for path, expected in [(image, ["spu"]), (flash, ["main"])]:
+                with self.subTest(image=path.name):
+                    reports = disasm.lint_segments(
+                        path, None, disasm_dir=map_dir, cwd=root, allow_unknown=True
+                    )
+                    self.assertEqual([r["segment"] for r in reports], expected)
 
     def test_render_range_and_refusals(self):
         with tempfile.TemporaryDirectory() as td:

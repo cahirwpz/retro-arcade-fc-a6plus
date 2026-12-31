@@ -41,6 +41,8 @@ python3 tools/a6plus.py disasm private/flash.u3 \
 
 This runs `da65` with the tracked [disassembly map](../disasm/README.md)
 or an ad-hoc `--offset`/`--size`/`--start-addr` range.
+
+The SPU ROM map needs the 4 KiB on-die ROM dump.
 It checks the reference fingerprint unless `--allow-unknown` is passed.
 The source stays read-only; existing outputs require `--force`.
 

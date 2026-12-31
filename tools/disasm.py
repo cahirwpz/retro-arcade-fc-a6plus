@@ -20,8 +20,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import boards
-import consoles
 import fat
+import opcodes
+import registry
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DISASM_DIR = REPO_ROOT / "disasm"
@@ -360,7 +361,7 @@ def resolve_opcode_swap(
     console: str | None = None,
     swap: str | None = None,
     cpu: str = "6502",
-    registry_path: Path = consoles.DEFAULT_REGISTRY,
+    registry_path: Path = registry.DEFAULT_REGISTRY,
 ) -> str:
     """Resolve the CPU opcode swap mode from consoles.json or explicit flags."""
     if cpu == SPU_CPU:
@@ -370,9 +371,9 @@ def resolve_opcode_swap(
     if swap is not None:
         if swap == "unknown":
             raise ValueError("specify a concrete opcode swap, not 'unknown'")
-        consoles.swap_opcode(0, swap)
+        opcodes.swap_opcode(0, swap)
         return swap
-    cid, reg_swap = consoles.lookup_opcode_swap(
+    cid, reg_swap = registry.lookup_opcode_swap(
         console_id=console, image_path=image_path, registry_path=registry_path
     )
     if reg_swap == "unknown":
@@ -398,7 +399,7 @@ def _unswap_code_opcodes(
         while addr <= end:
             pos = addr - segment.start_addr
             raw_op = out[pos]
-            plain_op = consoles.swap_opcode(raw_op, opcode_swap)
+            plain_op = opcodes.swap_opcode(raw_op, opcode_swap)
             length = 1 + (plain_op in _TWO_BYTES) + 2 * (plain_op in _THREE_BYTES)
             if plain_op != raw_op and addr + length - 1 <= end:
                 out[pos] = plain_op

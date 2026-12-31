@@ -13,68 +13,17 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import consoles
+import opcodes
+import registry
+from registry_tests import sample_entry, sample_registry
 
 
 def _emit_abs(op: int, addr: int, swap: str = "none") -> bytes:
-    return bytes((consoles.swap_opcode(op, swap), addr & 0xFF, (addr >> 8) & 0xFF))
+    return bytes((opcodes.swap_opcode(op, swap), addr & 0xFF, (addr >> 8) & 0xFF))
 
 
 def _emit_lda_sta(val: int, addr: int, swap: str = "none") -> bytes:
-    return bytes((consoles.swap_opcode(0xA9, swap), val)) + _emit_abs(0x8D, addr, swap)
-
-
-def _sample_entry(cid: str = "testboard", **overrides: object) -> dict:
-    entry: dict = {
-        "id": cid,
-        "soc": "vt36x_unknown",
-        "mame_driver": "nes_vt369_vtunknown",
-        "opcode_swap": "none",
-        "flash_bus": "spi",
-        "flash_mib": 4,
-        "sd_slot": False,
-        "protection_ic": False,
-        "internal_rom": "unknown",
-        "features": [],
-        "homebrew_deploy": "spi_flash",
-        "evidence": "candidate",
-        "notes": "Synthetic test board.",
-    }
-    entry.update(overrides)
-    return entry
-
-
-def _sample_registry(entries: list[dict] | None = None) -> dict:
-    return {
-        "schema_version": consoles.SCHEMA_VERSION,
-        "updated": "2026-12-31",
-        "sources": ["Synthetic test fixture"],
-        "consoles": entries if entries is not None else [_sample_entry()],
-    }
-
-
-class SwapOpcodeTests(unittest.TestCase):
-    def test_swaps_are_involutions(self) -> None:
-        for swap in (
-            "none",
-            "d5_d6",
-            "d1_d4",
-            "d4_d5",
-            "d6_d7",
-            "d6_d7_d1_d2",
-            "d4_d5_d1_d2",
-        ):
-            for op in (0x20, 0x2C, 0x8D, 0xA9, 0xAD, 0xEA):
-                swapped = consoles.swap_opcode(op, swap)
-                self.assertEqual(consoles.swap_opcode(swapped, swap), op)
-
-    def test_known_bit_swaps(self) -> None:
-        self.assertEqual(consoles.swap_opcode(0xA9, "d5_d6"), 0xC9)
-        self.assertEqual(consoles.swap_opcode(0x8D, "d6_d7_d1_d2"), 0x4B)
-        self.assertEqual(consoles.swap_opcode(0xA9, "d6_d7_d1_d2"), 0x69)
-
-    def test_rejects_unknown_swap(self) -> None:
-        with self.assertRaises(ValueError):
-            consoles.swap_opcode(0x8D, "bogus_swap")
+    return bytes((opcodes.swap_opcode(0xA9, swap), val)) + _emit_abs(0x8D, addr, swap)
 
 
 class InternalRomTests(unittest.TestCase):
@@ -209,53 +158,13 @@ class FingerprintTests(unittest.TestCase):
         )
 
 
-class ValidationAndCliTests(unittest.TestCase):
-    def test_valid_registry_passes(self) -> None:
-        doc = _sample_registry([_sample_entry("alpha"), _sample_entry("beta")])
-        self.assertEqual(consoles.validate_registry(doc), [])
-
-    def test_rejects_schema_violations(self) -> None:
-        self.assertTrue(consoles.validate_registry([]))
-        bad_ver = _sample_registry()
-        bad_ver["schema_version"] = 99
-        self.assertTrue(consoles.validate_registry(bad_ver))
-
-        unsorted = _sample_registry([_sample_entry("zeta"), _sample_entry("alpha")])
-        self.assertTrue(
-            any("sorted" in err for err in consoles.validate_registry(unsorted))
-        )
-
-        dup = _sample_registry([_sample_entry("dup"), _sample_entry("dup")])
-        self.assertTrue(
-            any("duplicate" in err for err in consoles.validate_registry(dup))
-        )
-
-        bad_enum = _sample_registry(
-            [
-                _sample_entry(
-                    "bad",
-                    soc="nes",
-                    opcode_swap="bad",
-                    flash_bus="nand",
-                    flash_mib=-1,
-                    sd_slot="yes",
-                    protection_ic=1,
-                    internal_rom="bad",
-                    features=["z_fake"],
-                    homebrew_deploy="cart",
-                    evidence="guess",
-                )
-            ]
-        )
-        errs = consoles.validate_registry(bad_enum)
-        self.assertGreaterEqual(len(errs), 8)
-
+class CliTests(unittest.TestCase):
     def test_cli_validate_scan_and_summary(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             reg_path = root / "consoles.json"
-            doc = _sample_registry([_sample_entry("board_a", soc="vt36x_unknown")])
-            reg_path.write_text(consoles.format_registry(doc), encoding="utf-8")
+            doc = sample_registry([sample_entry("board_a", soc="vt36x_unknown")])
+            reg_path.write_text(registry.format_registry(doc), encoding="utf-8")
 
             # Validate canonical registry
             out = io.StringIO()
@@ -273,7 +182,7 @@ class ValidationAndCliTests(unittest.TestCase):
             self.assertIn("canonically formatted", err.getvalue())
 
             # Restore canonical file and build synthetic roms/<id>/
-            reg_path.write_text(consoles.format_registry(doc), encoding="utf-8")
+            reg_path.write_text(registry.format_registry(doc), encoding="utf-8")
             roms_dir = root / "roms"
             bdir = roms_dir / "board_a"
             bdir.mkdir(parents=True)
@@ -338,6 +247,45 @@ class ValidationAndCliTests(unittest.TestCase):
             self.assertEqual(summary["total"], 1)
             self.assertEqual(summary["ids"], ["board_a"])
 
+    def test_scan_accepts_an_unknown_opcode_swap(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reg_path = root / "consoles.json"
+            doc = sample_registry([sample_entry("board_unk", opcode_swap="unknown")])
+            reg_path.write_text(registry.format_registry(doc), encoding="utf-8")
+            (root / "roms" / "board_unk").mkdir(parents=True)
+            spu = b"".join(_emit_abs(0x8D, 0x2800 + i) for i in range(4))
+            (root / "roms" / "board_unk" / "f.bin").write_bytes(spu.ljust(65536))
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = consoles.main(
+                    ["scan", str(root / "roms"), "--registry", str(reg_path)]
+                )
+        self.assertEqual(rc, 0)
+        self.assertEqual(
+            json.loads(out.getvalue())["boards"][0]["features"], ["spu_code"]
+        )
+
+    def test_broken_register_files_only_affect_register_commands(self) -> None:
+        broken = ValueError("invalid register definitions")
+        consoles._reg_db.cache_clear()
+        self.addCleanup(consoles._reg_db.cache_clear)
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            mock.patch.object(consoles.regdb, "load_all", side_effect=broken),
+            redirect_stdout(out),
+            redirect_stderr(err),
+        ):
+            self.assertEqual(consoles.main(["validate"]), 0)
+            self.assertEqual(consoles.main(["regs", "roms"]), 1)
+        self.assertIn("invalid register definitions", err.getvalue())
+
+    def test_regs_refuses_an_unknown_group(self) -> None:
+        err = io.StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(consoles.main(["regs", "roms", "--group", "nope"]), 1)
+        self.assertIn("unknown register group", err.getvalue())
+
     def test_scan_refuses_empty_directory(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             empty = Path(tmp) / "empty_board"
@@ -345,17 +293,17 @@ class ValidationAndCliTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 consoles.scan_board_dir(empty)
 
-    def test_lookup_opcode_swap_and_regs_cli(self) -> None:
+    def test_regs_cli(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             reg_path = root / "consoles.json"
-            doc = _sample_registry(
+            doc = sample_registry(
                 [
-                    _sample_entry("board_swap", opcode_swap="d1_d4"),
-                    _sample_entry("board_unk", opcode_swap="unknown"),
+                    sample_entry("board_swap", opcode_swap="d1_d4"),
+                    sample_entry("board_unk", opcode_swap="unknown"),
                 ]
             )
-            reg_path.write_text(consoles.format_registry(doc), encoding="utf-8")
+            reg_path.write_text(registry.format_registry(doc), encoding="utf-8")
 
             roms_dir = root / "roms"
             sdir = roms_dir / "board_swap"
@@ -379,24 +327,6 @@ class ValidationAndCliTests(unittest.TestCase):
             udir = roms_dir / "board_unk"
             udir.mkdir()
             (udir / "unk.bin").write_bytes(b"\xff" * 65536)
-
-            # Auto-lookup by parent dir and explicit console id
-            self.assertEqual(
-                consoles.lookup_opcode_swap(
-                    image_path=rom_path, registry_path=reg_path
-                ),
-                ("board_swap", "d1_d4"),
-            )
-            self.assertEqual(
-                consoles.lookup_opcode_swap(
-                    console_id="board_unk", registry_path=reg_path
-                ),
-                ("board_unk", "unknown"),
-            )
-            with self.assertRaises(ValueError):
-                consoles.lookup_opcode_swap(
-                    console_id="no_such_board", registry_path=reg_path
-                )
 
             # Video group uses board_swap's d1_d4 and skips unknown-swap board
             out = io.StringIO()

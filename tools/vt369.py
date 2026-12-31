@@ -8,13 +8,12 @@ from dataclasses import asdict
 from pathlib import Path
 
 import boards
-import consoles
+import disasm
 import fat
 import firmware
 import ines
+import opcodes
 import sdcard
-
-import disasm
 
 
 def number(text: str) -> int:
@@ -110,7 +109,7 @@ def parser() -> argparse.ArgumentParser:
     )
     dis.add_argument(
         "--swap",
-        choices=sorted(s for s in consoles.VALID_SWAPS if s != "unknown"),
+        choices=sorted(opcodes.SWAPS),
         help="override CPU opcode bit-swap (default: auto from docs/consoles.json)",
     )
     dis.add_argument(

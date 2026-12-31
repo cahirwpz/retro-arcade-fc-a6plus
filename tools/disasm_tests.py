@@ -5,9 +5,9 @@ import unittest
 from pathlib import Path
 
 import boards
-import firmware
-
 import disasm
+import firmware
+import opcodes
 
 
 class DisasmMapTests(unittest.TestCase):
@@ -382,8 +382,6 @@ class DisasmMapTests(unittest.TestCase):
                     disasm.render_range(img, allow_unknown=True, **kwargs)
 
     def test_render_range_auto_opcode_swap_and_spu_cpu(self):
-        import consoles
-
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             # Build a d1_d4-swapped 6502 snippet where operands MUST NOT be swapped:
@@ -391,12 +389,12 @@ class DisasmMapTests(unittest.TestCase):
             # Raw bytes: swap(A9)=BB, imm A9 unchanged, swap(8D)=9F, $201D, swap(60)=60
             swapped_code = bytes(
                 [
-                    consoles.swap_opcode(0xA9, "d1_d4"),
+                    opcodes.swap_opcode(0xA9, "d1_d4"),
                     0xA9,
-                    consoles.swap_opcode(0x8D, "d1_d4"),
+                    opcodes.swap_opcode(0x8D, "d1_d4"),
                     0x1D,
                     0x20,
-                    consoles.swap_opcode(0x60, "d1_d4"),
+                    opcodes.swap_opcode(0x60, "d1_d4"),
                 ]
             )
             # Unswapped SPU snippet: spu_phx ($C2); LDA #$98; STA $2400; RTI

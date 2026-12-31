@@ -12,76 +12,25 @@ Subcommands:
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import re
 import sys
 from pathlib import Path
 
 import boards
-
 import regs as regdb
-
-DEFAULT_REGISTRY = Path(__file__).resolve().parent.parent / "docs" / "consoles.json"
-SCHEMA_VERSION = 1
-
-VALID_SOCS = frozenset(
-    {"vt369", "vt389", "vt36x_unknown", "vt4ffx", "vt42xx", "vt32", "unknown"}
+from opcodes import SWAPS, swap_opcode
+from registry import (
+    DEFAULT_REGISTRY,
+    KNOWN_VT369_INTERNAL_ROMS,
+    VALID_SOCS,
+    format_registry,
+    load_registry,
+    load_valid_registry,
+    lookup_opcode_swap,
+    validate_registry,
 )
-VALID_SWAPS = frozenset(
-    {
-        "none",
-        "d5_d6",
-        "d1_d4",
-        "d4_d5",
-        "d6_d7",
-        "d6_d7_d1_d2",
-        "d4_d5_d1_d2",
-        "unknown",
-    }
-)
-VALID_FLASH_BUS = frozenset({"spi", "parallel", "unknown"})
-KNOWN_VT369_INTERNAL_ROMS = frozenset({*boards.ON_DIE_ROMS.values(), "vt369_spu_other"})
-VALID_INTERNAL_ROM = KNOWN_VT369_INTERNAL_ROMS | frozenset(
-    {"none", "unverified", "unknown"}
-)
-VALID_FEATURES = frozenset(
-    {
-        "alu",
-        "cpu5m",
-        "ext_video",
-        "lcdc",
-        "onebus",
-        "sdhc",
-        "spu_code",
-        "spu_ctrl",
-        "uart",
-        "vram_dma",
-        "vt369_base",
-        "vt4ffx_lcd",
-    }
-)
-VALID_DEPLOY = frozenset({"sd_card", "spi_flash", "parallel_flash", "unknown"})
-VALID_EVIDENCE = frozenset({"observed", "strong_inference", "candidate", "unknown"})
-
-REQUIRED_CONSOLE_KEYS = frozenset(
-    {
-        "id",
-        "soc",
-        "mame_driver",
-        "opcode_swap",
-        "flash_bus",
-        "flash_mib",
-        "sd_slot",
-        "protection_ic",
-        "internal_rom",
-        "features",
-        "homebrew_deploy",
-        "evidence",
-        "notes",
-    }
-)
-
-ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]*$")
 
 INTERNAL_ROM_NAMES = frozenset({"internal.bin", "vt369_mask.bin"})
 NON_FLASH_SUFFIXES = frozenset({".img", ".chd", ".zip", ".7z", ".json", ".txt", ".md"})
@@ -96,53 +45,30 @@ SPU_21XX_ADDRS = (
     + tuple(range(0x2120, 0x2124))
     + tuple(range(0x2128, 0x2130))
 )
-_REG_DB = regdb.load_all()
-REG_GROUPS: dict[str, tuple[tuple[int, ...], tuple[int, ...], bool]] = regdb.reg_groups(
-    _REG_DB
-)
+
+
+@functools.cache
+def _reg_db() -> regdb.RegDatabase:
+    """Load regs/*.toml on first use, so registry commands do not depend on it."""
+    return regdb.load_all()
 
 
 def _addrs_by_names(*names: str) -> tuple[int, ...]:
-    return tuple(_REG_DB.by_name[name].addr for name in names)
+    return tuple(_reg_db().by_name[name].addr for name in names)
 
 
 def _mod_addrs(module: str, *, lo: int = 0, hi: int = 0xFFFF) -> tuple[int, ...]:
     return tuple(
-        r.addr for r in _REG_DB.modules_by_name[module].regs if lo <= r.addr <= hi
+        r.addr for r in _reg_db().modules_by_name[module].regs if lo <= r.addr <= hi
     )
 
 
 def _lda_sta_re(lda_imm: int, sta_abs: int, name: str) -> re.Pattern[bytes]:
-    addr = _REG_DB.by_name[name].addr
+    addr = _reg_db().by_name[name].addr
     return re.compile(
         bytes([lda_imm]) + b"." + bytes([sta_abs, addr & 0xFF, addr >> 8]),
         re.S,
     )
-
-
-def _swap_bits(byte: int, bit_a: int, bit_b: int) -> int:
-    if ((byte >> bit_a) & 1) != ((byte >> bit_b) & 1):
-        return byte ^ ((1 << bit_a) | (1 << bit_b))
-    return byte
-
-
-def swap_opcode(byte: int, swap_name: str) -> int:
-    """Apply a VT-family CPU opcode bit-swap to a standard 6502 opcode."""
-    if swap_name in ("none", "unknown"):
-        return byte
-    if swap_name == "d5_d6":
-        return _swap_bits(byte, 5, 6)
-    if swap_name == "d1_d4":
-        return _swap_bits(byte, 1, 4)
-    if swap_name == "d4_d5":
-        return _swap_bits(byte, 4, 5)
-    if swap_name == "d6_d7":
-        return _swap_bits(byte, 6, 7)
-    if swap_name == "d6_d7_d1_d2":
-        return _swap_bits(_swap_bits(byte, 6, 7), 1, 2)
-    if swap_name == "d4_d5_d1_d2":
-        return _swap_bits(_swap_bits(byte, 4, 5), 1, 2)
-    raise ValueError(f"unsupported opcode_swap: {swap_name!r}")
 
 
 def _find_abs_hits(
@@ -204,6 +130,7 @@ def fingerprint_rom(data: bytes, opcode_swap: str = "none") -> list[str]:
     lda_imm = swap_opcode(0xA9, opcode_swap)
     sta_abs = swap_opcode(0x8D, opcode_swap)
 
+    groups = regdb.reg_groups(_reg_db())
     features: set[str] = set()
     cluster_specs: tuple[
         tuple[str, tuple[int, ...], bytes, int, int, frozenset[int] | None], ...
@@ -247,14 +174,14 @@ def fingerprint_rom(data: bytes, opcode_swap: str = "none") -> list[str]:
         ),
         (
             "ext_video",
-            (*REG_GROUPS["lcdc"][0], 0x204A, _REG_DB.by_name["VT_NT_FORMAT"].addr),
+            (*groups["lcdc"][0], 0x204A, _reg_db().by_name["VT_NT_FORMAT"].addr),
             w_ops,
             96,
             3,
             None,
         ),
         ("sdhc", tuple(range(0x4330, 0x4348)), rw_ops, 128, 4, None),
-        ("uart", REG_GROUPS["uart"][0], rw_ops, 64, 3, None),
+        ("uart", groups["uart"][0], rw_ops, 64, 3, None),
         ("lcdc", tuple(range(0x41B0, 0x41BB)), w_ops, 96, 3, None),
         ("vt4ffx_lcd", tuple(range(0x4FF0, 0x5000)), w_ops, 96, 3, None),
     )
@@ -339,135 +266,6 @@ def infer_soc(current_soc: str, features: list[str], internal_rom: str) -> str:
     return current_soc
 
 
-def validate_registry(doc: object) -> list[str]:
-    """Return a list of schema violations for a parsed consoles.json object."""
-    errors: list[str] = []
-    if not isinstance(doc, dict):
-        return ["root must be a JSON object"]
-    if doc.get("schema_version") != SCHEMA_VERSION:
-        errors.append(f"schema_version must be {SCHEMA_VERSION}")
-    updated = doc.get("updated")
-    if not isinstance(updated, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", updated):
-        errors.append("updated must be an ISO YYYY-MM-DD date string")
-    sources = doc.get("sources")
-    if not isinstance(sources, list) or not all(
-        isinstance(s, str) and s.strip() for s in sources
-    ):
-        errors.append("sources must be a list of non-empty strings")
-    consoles = doc.get("consoles")
-    if not isinstance(consoles, list):
-        return [*errors, "consoles must be a list"]
-
-    seen_ids: set[str] = set()
-    ids_in_order: list[str] = []
-    for idx, entry in enumerate(consoles):
-        prefix = f"consoles[{idx}]"
-        if not isinstance(entry, dict):
-            errors.append(f"{prefix}: entry must be an object")
-            continue
-        keys = set(entry.keys())
-        missing = sorted(REQUIRED_CONSOLE_KEYS - keys)
-        extra = sorted(keys - REQUIRED_CONSOLE_KEYS)
-        if missing:
-            errors.append(f"{prefix}: missing keys {missing}")
-        if extra:
-            errors.append(f"{prefix}: unexpected keys {extra}")
-        cid = entry.get("id")
-        if not isinstance(cid, str) or not ID_PATTERN.fullmatch(cid):
-            errors.append(f"{prefix}: invalid id {cid!r}")
-        else:
-            prefix = f"consoles[{cid}]"
-            if cid in seen_ids:
-                errors.append(f"{prefix}: duplicate id")
-            seen_ids.add(cid)
-            ids_in_order.append(cid)
-        if entry.get("soc") not in VALID_SOCS:
-            errors.append(f"{prefix}: invalid soc {entry.get('soc')!r}")
-        mame_drv = entry.get("mame_driver")
-        if not isinstance(mame_drv, str) or not mame_drv.strip():
-            errors.append(f"{prefix}: mame_driver must be a non-empty string")
-        if entry.get("opcode_swap") not in VALID_SWAPS:
-            errors.append(f"{prefix}: invalid opcode_swap {entry.get('opcode_swap')!r}")
-        if entry.get("flash_bus") not in VALID_FLASH_BUS:
-            errors.append(f"{prefix}: invalid flash_bus {entry.get('flash_bus')!r}")
-        fmib = entry.get("flash_mib")
-        if fmib is not None and (
-            isinstance(fmib, bool) or not isinstance(fmib, (int, float)) or fmib <= 0
-        ):
-            errors.append(f"{prefix}: flash_mib must be positive number or null")
-        if not isinstance(entry.get("sd_slot"), bool):
-            errors.append(f"{prefix}: sd_slot must be boolean")
-        if not isinstance(entry.get("protection_ic"), bool):
-            errors.append(f"{prefix}: protection_ic must be boolean")
-        if entry.get("internal_rom") not in VALID_INTERNAL_ROM:
-            errors.append(
-                f"{prefix}: invalid internal_rom {entry.get('internal_rom')!r}"
-            )
-        feats = entry.get("features")
-        if not isinstance(feats, list) or not all(
-            isinstance(f, str) and f in VALID_FEATURES for f in feats
-        ):
-            errors.append(f"{prefix}: features must be a list of valid feature names")
-        elif feats != sorted(set(feats)):
-            errors.append(f"{prefix}: features must be sorted and unique")
-        if entry.get("homebrew_deploy") not in VALID_DEPLOY:
-            errors.append(
-                f"{prefix}: invalid homebrew_deploy {entry.get('homebrew_deploy')!r}"
-            )
-        if entry.get("evidence") not in VALID_EVIDENCE:
-            errors.append(f"{prefix}: invalid evidence {entry.get('evidence')!r}")
-        notes = entry.get("notes")
-        if not isinstance(notes, str):
-            errors.append(f"{prefix}: notes must be a string")
-
-    if ids_in_order != sorted(ids_in_order):
-        errors.append("consoles must be sorted alphabetically by id")
-    return errors
-
-
-def format_registry(doc: dict) -> str:
-    """Serialize a registry dict in canonical deterministic JSON."""
-    normalized = {
-        "schema_version": doc["schema_version"],
-        "updated": doc["updated"],
-        "sources": doc["sources"],
-        "consoles": sorted(doc["consoles"], key=lambda item: item["id"]),
-    }
-    return json.dumps(normalized, indent=2, ensure_ascii=False) + "\n"
-
-
-def load_registry(path: Path) -> dict:
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"invalid JSON in {path}: {exc}") from exc
-
-
-def lookup_opcode_swap(
-    console_id: str | None = None,
-    image_path: Path | None = None,
-    registry_path: Path = DEFAULT_REGISTRY,
-) -> tuple[str | None, str]:
-    """Resolve (console_id, opcode_swap) from consoles.json by ID or parent dir."""
-    if not registry_path.is_file():
-        if console_id is not None:
-            raise ValueError(f"console registry not found: {registry_path}")
-        return None, "none"
-    doc = load_registry(registry_path)
-    by_id = {entry["id"]: entry for entry in doc.get("consoles", ())}
-    if console_id is not None:
-        entry = by_id.get(console_id)
-        if entry is None:
-            raise ValueError(f"unknown console id {console_id!r} in {registry_path}")
-        return console_id, entry["opcode_swap"]
-    if image_path is not None:
-        parent = image_path.resolve().parent.name
-        entry = by_id.get(parent)
-        if entry is not None:
-            return parent, entry["opcode_swap"]
-    return None, "none"
-
-
 def survey_registers(
     data: bytes,
     regs: tuple[int, ...],
@@ -480,11 +278,10 @@ def survey_registers(
     """Summarize clustered writes (immediate values or 'dyn') to target registers."""
     if not regs:
         raise ValueError("at least one register address is required")
-    eff_swap = "none" if opcode_swap in ("none", "unknown") else opcode_swap
     ctx_set = set(context_regs if context_regs is not None else regs) | set(regs)
-    w_ops = bytes(swap_opcode(op, eff_swap) for op in WRITE_OPS)
+    w_ops = bytes(swap_opcode(op, opcode_swap) for op in WRITE_OPS)
     op_to_load = {
-        swap_opcode(st, eff_swap): swap_opcode(ld, eff_swap)
+        swap_opcode(st, opcode_swap): swap_opcode(ld, opcode_swap)
         for st, ld in LOAD_IMM_FOR_WRITE
     }
     all_hits = _find_abs_hits(data, tuple(sorted(ctx_set)), w_ops)
@@ -517,7 +314,7 @@ def survey_registers(
         if bucket is None:
             entry: dict[str, object] = {"count": 1, "first_offset": f"{off:#x}"}
             if imm_val is not None:
-                decoded = regdb.decode_value(_REG_DB, bus, addr, imm_val)
+                decoded = regdb.decode_value(_reg_db(), bus, addr, imm_val)
                 if decoded is not None:
                     entry["decoded"] = decoded
             by_reg[addr][val_key] = entry
@@ -535,14 +332,9 @@ def survey_registers(
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
-    raw = args.registry.read_text(encoding="utf-8")
-    try:
-        doc = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        print(f"consoles: invalid JSON in {args.registry}: {exc}", file=sys.stderr)
-        return 1
+    doc = load_registry(args.registry)
     errors = validate_registry(doc)
-    if not errors and raw != format_registry(doc):
+    if not errors and args.registry.read_text(encoding="utf-8") != format_registry(doc):
         errors.append(
             f"{args.registry} is not canonically formatted (2-space indent, sorted)"
         )
@@ -555,10 +347,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
-    doc = load_registry(args.registry)
-    errors = validate_registry(doc)
-    if errors:
-        raise ValueError(f"invalid registry {args.registry}: {errors[0]}")
+    doc = load_valid_registry(args.registry)
 
     by_id = {entry["id"]: entry for entry in doc["consoles"]}
     if args.id:
@@ -575,6 +364,8 @@ def cmd_scan(args: argparse.Namespace) -> int:
         if entry is None and not args.add:
             continue
         swap = entry["opcode_swap"] if entry is not None else "none"
+        # An unknown swap still allows matching SPU code, which is never swapped.
+        swap = "none" if swap == "unknown" else swap
         scan = scan_board_dir(board_dir, opcode_swap=swap)
         reports.append(scan)
         if not args.update:
@@ -623,10 +414,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 
 def cmd_summary(args: argparse.Namespace) -> int:
-    doc = load_registry(args.registry)
-    errors = validate_registry(doc)
-    if errors:
-        raise ValueError(f"invalid registry {args.registry}: {errors[0]}")
+    doc = load_valid_registry(args.registry)
     consoles = doc["consoles"]
     if args.soc:
         consoles = [c for c in consoles if c["soc"] == args.soc]
@@ -670,11 +458,8 @@ def cmd_summary(args: argparse.Namespace) -> int:
 def cmd_regs(args: argparse.Namespace) -> int:
     if args.group is not None and args.reg:
         raise ValueError("specify either --group or --reg, not both")
-    if args.group is not None:
-        regs, ctx_regs, is_spu = REG_GROUPS[args.group]
-        label = args.group
-    elif args.reg:
-        parsed = [regdb.parse_reg_spec(_REG_DB, r) for r in args.reg]
+    if args.reg:
+        parsed = [regdb.parse_reg_spec(_reg_db(), r) for r in args.reg]
         named_buses = {b for _, b in parsed if b is not None}
         if len(named_buses) > 1:
             raise ValueError("cannot mix CPU and SPU register names in one query")
@@ -683,15 +468,16 @@ def cmd_regs(args: argparse.Namespace) -> int:
         is_spu = args.spu or (named_buses == {"spu"})
         label = "custom"
     else:
-        regs, ctx_regs, is_spu = REG_GROUPS["video"]
-        label = "video"
+        label = args.group or "video"
+        groups = regdb.reg_groups(_reg_db())
+        if label not in groups:
+            known = ", ".join(sorted(groups))
+            raise ValueError(f"unknown register group {label!r}; known: {known}")
+        regs, ctx_regs, is_spu = groups[label]
     if args.spu:
         is_spu = True
 
-    doc = load_registry(args.registry)
-    errors = validate_registry(doc)
-    if errors:
-        raise ValueError(f"invalid registry {args.registry}: {errors[0]}")
+    doc = load_valid_registry(args.registry)
     by_id = {entry["id"]: entry for entry in doc["consoles"]}
 
     targets: list[tuple[str, Path, str]] = []
@@ -791,7 +577,7 @@ def build_parser() -> argparse.ArgumentParser:
     rg.add_argument(
         "--id", help="restrict to one console id (or set id for a single file)"
     )
-    rg.add_argument("--group", choices=sorted(REG_GROUPS), help="named register group")
+    rg.add_argument("--group", help="register group in regs/*.toml (default video)")
     rg.add_argument(
         "--reg",
         action="append",
@@ -804,7 +590,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rg.add_argument(
         "--swap",
-        choices=sorted(s for s in VALID_SWAPS if s != "unknown"),
+        choices=sorted(SWAPS),
         help="override opcode_swap from consoles.json",
     )
     rg.add_argument(

@@ -3,6 +3,7 @@
 
 line-length = 88
 target-version = "py312"
+src = ["tools"]
 
 [lint]
 allowed-confusables = ["−", "×", "–"]

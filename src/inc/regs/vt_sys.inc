@@ -20,9 +20,9 @@ VT_PRG_BANK3    = $410A ; PQ3 $E000-$FFFF 8 KiB PRG bank (R3)
 VT_PRG_SIZE     = $410B ; PS PRG bank size (0=512K..5=16K) / ext mode (R3)
 
 ; --- VT36x system, video, OTP, I2C, UART, and outer-base control ($4112-$41CE) ---
-VT_SYS_4112     = $4112 ; VT36x system/bank register 4112 (inferred)
+VT_SYS_4112     = $4112 ; VT369 $6000-$7FFF 8 KiB ROM bank select (R1; unused on A6Plus)
 VT_SYS_4119     = $4119 ; VT36x status register 4119 (inferred)
-VT_CTRL_411C    = $411C ; VT369 mode/scramble control ($A1/$21/$A0; R3)
+VT_CTRL_411C    = $411C ; VT369 CPU clock (b7 5.37 MHz) / $6000 ROM (b6) / mode (R1, R3)
 VT_SYS_411F     = $411F ; VT36x bus/SPI XIP control (bits 0,4 cleared on write; inferred)
 VT_VID_4120     = $4120 ; video/AV-out mode control 4120 (inferred)
 VT_VID_4121     = $4121 ; video/clock control 4121 (inferred)

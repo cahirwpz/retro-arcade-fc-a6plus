@@ -18,7 +18,7 @@ Two independent 6502 programs run in sequence via `VT_BASE` (`$4161:$4160`):
 
 | Subsystem | Stage | Key registers | Responsibility |
 | --- | --- | --- | --- |
-| CPU and RAM | 1 and 2 | `$0100–$0105`, `$3000–$3FFF` | Silence PPU/APU/IRQs, zero RAM, set NMI/IRQ stubs |
+| CPU and RAM | 1 and 2 | `$0100–$0105`, `$3000–$3FFF` | Silence PPU/APU/IRQs, zero RAM/NTRAM, set NMI/IRQ stubs |
 | SoC mode | 1 and 2 | `$4100–$410B`, `$411C`, `$4160–$4169` | Unlock VT36x mode, set 512 KiB window and clocks |
 | LCD and LCDC | 1 and 2 | `$2040–$2049`, `$4144–$41EB`, `$41BA` | Init [ST7789](panel.md), switch pin-mux to LCDC, enable backlight |
 | Analog AV-out | 1 and 2 | `$4153` bit 0, `$4120` bit 4 | Sample AV-detect pin once at boot and route output |

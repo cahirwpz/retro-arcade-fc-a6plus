@@ -14,14 +14,14 @@ It adds `phx`/`phy`/`plx`/`ply`, `vtadcx`, `vtsetdbk`, `vtgetdbk` and
 
 | SPU range | Main CPU | Role |
 | --- | --- | --- |
-| `$0000–$17FF` | — | 6 KiB private SPU RAM |
+| `$0000–$17FF` | — | Private SPU RAM (6 KiB in R1; 2 KiB `$0000–$07FF` in R3) |
 | `$1800–$1FFF` | `$4800–$4FFF` | 2 KiB shared mailbox and channel RAM |
 | `$2100–$2103` | — | 16-bit sample timer (`$2100–$2101`), enable (`$2102`), ack (`$2103`) |
 | `$2204–$22B6` | — | Hardware 16-bit channel summer (`$2210–$2211` signed output) |
 | `$2400–$2404` | — | VT369 ADPCM and envelope-synth decoder (`$2404` busy) |
 | `$2800–$2803` | — | Dual 16-bit signed R-2R DACs (L `$2800–$2801`, R `$2802–$2803`) |
 | `$2810–$2832` | — | Extended filter or DSP registers written via mailbox |
-| `$4000–$47FF` | `$1000–$17FF` | On-die 2 KiB SPU ROM (`$4000–$46C9` code) |
+| `$4000–$47FF` | `$1000–$17FF` | On-die 2 KiB SPU ROM (`$4000–$46C9` code; R3 lists 4 KiB) |
 | `extdata` 24-bit | SPI NOR | Read-only 16 MiB sample bus (`vtsetdbk`/`vtldabank`) |
 
 ## Built-in firmware (`$4000–$46C9`)

@@ -21,9 +21,10 @@ configuration and the VT369 SoC model (R1).
 The reference dump rules out VT02, VT03, VT09 and VT32.
 It uses VT368/VT369 peripherals absent from older chips.
 
-These include LCDC (`$2040–$2049`), 4 KiB RAM (`$3000–$3FFF`) and
-RGB555 palettes (`$5000`/`$5200`).
+These include LCDC (`$2040–$2049`), direct NTRAM (`$3000–$3FFF`) and
+RGB555 palettes (`$5000–$53FF`).
 It also drives hardware UART (`$4198–$419D`), SD/MMC and SPI XIP DMA (`$4300–$4363`).
+See [memory-map](memory-map.md) for the full CPU and PPU address maps.
 
 Live probing dumped the VT369 4 KiB internal ROM from `$1000–$1FFF`
 (Fletcher-16 `0x0B86`), confirming VT369 silicon.

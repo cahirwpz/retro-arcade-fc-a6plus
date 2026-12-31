@@ -55,7 +55,7 @@ HANDOFF_NAME    = $0FE0 ; 16-byte SD filename (SYS/POTS.DLL on cold $F6E2)
 HANDOFF_MODE    = $0FF0 ; handoff mode ($66C8 cold, $A5 SD menu, $FFFF launch)
 HANDOFF_FLAG    = $0FF1 ; handoff mode high byte (bit 7 set = menu launch)
 
-; --- $5000-$53FF: VT36x 15-bit RGB555 palette RAM (written at $C37E) ---
+; --- $5000-$53FF: Direct PPU $3C00-$3FFF RGB555 CGRAM mirror (R3; written at $C37E) ---
 VT_EXT_PAL_5000 = $5000 ; 256-byte RGB555 extended palette RAM bank 0
 VT_EXT_PAL_5200 = $5200 ; 256-byte RGB555 extended palette RAM bank 1
 

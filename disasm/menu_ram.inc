@@ -61,5 +61,5 @@ HANDOFF_MAGIC1  = $0FFD ; warm-boot magic byte 1 ($55)
 HANDOFF_MAGIC2  = $0FFE ; warm-boot magic byte 2 ($AA)
 HANDOFF_MAGIC3  = $0FFF ; warm-boot magic byte 3 ($FF)
 
-; --- $3000-$3FFF: Extended 4 KiB RAM window (cleared by $F50D) ---
-VT_EXT_RAM_3000 = $3000 ; 4 KiB extended RAM/VRAM window cleared during init
+; --- $3000-$3FFF: Direct PPU $2000-$2FFF NTRAM mirror (R1, R3; cleared at $F50D) ---
+VT_EXT_RAM_3000 = $3000 ; direct PPU $2000-$2FFF NTRAM mirror (cleared during init)

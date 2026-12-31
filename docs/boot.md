@@ -1,13 +1,13 @@
 # Boot process and flash staging
 
 End-to-end boot from VT369 on-die silicon ROM through SPI NOR staging.
-See [init](init.md) for peripheral bring-up and [spu](spu.md) for the SPU ROM.
+See [init](init.md) for peripheral bring-up and [spu](spu.md) and [spu-rom](spu-rom.md) for the sound CPU.
 
 ## Stage 0: on-die boot ROM
 
 At power-on, the main CPU runs `$1800–$1FFF` from the 4 KiB internal ROM.
-Live dumping confirmed `0x800–0xFFF` (Fletcher-16 `0x0B86`,
-SHA-1 `eb2a0d4c79dc4c31bffed9ecdf0954765c19e9b1`).
+Live dumping confirmed `0x800–0xFFF` (Fletcher-16 `0x0B86`).
+The full 4 KiB dump has SHA-1 `eb2a0d4c79dc4c31bffed9ecdf0954765c19e9b1`.
 
 **Table 1.** On-die boot ROM stages at `$1800–$1FFF` (observed in live dump)
 

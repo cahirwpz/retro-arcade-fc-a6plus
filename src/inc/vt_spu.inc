@@ -16,15 +16,21 @@ VT_SPU_HOLD_RESET = $00         ; hold SPU in reset (written by stock firmware)
 
 ; --- Stock 2 KiB SPU ROM software mailbox ($4860-$48CF; live ROM dump) ---
 ; Software convention of the built-in ROM only, not hardware registers.
+; Full SPU-side layout: disasm/spu_ram.inc. Usage: docs/spu-rom.md.
+VT_SPU_ROM_IRQ_ADPCM = $40AE    ; VT_SPU_VEC_IRQ value: four ADPCM channels
+VT_SPU_ROM_IRQ_SYNTH = $430D    ; VT_SPU_VEC_IRQ value: four synth voices
+VT_SPU_ROM_RESET  = $45E2       ; VT_SPU_VEC_RESET value
+VT_SPU_ROM_NOP    = $45E0       ; VT_SPU_VEC_NMI value (NOP, RTI)
 VT_SPU_ROM_CH_PTR = $4860       ; 4 x 24-bit flash sample pointers (4-byte stride)
+VT_SPU_ROM_BUSY   = $4867       ; 1 while the SPU IRQ handler runs
 VT_SPU_ROM_TMR_LO = $486B       ; negative 16-bit timer reload low (-> SPU_TMR_LO)
 VT_SPU_ROM_TMR_HI = $486F       ; negative 16-bit timer reload high (-> SPU_TMR_HI)
-VT_SPU_ROM_PITCH  = $488A       ; 4 x 8-bit fractional pitch steps ($488A-$488D)
+VT_SPU_ROM_PITCH  = $488A       ; 4 x pitch ($488A-$488D): rate = timer * (pitch + 1) / 256
 VT_SPU_ROM_TRIG   = $48A4       ; channel 0-3 trigger bitmask
 VT_SPU_ROM_ACT    = $48A5       ; channel 0-3 active bitmask
 VT_SPU_ROM_STOP   = $48A6       ; channel 0-3 stop bitmask
-VT_SPU_ROM_CMD    = $48AB       ; command toggle for DSP ($2810-$2832) & timer update
-VT_SPU_ROM_MODE   = $48AC       ; output mode ($00 mono; nonzero 2+2 stereo)
+VT_SPU_ROM_CMD    = $48AB       ; acts on change: $80 = $2810 + timer restart, else $2811-$2832
+VT_SPU_ROM_MODE   = $48AC       ; output mode ($00 mono; nonzero stereo)
 VT_SPU_ROM_DSP    = $48AD       ; 35-byte payload for SPU $2810-$2832 ($48AD-$48CF)
 
 VT_SPU_CH0_MASK   = %00000001   ; stock ROM mailbox channel 0 bit
@@ -32,4 +38,4 @@ VT_SPU_CH1_MASK   = %00000010   ; stock ROM mailbox channel 1 bit
 VT_SPU_CH2_MASK   = %00000100   ; stock ROM mailbox channel 2 bit
 VT_SPU_CH3_MASK   = %00001000   ; stock ROM mailbox channel 3 bit
 VT_SPU_OUT_MONO   = %00000000   ; stock ROM mono mix
-VT_SPU_OUT_STEREO = %00000001   ; stock ROM 2+2 stereo (Ch 0-1 / Ch 2-3)
+VT_SPU_OUT_STEREO = %00000001   ; stock ROM stereo (split unconfirmed, docs/spu-rom.md)

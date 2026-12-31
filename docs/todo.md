@@ -21,8 +21,13 @@ Run the [tester](../src/README.md) on the console for the first two items.
 
 - Which crystal frequency clocks the VT369 UART divider (`$057B`)?
 - Does the VT03 second APU (`$4020–$4035`) produce audio alongside `$4024` DMA?
-- Can `$4162` boot custom [VT3xx SPU](spu.md) code from RAM (`$4800`) or SPI NOR?
-- Does the [SPU](spu.md) run at 21.48 MHz (R1) or 10.74 MHz (R14)?
 - Is `$5000–$53FF` readable, or write-only as in R14?
 - Is the `$2010=$80` split palette RGB555 (R14) or VT03 12-bit (R1)?
-- Is [SPU](spu.md) private RAM 2 KiB (`$0000–$07FF`, R3) or 6 KiB (`$0000–$17FF`, R1, R14)?
+
+## Open SPU questions
+
+- Can `$4162` boot custom [VT3xx SPU](spu.md) code from RAM (`$4800`) or SPI NOR?
+- Does the [SPU](spu.md) run at 21.48 MHz (R1) or 10.74 MHz (R14)?
+- Is [SPU](spu.md) private RAM 2 KiB (`$0000–$07FF`, R3) or 6 KiB (`$0000–$17FF`, R1)?
+- Is SPU opcode `$80` a `BRA`, and what do `$2810–$2832` do?
+- How does the [SPU ROM](spu-rom.md#unclear-behavior) mix stereo and form synth voices?

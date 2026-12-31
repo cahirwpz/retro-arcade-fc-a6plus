@@ -28,7 +28,8 @@ Each fact has one owner page below. Other pages link to it.
 | [hardware.md](hardware.md) | Identify the VT369 SoC, storage and AV output |
 | [memory-map.md](memory-map.md) | Check VT369 main CPU and PPU address spaces and evidence |
 | [video.md](video.md) | Set packed 4bpp/8bpp tiles, RGB555 palettes and 128-sprite modes |
-| [spu.md](spu.md) | VT3xx sound CPU, memory map, MMIO and 2 KiB SPU ROM |
+| [spu.md](spu.md) | Program the VT3xx sound CPU: memory map, opcodes and MMIO |
+| [spu-rom.md](spu-rom.md) | Use the stock ADPCM and synth driver in the SPU ROM |
 | [panel.md](panel.md) | Check the LCD controller, 8080 bus and replacement candidates |
 | [debug.md](debug.md) | Tap the TX-only debug UART and recover a bricked SPI flash |
 | [firmware.md](firmware.md) | Check the reference dump fingerprint and physical flash map |

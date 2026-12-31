@@ -18,7 +18,7 @@ This directory stores Git-tracked `da65` metadata for the reference
 | `ram_0800` | `0x07723A` | `0x0771` | `$0800–$0F70` | Relocated SPI flasher, cache and stubs |
 | `ram_6000` | `0x076000` | `0x123A` | `$6000–$7239` | Relocated FAT/SD library code |
 | `ram_723a` | `0x074000` | `0x07AE` | `$723A–$79E7` | Relocated cc65 runtime helpers |
-| `spu_rom` | `0x000000` | `0x0800` | SPU `$4000–$47FF` | [SPU](../docs/spu.md) driver in the on-die dump |
+| `spu_rom` | `0x000000` | `0x0800` | SPU `$4000–$47FF` | [SPU ROM driver](../docs/spu-rom.md) in the on-die dump |
 
 ## Shared symbol files
 

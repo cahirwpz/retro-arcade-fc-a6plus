@@ -1,7 +1,7 @@
 ; Shared equates, zero-page/RAM symbols, and cross-module declarations
 ; for the A6Plus VT369 probe, 4 KiB mask ROM, and 8 MiB SPI NOR dumper ROM.
 
-.include "../../disasm/hw.inc"
+.include "hw.inc"
 
 ; Zero page (defined in main.s)
 .globalzp ptr_lo, ptr_hi

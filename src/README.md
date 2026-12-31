@@ -6,11 +6,15 @@ It is not a VT369 SDK.
 ## Build
 
 Run `source ./activate` once to build pinned `ca65` and `ld65` in `.venv`.
-The checkerboard test lives in `src/hello/`; the probe ROM lives in `src/dumper/`.
+Shared 6502 rules live in `src/mk/rom.mk`; each ROM defines its own `rom.mk`.
+
+The checkerboard test lives in `src/hello/`; the dumper lives in `src/dumper/`.
 Run from the root:
 
 ```sh
 make
+make hello
+make dumper
 make verify-rom
 make dumper-card
 ```

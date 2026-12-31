@@ -4,7 +4,7 @@
 PYTHON ?= python3
 MAME ?= mame
 BUILD := build
-DOCS := README.md AGENTS.md docs disasm .agents tools src checks
+DOCS := README.md AGENTS.md docs disasm .agents tools src setup/README.md checks
 TEST_DIRS := checks tools
 # MAME's nes driver has no mapper 256, so it cannot load tester.nes.
 SMOKE_ROMS := $(BUILD)/dumper.nes

@@ -18,7 +18,7 @@ ASMINC { FILE "disasm/loader_ram.inc"; };
 
 LABEL { NAME "ldr_lcd_init";       ADDR $C000; COMMENT "Configure GPIO/LCDC and stream loader ST7789 table"; };
 LABEL { NAME "ldr_lcd_gpio_setup"; ADDR $C095; COMMENT "Configure port A-F directions and pin-mux for LCD"; };
-LABEL { NAME "ldr_lcdc_setup";     ADDR $C14F; COMMENT "Program VT_LCDC_2040..2049 registers"; };
+LABEL { NAME "ldr_lcdc_setup";     ADDR $C14F; COMMENT "Program VT_LCDC_REG0..9 registers"; };
 LABEL { NAME "ldr_lcd_write_cmd";  ADDR $C18C; COMMENT "Write ST7789 command byte via GPIO 8080 bus"; };
 LABEL { NAME "ldr_lcd_write_data"; ADDR $C1BA; COMMENT "Write ST7789 data byte via GPIO 8080 bus"; };
 LABEL { NAME "ldr_lcd_bus_split";  ADDR $C1E2; COMMENT "Split 16-bit RGB565/data bits across GPIO ports (panel.md)"; };

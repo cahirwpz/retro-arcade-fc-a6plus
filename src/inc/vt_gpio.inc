@@ -23,8 +23,8 @@ VT_PD_AV_DET    = %00000001     ; bit 0: analog AV-out jack detect
 ; --- Port F ($41E8/$41EB/$415B) TF-slot SD/MMC signals ---
 VT_PF_SD_MASK   = %00110000     ; bits 4-5: TF-slot SD/MMC signals
 
-; --- VT_GPIO_415E ($415E) peripheral mux/DMA control bits ---
-VT_415E_I2C_HW  = %00000001     ; bit 0: route Port B bits 2-3 to hardware I2C
-VT_415E_DMA_EN  = %00000100     ; bit 2: enable SD/WRAM DMA path (observed)
-VT_415E_SD_MUX  = %00010000     ; bit 4: route TF pins to SD/MMC controller
-VT_415E_BIT6    = %01000000     ; bit 6: cleared during bit-banged I2C $E0/$E1
+; --- VT_PERIPH_MUX ($415E) peripheral mux/DMA control bits ---
+VT_MUX_I2C_HW   = %00000001     ; bit 0: route Port B bits 2-3 to hardware I2C
+VT_MUX_DMA_EN   = %00000100     ; bit 2: enable SD/WRAM DMA path (observed)
+VT_MUX_SD_EN    = %00010000     ; bit 4: route TF pins to SD/MMC controller
+VT_MUX_BIT6     = %01000000     ; bit 6: cleared during bit-banged I2C $E0/$E1

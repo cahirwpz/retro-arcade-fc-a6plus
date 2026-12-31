@@ -27,13 +27,16 @@ Evidence labels follow [references](references.md#evidence).
 | `$8000–$FFFF` | 4×8 KiB PRG-ROM; writes fwd MMC3 (`$410B` b3=0) | Observed on hardware |
 
 Individual register equates live in [src/inc/regs/](../src/inc/regs/vt_sys.inc).
-Note two A6Plus differences from the NESdev `VTxx` map (R3):
+Note three A6Plus differences from external VT docs (R1, R3, R13):
 
-- `$4200–$43FF` hosts the live-verified SD/MMC and SPI NOR controllers.
+- `$4200–$43FF` hosts live-verified SD/MMC and SPI NOR controllers.
   It is absent from R3, and firmware also writes `$2008`.
-- `bank_7f` writes `$4112=$3B` and `$411C=$A1/$21`.
-  In R1, `$411C` bit 7 enables 5.37 MHz and bit 6 maps `$6000` ROM.
-  Stock code never sets bit 6.
+- `bank_7f` writes `$4112=$3B` and `$411C=$A1/$21` (`CPU5M` b7, `EXT2421EN` b5).
+  Stock code never sets `$411C` bit 6 (`$6000` ROM, R1).
+  VT369 also repurposed VT18's `$4112`, `$411F` and `$4120–$412A` (R13).
+- Flash and stock SD games confirm `$4000–$4013` and `$4119` (`AND #$18`, R3).
+  Neither holds VT369-native games or hits for `$2011`, `$4105`, `$411D–$411E`,
+  `$4130–$4137` ALU or `$4201`.
 
 ## PPU memory map
 

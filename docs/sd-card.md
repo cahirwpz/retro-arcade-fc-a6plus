@@ -66,7 +66,7 @@ See [boot](boot.md#staging-and-gametabl-cache) for staging and
 Hardware testing confirmed the reference `a6plus.img` card (`/SYS/POTS.DLL`)
 and custom FAT16 `/GAMES` boot.
 It also confirmed SDHC reads (`$4340–$4347`) and writes (`$4330–$4337`).
-Both target `$7A00` WRAM, require `VT_CTRL_411C=$A1` and ack `VT_SD_431C`
+Both target `$7A00` WRAM, require `VT_CPU_CTRL=$A1` and ack `VT_SD_DMA_STAT`
 bit 0 (`$01`).
 
 Disable PPU rendering (`PPUMASK=$00`) during SD write DMA.

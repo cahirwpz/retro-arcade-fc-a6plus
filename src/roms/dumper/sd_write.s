@@ -351,7 +351,7 @@
 .endproc
 
 ; Write 512 bytes from SD_DMA_BUF ($7A00) to sd_lba via $4330-$4337.
-; Polls confirmed VT_SD_431C bit 0 ($01) and VT_SD_STAT0 bit 0 (busy).
+; Polls confirmed VT_SD_DMA_STAT bit 0 ($01) and VT_SD_STAT bit 0 (busy).
 ; Returns C=0 on success, C=1 on timeout.
 .proc sd_write_sector
     lda sd_is_sdhc
@@ -377,22 +377,22 @@
     bpl @cp
 @dma:
     lda #<SD_DMA_BUF
-    sta VT_DMA_WR_4330
+    sta VT_SD_WR_RAM_LO
     lda #>SD_DMA_BUF
-    sta VT_DMA_WR_4331
+    sta VT_SD_WR_RAM_HI
     lda #$00
-    sta VT_DMA_WR_4332
-    sta VT_DMA_WR_4333
+    sta VT_SD_WR_CFG0
+    sta VT_SD_WR_CFG1
     lda sd_arg+0
-    sta VT_DMA_WR_4334
+    sta VT_SD_WR_LBA0
     lda sd_arg+1
-    sta VT_DMA_WR_4335
+    sta VT_SD_WR_LBA1
     lda sd_arg+2
-    sta VT_DMA_WR_4336
-    ; Bounded sync on VT_PPU_2030 (matching sd_read_sector).
+    sta VT_SD_WR_LBA2
+    ; Bounded sync on VT_PPU_SYNC (matching sd_read_sector).
     ldx #0
 @sync:
-    lda VT_PPU_2030
+    lda VT_PPU_SYNC
     cmp #VT_PPU_SYNC_HI
     bcs @kick
     cmp #VT_PPU_SYNC_LO
@@ -401,14 +401,14 @@
     bne @sync
 @kick:
     lda sd_arg+3
-    sta VT_DMA_WR_4337
+    sta VT_SD_WR_LBA3
 
-    ; Poll confirmed VT_SD_431C bit 0 (bounded ~180 ms for SD card wear leveling).
+    ; Poll confirmed VT_SD_DMA_STAT bit 0 (bounded ~180 ms for SD card wear leveling).
     lda #$80
     sta tmp0
     ldx #0
 @wait:
-    lda VT_SD_431C
+    lda VT_SD_DMA_STAT
     and #VT_SD_DMA_DONE
     bne @got_431c
     dex
@@ -419,19 +419,19 @@
     rts
 @got_431c:
     lda #VT_SD_DMA_DONE
-    sta VT_SD_431C
+    sta VT_SD_DMA_STAT
     ora res_wr_431c
     sta res_wr_431c
     lda VT_SD_431D
     ora res_wr_431d
     sta res_wr_431d
 
-    ; Wait for SD controller busy flag (VT_SD_STAT0 bit 0) to clear.
+    ; Wait for SD controller busy flag (VT_SD_STAT bit 0) to clear.
     lda #$40
     sta tmp0
     ldx #0
 @busy:
-    lda VT_SD_STAT0
+    lda VT_SD_STAT
     and #VT_SD_BUSY
     beq @ok
     dex

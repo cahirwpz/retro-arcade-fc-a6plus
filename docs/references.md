@@ -24,6 +24,7 @@ The owner's
 The catalogue itself is not shipped.
 
 **R3.** [NESdev VTxx](https://nesdev.cornel.contact/wiki/VTxx/),
+[VT02+ Registers](https://nesdev.cornel.contact/wiki/VT02+_Registers/),
 [VT03](https://www.nesdev.org/wiki/VT03),
 [VT02+ PRG banking](https://www.nesdev.org/wiki/VT02%2B_PRG-ROM_Bankswitching)
 and [mapper 256](https://www.nesdev.org/wiki/NES_2.0_Mapper_256).
@@ -56,3 +57,7 @@ Repository conventions and MIT checks reused from BL-903-16B.
 
 **R12.** [SD Physical Layer Simplified Specification](https://www.sdcard.org/downloads/pls/).
 SD Association; SD 2.0+ SD-mode and SPI-mode command reference.
+
+**R13.** [VRT VT18 Data Sheet Rev A9](http://www.vrt.com.tw/old_site/admin/upload/datasheet/VT18%20Data%20Sheet%20RevisionA9%20_ENG.pdf)
+(2008-10-14) and [VRT datasheets](http://www.vrt.com.tw/datasheet.htm).
+Official VT18 predecessor docs; VRT published no VT368/VT369 datasheet.

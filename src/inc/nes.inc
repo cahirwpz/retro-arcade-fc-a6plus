@@ -17,6 +17,8 @@ CTRL_NT_2C00    = %00000011     ; base nametable $2C00
 
 ; --- PPUMASK ($2001) bits ---
 MASK_EMPH_B     = %10000000     ; emphasize blue
+MASK_EMPH_G     = %01000000     ; emphasize green
+MASK_EMPH_R     = %00100000     ; emphasize red
 MASK_SHOW_SPR   = %00010000     ; show sprites
 MASK_SHOW_BG    = %00001000     ; show background
 MASK_SPR_LEFT   = %00000100     ; show sprites in leftmost 8 pixels

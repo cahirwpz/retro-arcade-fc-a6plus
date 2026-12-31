@@ -238,7 +238,7 @@ class CliTests(unittest.TestCase):
             ]
         )
         self.assertEqual((code, err), (0, ""))
-        self.assertIn("VT_PRG_SIZE", out)
+        self.assertIn("VT_PRG_CTRL", out)
 
         # File output + overwrite refusal
         dst = self.root / "adhoc.s"

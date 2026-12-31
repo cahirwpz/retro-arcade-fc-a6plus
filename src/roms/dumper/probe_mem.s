@@ -96,7 +96,7 @@
 ; restores VT_BASE=$0080 (0x100000 staging slot) and 32K PRG window, returns.
 flash_stub_src:
     lda #VT_PRG_512K
-    sta VT_PRG_SIZE
+    sta VT_PRG_CTRL
     sta VT_PRG_BANK0
     lda fb_base_lo
     sta VT_BASE_LO
@@ -115,7 +115,7 @@ flash_stub_src:
     lda #$00
     sta VT_BASE_HI
     lda #VT_PRG_32K
-    sta VT_PRG_SIZE
+    sta VT_PRG_CTRL
     lda #$00
     sta VT_PRG_BANK0
     lda #$01
@@ -144,7 +144,7 @@ flash_stub_end:
 ; into SD_DMA_BUF ($7A00-$7BFF), then restores VT_BASE=$0080 (0x100000 staging).
 flash_512_stub_src:
     lda #VT_PRG_512K
-    sta VT_PRG_SIZE
+    sta VT_PRG_CTRL
     sta VT_PRG_BANK0
     lda fb_base_lo
     sta VT_BASE_LO
@@ -168,7 +168,7 @@ flash_512_stub_src:
     lda #$00
     sta VT_BASE_HI
     lda #VT_PRG_32K
-    sta VT_PRG_SIZE
+    sta VT_PRG_CTRL
     lda #$00
     sta VT_PRG_BANK0
     lda #$01

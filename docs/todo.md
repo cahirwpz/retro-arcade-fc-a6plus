@@ -12,7 +12,7 @@ Linked pages explain how. When finished, update the owner page and delete here.
 ## Homebrew extensions
 
 - [ ] Test VT369 4bpp/RGB555 graphics (`$2010`/`$5000`), `$4024/$4034` DMA and [SPU](spu.md) boot (`$4162`/`$4800`).
-- [ ] Probe [memory-map](memory-map.md) mirrors (`$3000–$3FFF` NTRAM, `$5000–$53FF` CGRAM) and `$4112`/`$411C` (`$6000` ROM, 5.37 MHz).
+- [ ] Probe [memory-map](memory-map.md) mirrors (`$3000–$3FFF`, `$5000–$53FF`), `$4112`/`$411C`, `$4119` and ALU (`$4130–$4137`).
 
 ## Open questions
 

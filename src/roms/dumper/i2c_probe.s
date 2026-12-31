@@ -15,14 +15,14 @@
     sta res_i2c_ack
 
     ; Save pin-mux state and switch Port B bits 6-7 to GPIO (preserving SD/LCD).
-    lda VT_PINMUX_4156
+    lda VT_PINMUX_B
     pha
     and #<(~VT_PB_I2C_SW)
-    sta VT_PINMUX_4156
-    lda VT_GPIO_415E
+    sta VT_PINMUX_B
+    lda VT_PERIPH_MUX
     pha
-    and #<(~(VT_415E_BIT6 | VT_415E_I2C_HW))
-    sta VT_GPIO_415E
+    and #<(~(VT_MUX_BIT6 | VT_MUX_I2C_HW))
+    sta VT_PERIPH_MUX
 
     ; Initialize Port B direction shadow preserving bits 0-5 (LCD D/C = bit 1).
     lda VT_GPIO_B_DIR
@@ -100,9 +100,9 @@
 @restore_mux:
     ; Restore saved pin-mux registers.
     pla
-    sta VT_GPIO_415E
+    sta VT_PERIPH_MUX
     pla
-    sta VT_PINMUX_4156
+    sta VT_PINMUX_B
     rts
 .endproc
 

@@ -253,7 +253,7 @@ class DisasmMapTests(unittest.TestCase):
             listing = disasm.render_range(
                 img, offset=4, size=len(body), start_addr=0xFFF4, allow_unknown=True
             )
-            self.assertIn("VT_PRG_SIZE", listing)
+            self.assertIn("VT_PRG_CTRL", listing)
             self.assertIn(".addr", listing)
 
             # Refuses invalid offset, size, or 6502 address overflow

@@ -68,7 +68,7 @@ res_f20:        .res 8          ; 0x200000 (built-in game bank start)
 res_mbr_ok:     .res 1          ; 1=55AA ok, 0=fail/skipped
 res_mbr_p1:     .res 4          ; partition 1 start LBA from MBR
 res_pre_mbr:    .res 1          ; 1=LBA 0 readable before sd_init
-res_sd_stat:    .res 1          ; VT_SD_4326 snapshot on init error
+res_sd_stat:    .res 1          ; VT_SD_CMD_STAT snapshot on init error
 res_mask_ok:    .res 1          ; 1=sentinel+LBA match, 0=mismatch/err
 res_mask_raw:   .res 4          ; first 4 bytes read from mask_lba
 res_flash_ok:   .res 1          ; 1=sentinel+LBA match, 0=mismatch/err
@@ -76,7 +76,7 @@ res_flash_raw:  .res 4          ; first 4 bytes read from flash_lba
 res_wr_ok:      .res 1          ; 1=all 4096 bytes written & verified
 res_wr_err:     .res 1          ; mismatch/error count during read-back
 res_wr_sum:     .res 2          ; Fletcher-16 over read-back /MASKROM.BIN
-res_wr_431c:    .res 1          ; VT_SD_431C value observed on write DMA
+res_wr_431c:    .res 1          ; VT_SD_DMA_STAT value observed on write DMA
 res_wr_431d:    .res 1          ; VT_SD_431D value observed on write DMA
 res_fl_done:    .res 1          ; 0=idle, 1=8M OK, 2=8M error
 res_fl_err:     .res 1          ; DMA timeout count during 8M dump/verify
@@ -109,7 +109,7 @@ res_i2c_low:    .res 16         ; I2C $E0/$E1 single-byte regs $00-$0F
     sta APU_STATUS
     sta MMC3_IRQ_DIS
     sta VT_IRQ_DISABLE
-    sta VT_DMA_4034
+    sta VT_DMA_CTRL
 
     ; Wait 2 vblanks for PPU warmup.
     bit PPUSTATUS

@@ -3,7 +3,7 @@
 
 .include "regs/vt_storage.inc"
 
-; --- VT_PERIPH_4213 ($4213) SD/MMC clock prescaler values ---
+; --- VT_SD_CLK_DIV ($4213) SD/MMC clock prescaler values ---
 VT_SD_CLK_INIT  = $81           ; slow init clock (~400 kHz)
 VT_SD_CLK_HS    = $5A           ; high-speed data clock
 

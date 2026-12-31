@@ -31,7 +31,7 @@ LABEL { NAME "spi_write_tag";    ADDR $0B0B; COMMENT "Program 256-byte GAMETABL 
 LABEL { NAME "spi_prog_7c00";    ADDR $0B1E; COMMENT "Program 512 bytes from LDR_PAGE_BUF ($7C00)"; };
 LABEL { NAME "spi_prog_7a00";    ADDR $0B32; COMMENT "Program 512 bytes from LDR_SEC_BUF ($7A00)"; };
 LABEL { NAME "spi_quad_prog";    ADDR $0B43; COMMENT "WREN ($06) + Quad Page Program ($32) via $4355 DMA"; };
-LABEL { NAME "spi_wait_tx";      ADDR $0BFF; COMMENT "Poll VT_SPI_RX ($4354) bit 0 until transfer idle"; };
+LABEL { NAME "spi_wait_tx";      ADDR $0BFF; COMMENT "Poll VT_SPI_STAT ($4354) bit 0 until transfer idle"; };
 LABEL { NAME "gametabl_magic";   ADDR $0C09; COMMENT "8-byte ASCII signature 'GAMETABL' for flash cache"; };
 LABEL { NAME "gametabl_check";   ADDR $0C11; COMMENT "Scan staging blocks +0xFF00 for cached dir/file"; };
 LABEL { NAME "gametabl_build";   ADDR $0CA1; COMMENT "Build 48-byte GAMETABL cache record in $7C00"; };
@@ -43,7 +43,7 @@ LABEL { NAME "spi_reenter_xip";  ADDR $0D25; COMMENT "Finish SPI writes ($4350/$
 LABEL { NAME "reset_vt_for_nes"; ADDR $0D53; COMMENT "Reset VT36x PPU/banking registers for game launch"; };
 LABEL { NAME "launch_flashed";   ADDR $0D95; COMMENT "Program PRG/CHR masks from $0E26-$0E81 and JMP ($FFFC)"; };
 LABEL { NAME "size_idx_map";     ADDR $0E26; COMMENT "iNES bank-count to table-index lookup"; };
-LABEL { NAME "tbl_prg_410b";     ADDR $0E66; COMMENT "VT_PRG_SIZE ($410B) values by size index"; };
+LABEL { NAME "tbl_prg_410b";     ADDR $0E66; COMMENT "VT_PRG_CTRL ($410B) values by size index"; };
 LABEL { NAME "tbl_chr_201a_lo";  ADDR $0E6D; COMMENT "VT_CHR_MASK ($201A) low bits by PRG size index"; };
 LABEL { NAME "tbl_chr_2018";     ADDR $0E74; COMMENT "VT_CHR_OUTER ($2018) values by PRG size index"; };
 LABEL { NAME "tbl_chr_201a_hi";  ADDR $0E7B; COMMENT "VT_CHR_MASK ($201A) CHR bits by CHR size index"; };

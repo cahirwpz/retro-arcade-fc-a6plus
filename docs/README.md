@@ -42,5 +42,6 @@ Each fact has one owner page. VT369 SoC docs stay separate from concrete A6Plus 
 | [firmware.md](firmware.md) | What is the 8 MiB flash fingerprint, layout, toolchain and specimen diff? |
 | [panel.md](panel.md) | How is the A6Plus LCD driven, and what must a replacement match? |
 | [recovery.md](recovery.md) | How do I de-brick a board via 24C16 TF-slot boot or 3.3 V SPI? |
+| [consoles.json](consoles.json) | Which VT369/VT36x consoles exist, and how do their boards differ? |
 | [todo.md](todo.md) | What SoC behavior or board measurements still need live verification? |
 | [references.md](references.md) | What are the external sources and evidence labels for all claims? |

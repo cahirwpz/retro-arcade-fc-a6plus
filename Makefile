@@ -53,6 +53,7 @@ docs-check:
 	$(PYTHON) checks/cogload.py $(DOCS)
 	$(PYTHON) checks/links.py $(DOCS)
 	$(PYTHON) checks/pins.py
+	$(PYTHON) tools/consoles.py validate
 
 check: docs-check test verify-rom
 

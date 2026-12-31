@@ -112,6 +112,18 @@ Pass `--dumper-slots` to add `/MASKROM.BIN` and `/FLASH.BIN` and patch
 any embedded `A6PCFG01` block.
 The name hash then also covers the card size and slot layout.
 
+## Console registry
+
+```sh
+python3 tools/consoles.py validate
+python3 tools/consoles.py scan roms/ --update
+python3 tools/consoles.py summary --soc vt369
+```
+
+`consoles.py` validates [consoles.json](../docs/consoles.json) and fingerprints
+read-only dumps under `roms/<id>/` by VT369/VT4FFX register clusters.
+Add `--add` with `--update` to register new subdirectories.
+
 ## Tests
 
 ```sh

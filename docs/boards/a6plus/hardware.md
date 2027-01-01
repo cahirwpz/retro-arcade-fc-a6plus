@@ -17,7 +17,8 @@ Evidence labels follow [references](../../references.md#evidence).
 
 ## What works on this board
 
-Start with a conventional NES or MMC3 ROM and boot it from `/GAMES` ([sd-card](sd-card.md)).
+Boot [OneBus] (NES 2.0 mapper 256), [NROM] or [MMC3] ROMs from `/GAMES` ([sd-card](sd-card.md)).
+OneBus targets VT369 emulators and silicon; NROM and MMC3 also run in plain NES emulators.
 Verify VT369 extensions on live silicon; emulators do not guarantee real hardware behavior.
 
 - **Controllers:** Loader, menu and self-test poll only `JOY1` and `JOY2_FRAME` (menu ORs bits 0 and 1).
@@ -41,6 +42,9 @@ An anti-clone I²C IC (`$E0/$E1`) sits on Port B bits 6–7 ([vt_gpio.toml](../.
 Registers `$08`/`$09` return `"MCS"`/`"DYS"`, and `$C1` loads 60 bytes of 6502 I/O wrappers to `$0106–$0141`.
 For specimen LCD and flash comparisons, see [panel](panel.md) and [firmware](firmware.md).
 
+[MMC3]: https://www.nesdev.org/wiki/MMC3 "NESdev Wiki: MMC3"
+[NROM]: https://www.nesdev.org/wiki/NROM "NESdev Wiki: NROM"
+[OneBus]: https://www.nesdev.org/wiki/NES_2.0_Mapper_256 "NESdev Wiki: NES 2.0 Mapper 256 (OneBus)"
 [R1]: ../../../hwref/sources.toml "MAME VT369 driver"
 [R3]: ../../../hwref/sources.toml "NESdev VTxx / VT02+ / VT03 docs"
 [R5]: ../../../hwref/sources.toml "A6 Plus retail listing"

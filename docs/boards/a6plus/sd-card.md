@@ -10,8 +10,8 @@ Format a spare TF card as FAT16/32 without `/SYS/POTS.DLL`, and copy `.NES` file
 The cold-boot loader (`bank_3e`) opens a built-in `/GAMES` browser with long-filename (LFN) support.
 SD 2.0+ commands (SD spec [R12]) detect cards with no detect pin; hot-insert requires a reset.
 
-- **Header rules:** The loader accepts only `(flags6 & 0xF0)` equal to `0x00` (NROM) or `0x40` (MMC3).
-  It overwrites bytes `0–3` with `NES\x1A` and ignores bytes `7–15`, so NES 2.0 ROMs boot too.
+- **Header rules:** The loader checks `(flags6 & 0xF0)` for `0x00` ([NROM] or [OneBus]) or `0x40` ([MMC3]).
+  It overwrites bytes `0–3` with `NES\x1A` and ignores bytes `7–15`, so NES 2.0 OneBus ROMs boot.
 - **Size cap:** Non-system ROMs cannot exceed **1 MiB** (16 × 64 KiB NOR staging blocks).
 - **Flash cache:** Selected ROMs stage into NOR `0x100000–0x1FFFFF` and cache by path and name ([boot](boot.md#staging-and-gametabl-cache)).
   Give each new build a distinct filename so the cache does not launch a stale copy.
@@ -39,6 +39,9 @@ To replace a game, work on a copy of the image.
 Keep its directory entry, clusters, size and iNES header intact.
 Back up your flash first; see [recovery](../../recovery.md) for de-bricking.
 
+[MMC3]: https://www.nesdev.org/wiki/MMC3 "NESdev Wiki: MMC3"
+[NROM]: https://www.nesdev.org/wiki/NROM "NESdev Wiki: NROM"
+[OneBus]: https://www.nesdev.org/wiki/NES_2.0_Mapper_256 "NESdev Wiki: NES 2.0 Mapper 256 (OneBus)"
 [R1]: ../../../hwref/sources.toml "MAME VT369 driver"
 [R2]: ../../../hwref/sources.toml "Private reference card analysis"
 [R9]: ../../../hwref/sources.toml "MAME chdman manual"

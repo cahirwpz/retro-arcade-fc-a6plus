@@ -1,6 +1,6 @@
 # Memory banking and scanline IRQs
 
-How the VT369 layers outer flash bases, OneBus banking, MMC3 forwarding and CHR windows.
+How the VT369 layers outer flash bases, [OneBus] banking, [MMC3] forwarding and CHR windows.
 Register definitions live in [vt_banking.toml](../hwref/regs/vt_banking.toml), [mmc3.toml](../hwref/regs/mmc3.toml) and [vt_video.toml](../hwref/regs/vt_video.toml).
 
 ## Layered PRG and CHR model
@@ -52,6 +52,8 @@ A latch value of N triggers a split after N + 1 scanlines (`240in1ar` dump, [R19
   Testing all four `VT_CPU_EXT2421`/`VT_PRG_XRWB` combinations remains [open](todo.md).
 - `VT_BANK_CHRRAM`, `VT_MAPPER_CHRRAM`, `VT_PRG_IRQ_HSYNC` and the NintendulatorNRS ([R14]) 24-cycle IRQ delay under `VT_CPU_EXT2421` remain [open](todo.md).
 
+[MMC3]: https://www.nesdev.org/wiki/MMC3 "NESdev Wiki: MMC3"
+[OneBus]: https://www.nesdev.org/wiki/NES_2.0_Mapper_256 "NESdev Wiki: NES 2.0 Mapper 256 (OneBus)"
 [R10]: ../hwref/sources.toml "NESdev MMC3"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
 [R16]: ../hwref/sources.toml "A6Plus reference flash dump"

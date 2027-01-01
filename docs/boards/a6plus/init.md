@@ -6,7 +6,7 @@ Launch handoff is `observed` on hardware; per-stage init roles come from A6Plus 
 ## Game launch handoff
 
 Before launch, the RAM stub disables VT36x video and DMA extensions (`VT_PPU_MODE1`, `VT_SPR_TILE_SRC`, `VT_DMA_CTRL`, `VT_DMA_EXT`).
-It configures the game's mapper window and CHR bases ([banking](../../banking.md), [video](../../video.md#leaving-an-extended-mode)), clears RAM and runs `JMP ($FFFC)`.
+It configures the game's mapper window and CHR bases ([banking](../../banking.md), [video-modes](../../video-modes.md#symbolic-register-recipes)), clears RAM and runs `JMP ($FFFC)`.
 
 - **Inherited live:** Active ST7789 display, LCDC scanout, backlight, AV routing, SPI XIP and live TX [UART](../../uart.md).
 - **Owned by your ROM:** Full 6502 control, standard NES/MMC3 registers and any VT369 extensions you enable.

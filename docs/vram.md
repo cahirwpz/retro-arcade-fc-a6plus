@@ -46,7 +46,7 @@ In `VT_DMA_VRAM` mode, bytes stream into `PPUDATA` from `PPUADDR`, stepping by 1
     sta VT_DMA_EXT
 ```
 
-For 512-byte extended sprite OAM uploads, see [video](video.md#128-sprite-planar-oam).
+For 512-byte extended sprite OAM uploads, see [video-modes](video-modes.md#uploading-planar-oam).
 
 ## NTSC palette DMA
 

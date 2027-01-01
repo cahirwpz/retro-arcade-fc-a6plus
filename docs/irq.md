@@ -5,7 +5,7 @@ Register definitions live in [vt_banking.toml](../hwref/regs/vt_banking.toml).
 
 ## Arming and acknowledging splits
 
-Use the OneBus scanline IRQ registers (`VT_IRQ_*`), as A6Plus firmware ([R16]) does, rather than `MMC3_IRQ_*`.
+Use the OneBus scanline IRQ registers (`VT_IRQ_*`), as firmware does ([R16]), rather than `MMC3_IRQ_*`.
 
 1. Write `N` to `VT_IRQ_LATCH` to fire after `N + 1` scanline clocks (`240in1ar` dump, [R19]).
 2. Write any value to `VT_IRQ_RELOAD` to reload the counter.

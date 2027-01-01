@@ -18,7 +18,7 @@
 @ok:
     lda #STAT_OK
 @set:
-    sta test_status+6
+    sta test_status+0
     rts
 .endproc
 
@@ -31,6 +31,10 @@
     sta VT_EXT_VID2
     jmp play_apu1_tone
 @apu2:
+    pha
+    lda #VT_APU2_DAC_EN
+    sta VT_APU2_DAC
+    pla
     cmp #3
     bcc play_apu2_sq1
     jmp play_apu2_sq2

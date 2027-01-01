@@ -16,7 +16,7 @@ flowchart LR
   I2C -->|"No"| XIP2["Restore NES clock -> JMP ($FFFC)"]
 ```
 
-**Table 1.** Boot ROM stages in the A6Plus on-die ROM ([R17])
+**Table 1.** Boot ROM stages in the `vt369_otp` revision ([R17])
 
 | Range | Stage | Key registers |
 | --- | --- | --- |

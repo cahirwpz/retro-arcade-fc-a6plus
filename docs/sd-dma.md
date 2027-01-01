@@ -4,7 +4,7 @@ How to initialize a 4-bit SD-mode card and transfer 512-byte sectors on VT369.
 Register definitions live in [vt_sd.toml](../hwref/regs/vt_sd.toml) and [vt_gpio.toml](../hwref/regs/vt_gpio.toml).
 
 Commands follow the [SD Physical Layer Simplified Specification] (Part 1, §4.2.3, §4.7.4, §4.9; [R12]).
-Both commands and sector read/write DMA are `observed` on live A6Plus silicon ([R27], [R28]).
+Both commands and sector read/write DMA are `observed` ([R27]).
 
 ## Sector read and write DMA
 
@@ -128,5 +128,4 @@ A failed `CMD8` also acts as card-detect when no switch pin is wired.
 [SD Physical Layer Simplified Specification]: https://www.sdcard.org/downloads/pls/ "SD Association: Physical Layer Simplified Specification (Part 1)"
 [SD Host Controller Simplified Specification]: https://www.sdcard.org/downloads/pls/ "SD Association: SD Host Controller Simplified Specification (Part A2)"
 [R12]: ../hwref/sources.toml "SD Physical Layer Simplified Specification"
-[R27]: ../hwref/sources.toml "A6Plus console run: SD commands and sector DMA"
-[R28]: ../hwref/sources.toml "A6Plus console run: full flash dump to SD"
+[R27]: ../hwref/sources.toml "A6Plus console runs"

@@ -7,32 +7,32 @@ header = [
 [reg.VT_DMA_SRC_LO]
 addr = 0x4024
 access = "W"
-evidence = "dump"
-proof = ["R16", "R19", "R20", "R21"]
+evidence = "observed"
+proof = ["R16", "R19", "R20", "R21", "R27"]
 desc = "VT36x DMA source low byte (write after $4034, which reloads it; R1, R14)"
 
 [reg.VT_DMA_CTRL]
 addr = 0x4034
 access = "W"
-evidence = "dump"
-proof = ["R16", "R18", "R19", "R20", "R21"]
+evidence = "observed"
+proof = ["R16", "R18", "R19", "R20", "R21", "R27"]
 desc = "VT02+/VT36x DMA target (b0), length (b3-1), source b7-4 (dump, R1, R3, R13, R14)"
 note = [
   "VRAM DMA writes from the last $2006 address and steps it by 1 or 32 (PPUCTRL b2).",
   "Later $4014 writes continue at the next VRAM or OAM address (R19-R21).",
 ]
 fields = [
-  { mask = 0b0000_0001, values = [
+  { mask = 0b0000_0001, evidence = "dump", proof = ["R16", "R19"], values = [
     { name = "VT_DMA_OAM", value = 0b0000_0000, desc = "OAM DMA mode ($2004, paired with $4024/$4014)" },
-    { name = "VT_DMA_VRAM", value = 0b0000_0001, desc = "bulk VRAM DMA mode ($2007)" },
+    { name = "VT_DMA_VRAM", value = 0b0000_0001, desc = "bulk VRAM DMA mode ($2007; works on the console, R27)" },
   ] },
-  { mask = 0b0000_1110, values = [
-    { name = "VT_DMA_LEN_256", value = 0b0000_0000, desc = "256-byte transfer (bits 3-1 = 000)" },
+  { mask = 0b0000_1110, evidence = "dump", proof = ["R16", "R19"], values = [
+    { name = "VT_DMA_LEN_256", value = 0b0000_0000, desc = "256-byte transfer (bits 3-1 = 000; R27)" },
     { name = "VT_DMA_LEN_2", value = 0b0000_0010, desc = "2-byte transfer (bits 3-1 = 001; R14)" },
     { name = "VT_DMA_LEN_4", value = 0b0000_0100, desc = "4-byte transfer (bits 3-1 = 010; R14)" },
     { name = "VT_DMA_LEN_8", value = 0b0000_0110, desc = "8-byte transfer (bits 3-1 = 011; R14)" },
     { name = "VT_DMA_LEN_16", value = 0b0000_1000, desc = "16-byte transfer (bits 3-1 = 100)" },
-    { name = "VT_DMA_LEN_32", value = 0b0000_1010, desc = "32-byte transfer (bits 3-1 = 101)" },
+    { name = "VT_DMA_LEN_32", value = 0b0000_1010, desc = "32-byte transfer (bits 3-1 = 101; R27)" },
     { name = "VT_DMA_LEN_64", value = 0b0000_1100, desc = "64-byte transfer (bits 3-1 = 110)" },
     { name = "VT_DMA_LEN_128", value = 0b0000_1110, desc = "128-byte transfer (bits 3-1 = 111)" },
   ] },
@@ -57,6 +57,5 @@ fields = [
 [reg.VT_SPR_DMA_HI]
 addr = 0x4201
 access = "W_TRIG"
-evidence = "emulator"
-proof = ["R1", "R14"]
-desc = "VT369 512-byte OAM DMA page (R1, R14); source high byte on a VT389 (vt389, R21)"
+evidence = "unconfirmed"
+desc = "512-byte OAM DMA page (R1, R14), but copied nothing in R27; VT389 source high byte (R21)"

@@ -130,7 +130,7 @@ SPU_VEC_IRQ_END    = $FFFF ; end of SPU_VEC_IRQ
         .word   addr
 .endmacro
 
-; Past a 64 KiB bank end, R1 carries into the next bank and R14 wraps ($B7/$BF).
+; Past a 64 KiB bank end, the console and R1 carry into the next bank; R14 wraps ($B7/$BF).
 .macro spu_ldabank_abx addr     ; $BF: A = extdata[((databank<<16) | addr) + X]
         .byte   $BF
         .word   addr

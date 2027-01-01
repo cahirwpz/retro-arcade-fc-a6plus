@@ -4,7 +4,7 @@ How the VT369 SPU ADPCM decoder (`SPU_ADPCM_*`) works, and how to encode hardwar
 Both [spu-rom](spu-rom.md) and custom SPU drivers ([spu-core](spu-core.md)) share this hardware block.
 Register and slot-offset definitions live in [spu.toml](../hwref/regs/spu.toml).
 
-Slot layout, `SPU_ADPCM_DEC_EN`, nibble increment and `2×` gain are `observed` on A6Plus ([R31]).
+Slot layout, `SPU_ADPCM_DEC_EN`, nibble increment and `2×` gain are `observed` ([R27]).
 The 16-row step table and four filters come from NintendulatorNRS ([R14]) and MAME ([R1], `emulator`).
 
 ## Frame and RAM slot layout
@@ -39,7 +39,7 @@ Each frame picks one filter (`0..3`), one base step (`0..15`) and a second-half 
 Nibbles `9..15` mirror the negation of nibbles `7..1` (`-row[16 - n]`).
 
 ```python
-# Model from NintendulatorNRS (R14) / MAME (R1); live silicon (R31) outputs 2x volume gain.
+# Model from NintendulatorNRS (R14) / MAME (R1); live silicon (R27) outputs 2x volume gain.
 # Each row holds nibbles 0..7 and -8 (nibbles 9..15 mirror -row[16 - n]).
 STEP_HALF = (
     (0, 14, 28, 42, 56, 70, 84, 97, -111), (0, 13, 26, 39, 52, 65, 78, 91, -104),
@@ -70,7 +70,7 @@ def decode_nibble(slot):  # slot = bytearray(6): [LEAD, DATA, VOL, PREV, LAST, P
                        + (2 if pos >= 24 and (lead & 0x80) else 0)
     out = s8(adpcm_step(idx, nib) + predict((lead >> 4) & 3, s8(slot[4]), s8(slot[3])))
     slot[3], slot[4], slot[5] = slot[4], out & 0xFF, pos + 1
-    return out * (slot[2] & 0x7F)  # silicon (R31) returned 2 * this value
+    return out * (slot[2] & 0x7F)  # silicon (R27) returned 2 * this value
 
 def encode_frame(pcm48, prev=0, last=0):  # 48 signed 8-bit samples -> 25 bytes, (prev, last)
     best = None
@@ -113,11 +113,11 @@ Write the slot's low byte to `SPU_ADPCM_ADDR_LO` to start, poll `SPU_ADPCM_STAT`
 
 ## Caveats
 
-- **2× silicon gain:** On A6Plus ([R31]), `filter=1, step=0, nibble=1, volume=$40` returned `$0700` (twice [R14]'s `$0380`).
+- **2× silicon gain:** With `filter=1, step=0, nibble=1, volume=$40`, the decoder returns `$0700` ([R27], twice [R14]'s `$0380`).
   Full silicon verification of all 16 step rows and four filters remains [open](todo.md).
-- **Mode bits:** Clearing `SPU_ADPCM_DEC_EN` (`$18`) left the ADPCM slot untouched and returned `0` ([R31]).
+- **Mode bits:** Clearing `SPU_ADPCM_DEC_EN` (`$18`) left the ADPCM slot untouched and returned `0` ([R27]).
   `SPU_ADPCM_ADDR_HI` bits 6–5 remain `unconfirmed` ([todo](todo.md)).
 
 [R1]: ../hwref/sources.toml "MAME VT369 driver"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
-[R31]: ../hwref/sources.toml "A6Plus console run: SPU timer, summer, ADPCM"
+[R27]: ../hwref/sources.toml "A6Plus console runs"

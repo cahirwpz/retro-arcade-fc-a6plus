@@ -20,7 +20,7 @@ SD 2.0+ commands (SD spec [R12]) detect cards with no detect pin; hot-insert req
 ## Card access from homebrew
 
 The stock loader leaves the card initialized, so launched ROMs can start [SD DMA](../../sd-dma.md) immediately.
-Both read and write DMA are `observed` on live A6Plus silicon ([R27], [R28]).
+Both read and write DMA are `observed` on live A6Plus silicon ([R27]).
 
 ## Stock card layout
 
@@ -46,5 +46,4 @@ Back up your flash first; see [recovery](../../recovery.md) for de-bricking.
 [R2]: ../../../hwref/sources.toml "Private reference card analysis"
 [R9]: ../../../hwref/sources.toml "MAME chdman manual"
 [R12]: ../../../hwref/sources.toml "SD Physical Layer Simplified Specification"
-[R27]: ../../../hwref/sources.toml "A6Plus console run: SD commands and sector DMA"
-[R28]: ../../../hwref/sources.toml "A6Plus console run: full flash dump to SD"
+[R27]: ../../../hwref/sources.toml "A6Plus console runs"

@@ -318,7 +318,7 @@ spu_live_row:   .res 1          ; last refreshed live row
     rts
 .endproc
 
-.segment "RODATA"                ; PRG_HI: TEST_RODATA in PRG_LO is full
+.segment "TEST_RODATA"
 spu_probe_bin:
     .incbin "spu_probe.bin"
 spu_probe_end:

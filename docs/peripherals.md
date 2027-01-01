@@ -1,7 +1,6 @@
 # ADC and serial LCD ports
 
-Auxiliary VT369 I/O seen in non-A6Plus [reference dumps](references.md#reference-dumps): an ADC and two serial TFT LCD ports.
-A6Plus firmware never uses these blocks (its panel uses a parallel 8080 bus).
+Auxiliary VT369 I/O seen in some [reference dumps](references.md#reference-dumps): an ADC and two serial TFT LCD ports.
 Register definitions live in [vt_adc.toml](../hwref/regs/vt_adc.toml), [vt_serial.toml](../hwref/regs/vt_serial.toml) and [vt_gpio.toml](../hwref/regs/vt_gpio.toml).
 
 ## Analog input (touch and battery sense)

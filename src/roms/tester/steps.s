@@ -15,7 +15,7 @@ step_sound:     .res 1          ; nonzero: play while the card stays visible
 step_show:      .res 2          ; address - 1 of the routine that starts a step
 step_results:   .res STEP_MAX   ; 0 = no answer, STEP_YES, STEP_NO
 
-.segment "CODE"                 ; PRG_HI: PRG_LO is nearly full
+.segment "CODE"
 
 ; Run the steps that step_first, step_count, step_sound and step_show describe
 ; (RUN_STEPS macro). Returns A = STAT_OK if all matched, STAT_ERR if any did not,
@@ -226,32 +226,32 @@ card_g0:
     .byte " BLUE, GREEN, RED", CARD_NL, CARD_NL
     .byte "THE TEXT MAY CHANGE COLOR.", 0
 card_g1:
-    .byte "5.2 4BPP SPRITES IN RAM", CARD_NL, CARD_NL
-    .byte "BLACK SCREEN WITH 15 THIN", CARD_NL
-    .byte "SEPARATE BARS IN THE MIDDLE.", CARD_NL
-    .byte "LEFT TO RIGHT:", CARD_NL
-    .byte " BLUE, GREEN, RED,", CARD_NL
-    .byte " CYAN, YELLOW, MAGENTA,", CARD_NL
-    .byte " WHITE, 8 GREYS THAT GET", CARD_NL
-    .byte " LIGHTER", 0
+    .byte "5.2 4BPP SPRITES IN RAM", CARD_NL
+    .byte CARD_NL
+    .byte "15 SEPARATE BARS ON BLACK.", CARD_NL
+    .byte "THE MIDDLE BAR IS WHITE.", CARD_NL
+    .byte "BOTH SIDES MIRROR EACH", CARD_NL
+    .byte "OTHER. CENTER TO EDGE:", CARD_NL
+    .byte " ORANGE, BLUE, GREEN,", CARD_NL
+    .byte " MAGENTA, CYAN, RED,", CARD_NL
+    .byte " YELLOW", 0
 card_g2:
-    .byte "5.3 4BPP BACKGROUND", CARD_NL, CARD_NL
-    .byte "16 WIDE STRIPES THAT TOUCH.", CARD_NL
-    .byte "LEFT TO RIGHT:", CARD_NL
-    .byte " BLACK, BLUE, GREEN, RED,", CARD_NL
-    .byte " CYAN, YELLOW, MAGENTA,", CARD_NL
-    .byte " WHITE, 8 GREYS THAT GET", CARD_NL
-    .byte " LIGHTER", CARD_NL, CARD_NL
-    .byte "BELOW THEM: A BAND OF VERY", CARD_NL
-    .byte "FINE COLORED STRIPES", 0
+    .byte "5.3 4BPP BACKGROUND", CARD_NL
+    .byte CARD_NL
+    .byte "THE COLORS OF 5.2, AS WIDE", CARD_NL
+    .byte "STRIPES THAT TOUCH.", CARD_NL
+    .byte "BOTH SIDES OF THE WHITE ONE", CARD_NL
+    .byte "MIRROR EACH OTHER.", CARD_NL
+    .byte CARD_NL
+    .byte "BELOW THEM: 2 ROWS OF BLUE F", CARD_NL
+    .byte "ON YELLOW, IN WHITE FRAMES", 0
 card_g3:
-    .byte "5.4 8BPP BACKGROUND", CARD_NL, CARD_NL
-    .byte "A TABLE OF 256 COLORS:", CARD_NL
-    .byte " BLACK AT TOP LEFT,", CARD_NL
-    .byte " MORE RED TO THE BOTTOM,", CARD_NL
-    .byte " MORE GREEN TO THE RIGHT", CARD_NL, CARD_NL
-    .byte "ABOVE AND BELOW: BLACK AND", CARD_NL
-    .byte "DARK BLUE LINES", 0
+    .byte "5.4 8BPP BACKGROUND", CARD_NL
+    .byte CARD_NL
+    .byte "WHITE SCREEN.", CARD_NL
+    .byte "IN THE MIDDLE: A WIDE BLACK", CARD_NL
+    .byte "LETTER F ON A BOX THAT FADES", CARD_NL
+    .byte "FROM RED TO YELLOW", 0
 card_s0:
     .byte "6.1 STANDARD SPRITES", CARD_NL, CARD_NL
     .byte "2 ROWS OF 8 SMALL SQUARES", CARD_NL
@@ -260,27 +260,35 @@ card_s0:
     .byte " BLACK, RED, BLUE, MAGENTA,", CARD_NL
     .byte " THEN THE SAME AGAIN", 0
 card_s1:
-    .byte "6.2 16X16 4BPP, $4014", CARD_NL, CARD_NL
-    .byte "DARK BLUE SCREEN.", CARD_NL
-    .byte "5 ROWS OF 16 COLORED BOXES", CARD_NL
-    .byte "THAT TOUCH EACH OTHER.", CARD_NL, CARD_NL
-    .byte "4 ROWS: ONLY 64 SPRITES WORK", 0
+    .byte "6.2 8X8 4BPP SPRITES", CARD_NL
+    .byte CARD_NL
+    .byte "DARK BLUE SCREEN. ROWS OF", CARD_NL
+    .byte "1, 2, 4, 8 AND 16 STAIRS:", CARD_NL
+    .byte " #", CARD_NL
+    .byte " ##", CARD_NL
+    .byte " ###", CARD_NL
+    .byte " ####", CARD_NL
+    .byte "COLORS: WHITE, YELLOW, CYAN,", CARD_NL
+    .byte "GREEN, WHITE", CARD_NL
+    .byte CARD_NL
+    .byte "THE A6PLUS SHOWS CASTLE", CARD_NL
+    .byte "WALLS: SEE DOCS/SPRITES.MD", 0
 card_s2:
-    .byte "6.3 8X16 8BPP, $4014", CARD_NL, CARD_NL
+    .byte "6.3 8X8 8BPP SPRITES", CARD_NL
+    .byte CARD_NL
     .byte "PURPLE SCREEN.", CARD_NL
-    .byte "5 ROWS OF 16 NARROW BOXES", CARD_NL
-    .byte "WITH GAPS BETWEEN THEM.", CARD_NL, CARD_NL
-    .byte "4 ROWS: ONLY 64 SPRITES WORK", 0
+    .byte "AS 6.2, BUT ALL CYAN", 0
 card_s3:
-    .byte "6.4 16X16 4BPP, $4201", CARD_NL, CARD_NL
+    .byte "6.4 16X16 8BPP SPRITES", CARD_NL
+    .byte CARD_NL
     .byte "DARK GREEN SCREEN.", CARD_NL
-    .byte "THE SAME BOXES AS IN 6.2.", CARD_NL, CARD_NL
-    .byte "NO BOXES: $4201 COPY FAILS", 0
+    .byte "AS 6.2, BUT TWICE AS LARGE", CARD_NL
+    .byte "AND ALL WHITE", 0
 card_s4:
-    .byte "6.5 8X16 8BPP, $4201", CARD_NL, CARD_NL
+    .byte "6.5 16X16 4BPP SPRITES", CARD_NL
+    .byte CARD_NL
     .byte "TEAL SCREEN.", CARD_NL
-    .byte "THE SAME BOXES AS IN 6.3.", CARD_NL, CARD_NL
-    .byte "NO BOXES: $4201 COPY FAILS", 0
+    .byte "AS 6.2, BUT TWICE AS LARGE", 0
 card_s5:
     .byte "6.6 VT03 WIDE SPRITES", CARD_NL, CARD_NL
     .byte "1 ROW OF 7 BORDERED SHAPES,", CARD_NL
@@ -298,8 +306,8 @@ card_a1:
 card_a2:
     .byte "7.3 APU2 SQUARE 1, $4020", CARD_NL, CARD_NL
     .byte "A HIGHER TONE THAN IN 7.1?", CARD_NL, CARD_NL
-    .byte "SILENCE: NO SECOND APU", 0
+    .byte "SILENCE: APU2 NOT AUDIBLE", 0
 card_a3:
     .byte "7.4 APU2 SQUARE 2, $4024", CARD_NL, CARD_NL
     .byte "THE HIGHEST TONE?", CARD_NL, CARD_NL
-    .byte "SILENCE: NO SECOND APU", 0
+    .byte "SILENCE: APU2 NOT AUDIBLE", 0

@@ -3,19 +3,25 @@
 
 include ../../mk/rom.mk
 
-ROM     := $(BUILD)/tester.nes
+# One ROM for each section of docs/todo.md; main.s holds their menus.
+NAMES       := cpu video spu hw
+cpu_TESTS   := test_mirrors test_cpu test_alu test_dma
+video_TESTS := test_gfx test_spr
+spu_TESTS   := test_audio test_spu test_spu_math
+hw_TESTS    := test_pad
+
+ROMS    := $(NAMES:%=$(BUILD)/%.nes)
 CFG     := onebus.cfg
 OBJDIR  := $(BUILD)/tester
 SPUOBJS := $(OBJDIR)/spu_probe.o $(OBJDIR)/spu_math.o
-TESTS   := test_mirrors test_cpu test_alu test_dma test_gfx test_spr test_audio test_spu test_spu_math test_pad
-SRCS    := main steps $(TESTS)
-OBJS    := $(patsubst %,$(OBJDIR)/%.o,$(SRCS))
-LINK    := $(OBJDIR)/main.o $(LIB_OBJS) $(filter-out %/main.o,$(OBJS))
+MAINS   := $(NAMES:%=$(OBJDIR)/main_%.o)
+TESTS   := $(foreach name,$(NAMES),$($(name)_TESTS))
+OBJS    := $(MAINS) $(patsubst %,$(OBJDIR)/%.o,steps $(TESTS))
 
 .PHONY: all verify
 .SECONDARY: $(SPUOBJS)
 
-all: $(ROM)
+all: $(ROMS)
 
 ifndef LIB_BUILT
 .PHONY: build-lib
@@ -42,10 +48,20 @@ $(OBJDIR)/test_spu.o $(OBJDIR)/test_spu_math.o: EXTRA_CA65FLAGS := --bin-include
 $(OBJDIR)/%.o: %.s | $(OBJDIR)
 	$(ASSEMBLE_6502)
 
-$(ROM): $(LINK) $(CFG)
-	$(LD65) $(LD65FLAGS) -C $(CFG) -o $@ -m $(BUILD)/tester.map $(LINK)
+$(MAINS): EXTRA_CA65FLAGS = -D ROM_$(@:$(OBJDIR)/main_%.o=%)
+$(MAINS): main.s | $(OBJDIR)
+	$(ASSEMBLE_6502)
 
-verify: $(ROM)
-	$(call VERIFY_INES,$(ROM),65552,4e45531a0400000b01000700000a0000)
+VERIFY := $(NAMES:%=verify-%)
+.PHONY: $(VERIFY)
+verify: $(VERIFY)
+
+$(VERIFY): verify-%: $(BUILD)/%.nes
+	$(call VERIFY_INES,$<,65552,4e45531a0400000b01000700000a0000)
 
 -include $(OBJS:.o=.d) $(SPUOBJS:.o=.d)
+
+.SECONDEXPANSION:
+$(ROMS): $(BUILD)/%.nes: $(OBJDIR)/main_%.o $(LIB_OBJS) $(OBJDIR)/steps.o \
+		$$(addprefix $(OBJDIR)/,$$(addsuffix .o,$$($$*_TESTS))) $(CFG)
+	$(LD65) $(LD65FLAGS) -C $(CFG) -o $@ -m $(@:.nes=.map) $(filter %.o,$^)

@@ -18,7 +18,7 @@ Sprite size   4bpp bytes   4bpp row layout          8bpp bytes   8bpp row layout
 16 x 16        128 B       16 rows x  8 B            256 B       16 rows x 16 B (R21)
 ```
 
-- **NTRAM 4bpp sprites (`A6Plus` [R16]):** Set `VT_SPR_TILE_SRC = $01` and `VT_EXT_VID2 = VT_VID2_EXT | VT_VID2_BIT1`.
+- **NTRAM 4bpp sprites ([R16]):** Set `VT_SPR_TILE_SRC = $01` and `VT_EXT_VID2 = VT_VID2_EXT | VT_VID2_BIT1`.
   Fetches up to 48 `8×8` 4bpp tiles from NTRAM (`$3400–$39FF`); keep BG off under horizontal mirroring.
 
 ## OAM tables (64-sprite vs. 128-sprite planar)
@@ -62,9 +62,15 @@ Write `VT_EXT_VID1` and `VT_EXT_VID2` before uploading so `VT_SPR_HIGH` is activ
 ## Caveats
 
 - Extended sprite formats come from [reference dumps](references.md#reference-dumps) ([R16], [R19]–[R21]), MAME ([R1]) and NintendulatorNRS ([R14]).
-  Live silicon checks remain [open](todo.md).
-- `16×16` 8bpp sprites appear in `rtvgc300` ([R21]), while [R14] caps 8bpp sprites at `8×16` ([open](todo.md)).
-- [R1] and [R14] also trigger a 512-byte OAM copy on a write to `VT_SPR_DMA_HI` ([open](todo.md)).
+  128-sprite mode and NTRAM sprites are `observed` ([R27]).
+- Slow flash can starve ROM sprites in 128-sprite mode (strong inference); NTRAM tiles avoid flash.
+  Check your board page, such as [A6Plus](boards/a6plus/hardware.md#flash-speed-limits).
+- 8bpp sprites need `VT_PPU_MODE1` `$86` or `$9E`, and always appear as `8×8` ([R27]).
+  A VT389 dump ([R21]) sets `16×16`, and [R14] allows up to `8×16`.
+- Standard 64-sprite OAM DMA leaves sprites 64–127 unchanged ([R27]).
+  Hide all 128 before leaving planar mode, or the old ones reappear on return.
+- `VT_SPR_DMA_HI` copies nothing at either CPU speed ([R27]), though [R1] and [R14] copy 512 bytes.
+  Use `VT_SPR_HIGH` instead.
 
 [NESdev OAM]: https://www.nesdev.org/wiki/PPU_OAM "NESdev Wiki: PPU OAM"
 [R1]: ../hwref/sources.toml "MAME VT369 driver"
@@ -72,3 +78,4 @@ Write `VT_EXT_VID1` and `VT_EXT_VID2` before uploading so `VT_SPR_HIGH` is activ
 [R16]: ../hwref/sources.toml "A6Plus reference flash dump"
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
 [R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"
+[R27]: ../hwref/sources.toml "A6Plus console runs"

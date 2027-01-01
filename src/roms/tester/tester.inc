@@ -1,5 +1,5 @@
 ; Shared equates, zero-page/RAM symbols, and cross-module declarations
-; for the A6Plus VT369 interactive feature tester ROM.
+; for the A6Plus VT369 interactive feature tester ROMs.
 
 .include "memory.inc"
 .include "ppu.inc"
@@ -27,15 +27,15 @@ VT_APU2_SQ2_VOL = $4024         ; overlaps VT_DMA_SRC_LO
 VT_APU2_SQ2_SWP = $4025
 VT_APU2_SQ2_LO  = $4026
 VT_APU2_SQ2_HI  = $4027
+VT_APU2_DAC     = $4030         ; DAC control of both APUs (R13)
 VT_APU2_STATUS  = $4035
 
-; Status codes (test_status[0..6])
+VT_APU2_DAC_EN  = %00001000     ; 2nd APU DAC on; off by default
+
+; Status codes (test_status, by menu position)
 STAT_NONE    = 0                ; [--] not run yet
 STAT_OK      = 1                ; [OK] passed
 STAT_ERR     = 2                ; [ER] failed or unsupported
-
-; Test count on main menu
-TEST_COUNT   = 10
 
 ; 8 KiB OneBus banks of this ROM, relative to VT_BASE (onebus.cfg)
 BANK_CHR_4BPP = 1
@@ -51,6 +51,35 @@ TILE_SOLID2  = $62              ; solid color 2
 TILE_SOLID3  = $63              ; solid color 3
 TILE_BARS    = $64              ; 4-color horizontal bars
 TILE_FRAME   = $65              ; bordered test tile
+
+; Picture for the color tests: a framed F, because a flipped, split or scrambled F
+; is easy to see. Each digit is a color index; together they use all 4 bits. Read
+; a pixel with .strat(PICTURE, 16 * line + column) & $0F.
+; Strokes start on odd columns, so swapped pixel pairs cut through both edges.
+.linecont +
+.define PICTURE .concat( \
+    "8888888888888888", \
+    "8888888888888888", \
+    "8811111111111188", \
+    "8811111111111188", \
+    "8811166666666188", \
+    "8811166666666188", \
+    "8811166666666188", \
+    "8811166661111188", \
+    "8811166666611188", \
+    "8811166666611188", \
+    "8811166661111188", \
+    "8811166661111188", \
+    "8811166661111188", \
+    "8811111111111188", \
+    "8888888888888888", \
+    "8888888888888888")
+.linecont -
+PIC_LETTER   = 6
+PIC_FRAME    = 8
+
+; Color index of the bright part of the sprite stairs (CHR_SPR, main.s)
+STAIR_LIGHT  = 8
 
 ; Zero page (defined in main.s)
 .globalzp sel_idx, nmi_tick, sub_mode, aux_flag

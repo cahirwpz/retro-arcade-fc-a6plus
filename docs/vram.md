@@ -24,7 +24,7 @@ In `VT_DMA_VRAM` mode, bytes stream into `PPUDATA` from `PPUADDR`, stepping by 1
 4. Write `VT_DMA_SRC_LO` **after** `VT_DMA_CTRL`, because `VT_DMA_CTRL` reloads source bits 7–4.
 5. Write the source high byte to `OAMDMA` to start the transfer.
 6. For more pages, write the next high byte to `OAMDMA`.
-   `VT_DMA_SRC_LO` stays latched and the target keeps advancing (A6Plus [R16]).
+   `VT_DMA_SRC_LO` stays latched and the target keeps advancing ([R16]).
 7. Clear `VT_DMA_CTRL`, `VT_DMA_SRC_LO` and `VT_DMA_EXT` back to `$00` when done.
 
 ```asm
@@ -59,10 +59,14 @@ DMA to extended palette addresses `$3C00` and `$3E00` needs no workaround in ref
 
 ## Caveats
 
-- Direct windows (`VT_WIN_NTRAM`, `VT_WIN_CGRAM`, `VT_WIN_OAM`) and bulk DMA remain unverified on silicon ([todo](todo.md)).
-  The NTSC palette DMA quirk is also [open](todo.md).
-- A6Plus firmware ([R16]) sets `VT_DMA_EXT_VRAM`; other dumps ([R19]–[R21]) set `VT_DMA_EXT_GAME` once for VRAM and OAM.
-- In `VT_DMA_LEN_256`, A6Plus ([R16]) crosses page boundaries from unaligned offsets (`$9540`, `$A020`).
+- `VT_WIN_NTRAM` and `VT_WIN_CGRAM_BG` read and write ([R27]), unlike the write-only CGRAM in [R14].
+  PPU `$3C00` reads return the same bytes, buffered like VRAM.
+- `VT_WIN_CGRAM_SPR` and PPU `$3E00` read back the background half, even with `VT_VID2_EXT` set ([R27]).
+  Writes do reach the sprite palette ([R27]); keep a RAM copy to read it.
+- VRAM DMA of 32 and 256 bytes is `observed` ([R27]), the latter at both CPU speeds.
+  OAM DMA, other lengths, `VT_WIN_OAM` and the NTSC palette quirk are [open](todo.md).
+- One dump ([R16]) sets `VT_DMA_EXT_VRAM`; others ([R19]–[R21]) set `VT_DMA_EXT_GAME` once for VRAM and OAM.
+- `VT_DMA_LEN_256` transfers cross page boundaries from unaligned offsets in one dump ([R16]).
   VT18 ([R13]) stopped shorter DMAs at `N`-byte boundaries, and dumps align 32/64/128-byte transfers.
   Align shorter source buffers to `N` bytes until silicon tests confirm otherwise.
 - Legacy VT03 second-APU ports (`$4020–$4035`) overlap `VT_DMA_SRC_LO` and `VT_DMA_CTRL`; keep them untouched during DMA.
@@ -74,3 +78,4 @@ DMA to extended palette addresses `$3C00` and `$3E00` needs no workaround in ref
 [R18]: ../hwref/sources.toml "GB-50 reference flash dump"
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
 [R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"
+[R27]: ../hwref/sources.toml "A6Plus console runs"

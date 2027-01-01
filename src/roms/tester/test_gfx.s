@@ -7,7 +7,7 @@
 
 .proc run_test_gfx
     RUN_STEPS CARD_GFX, 4, apply_gfx_mode, 0
-    sta test_status+4
+    sta test_status+0
     rts
 .endproc
 
@@ -115,7 +115,6 @@
 ; ----------------------------------------------------------------------------
 .proc gfx_mode1_4bpp_ram
     jsr clear_screen
-    jsr load_16color_rgb555
 
     ; Fill $3400-$35FF with 16 packed-4bpp solid tiles (32 bytes each).
     lda #$00
@@ -198,6 +197,7 @@
     sta VT_EXT_VID2
     lda #$01
     sta VT_SPR_TILE_SRC
+    jsr load_16color_rgb555     ; needs $201E b3 = 1, or $5200 aliases $5000 (R14)
 
     jsr wait_vblank
     lda #0
@@ -216,17 +216,21 @@
     jsr clear_screen
     jsr draw_16_stripes
 
-    ; Fill rows 22-25 with tile 16 (16-color horizontal bar inside one tile).
+    ; Fill rows 22-25 with the picture: tiles 16, 17 above 18, 19.
     lda #22
     sta tmp0
 @bar_row:
     ldy tmp0
     ldx #0
     jsr set_cursor
-    lda #16
+    lda tmp0
+    and #$01
+    asl a
+    ora #16
     ldx #32
 @bar_col:
     sta PPUDATA
+    eor #$01
     dex
     bne @bar_col
     inc tmp0
@@ -243,56 +247,41 @@
 
 ; ----------------------------------------------------------------------------
 ; Mode 3: VT369 packed 8bpp 256-color ROM tiles (bank 2 via $2020=$02)
-; Displays all 256 RGB555 entries (128 tiles x 2 colors/tile) across screen.
+; The 256 palette entries together draw one F: each is an 8x4 block of the picture.
 ; ----------------------------------------------------------------------------
 .proc gfx_mode3_8bpp_rom
     jsr clear_screen
 
-    ; Draw 128 tiles (0..127) as 8 rows x 16 cols (2 tiles wide = 32 cols,
-    ; 2 rows tall = 16 rows on screen rows 6-21).
+    ; Draw tiles 0..127 as 8 rows x 16 cols in the middle of the screen.
     lda #0
-    sta tmp0                    ; band row 0..7
-@band:
+    sta tmp0                    ; first tile of the row
+@row:
     lda tmp0
-    asl a
+    lsr a
+    lsr a
+    lsr a
+    lsr a
     clc
-    adc #6
-    sta tmp1                    ; screen row = 6 + band*2
-    jsr draw_8bpp_band_row
-    inc tmp1
-    jsr draw_8bpp_band_row
-    inc tmp0
-    lda tmp0
-    cmp #8
-    bcc @band
+    adc #11
+    tay
+    ldx #8
+    jsr set_cursor
+    ldx tmp0
+@col:
+    stx PPUDATA
+    inx
+    txa
+    and #$0F
+    bne @col
+    stx tmp0
+    cpx #128
+    bcc @row
 
     lda #(VT_VID0_SPR_8BPP | VT_VID0_SPR_4BPP | VT_VID0_BG_8BPP) ; $32, as in bank_7f page 1
     ldx #BANK_CHR_8BPP
     jsr set_ext_bg
     jsr load_256color_rgb555
     jmp ppu_on
-.endproc
-
-; Draw one screen row (tmp1) of 16 double-wide tiles starting at tile tmp0*16.
-.proc draw_8bpp_band_row
-    ldy tmp1
-    ldx #0
-    jsr set_cursor
-    lda tmp0
-    asl a
-    asl a
-    asl a
-    asl a
-    sta tmp2                    ; tile index
-    ldx #16
-@col:
-    lda tmp2
-    sta PPUDATA
-    sta PPUDATA
-    inc tmp2
-    dex
-    bne @col
-    rts
 .endproc
 
 ; Fill screen rows 6-21 with 16 double-wide vertical stripes (tiles 0..15).
@@ -332,64 +321,15 @@
     rts
 .endproc
 
-; Generate 256 distinct RGB555 colors (3-bit R, 3-bit G, 2-bit B) into $5000-$51FF.
+; Load the 256 colors of picture 5.4 into $5000-$51FF.
 .proc load_256color_rgb555
-    lda #$00
-    sta ptr_lo
-    lda #$50
-    sta ptr_hi
-    lda #0
-    sta tmp0                    ; color index 0..255
+    ldx #0
 @loop:
-    ; i = RRRGGGBB; green GGG expands to 5 bits as GGGGG = g2 g1 g0 g2 g1.
-    ; Low byte = ((i & $04) << 5) | ((i & $18) << 2) | ((i & $03) << 3) | (i & $03)
-    lda tmp0
-    and #$18
-    asl a
-    asl a
-    sta tmp1
-    lda tmp0
-    and #$04
-    beq @blue
-    lda #$80
-    ora tmp1
-    sta tmp1
-@blue:
-    lda tmp0
-    and #$03
-    asl a
-    asl a
-    asl a
-    ora tmp1
-    sta tmp1
-    lda tmp0
-    and #$03
-    ora tmp1
-    ldy #0
-    sta (ptr_lo),y
-
-    ; High byte = ((i & $E0) >> 1) | ((i & $18) >> 3)
-    lda tmp0
-    and #$E0
-    lsr a
-    sta tmp1
-    lda tmp0
-    and #$18
-    lsr a
-    lsr a
-    lsr a
-    ora tmp1
-    iny
-    sta (ptr_lo),y
-
-    lda ptr_lo
-    clc
-    adc #2
-    sta ptr_lo
-    bcc @next
-    inc ptr_hi
-@next:
-    inc tmp0
+    lda rgb555_256_pal,x
+    sta VT_WIN_CGRAM_BG,x
+    lda rgb555_256_pal+$100,x
+    sta VT_WIN_CGRAM_BG+$100,x
+    inx
     bne @loop
     rts
 .endproc
@@ -405,12 +345,26 @@ rgb555_m0_pal:
     .word $0006, $001F, $03FF, $7C1F
     .word $0006, $03E0, $7FE0, $7FFF
 
-; 16-color RGB555 rainbow + greyscale palette (32 bytes)
+; 16 colors that mirror around entry 8, so a wrong one breaks the symmetry
 rgb555_16_pal:
-    .word $0000, $001F, $03E0, $7C00 ; 0:blk 1:$001F 2:$03E0 3:$7C00
-    .word $03FF, $7FE0, $7C1F, $7FFF ; 4..7: mixes + white
-    .word $1084, $2108, $318C, $4210 ; 8..11: dark->mid grey
-    .word $5294, $6318, $739C, $7FFF ; 12..15: light grey->white
+    .word $0000, $7FE0, $7C00, $03FF ; 0: black  1: yellow  2: red    3: cyan
+    .word $7C1F, $03E0, $001F, $7E00 ; 4: magenta 5: green  6: blue   7: orange
+    .word $7FFF, $7E00, $001F, $03E0 ; 8: white, then 7 to 1 again
+    .word $7C1F, $03FF, $7C00, $7FE0
+
+; Entry i colors column (i / 2) % 16 and line (i / 32) * 2 + i % 2 of the picture:
+; black letter, white frame, and a box that fades from red to yellow.
+rgb555_256_pal:
+.repeat 256, i
+    color .set .strat(PICTURE, 16 * ((i / 32) * 2 + i .mod 2) + (i / 2) .mod 16) & $0F
+    .if color = PIC_LETTER
+        .word $0000
+    .elseif color = PIC_FRAME
+        .word $7FFF
+    .else
+        .word $7C00 | ((i / 32) * 4 + 1) << 5
+    .endif
+.endrepeat
 
 str_g0_title: .asciiz "5.1 RGB555 COLORS"
 str_g_rule:   .asciiz "----------------------------"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build an SD card image with homebrew for the stock A6Plus loader, using mtools.
 
-  mkcard.py build/dumper.nes build/tester.nes --output build/card.img
+  mkcard.py build/dumper.nes build/cpu.nes --output build/card.img
 
 ROMs go to /GAMES under names with a hash, because the loader caches by name. A ROM
 with an A6PCFG01 block, such as the dumper, gets the sectors of /MASKROM.BIN and

@@ -5,8 +5,8 @@
 #     read is the date of reading.
 #   dump: console is an entry of hwref/consoles.toml;
 #     part is flash or on_die_rom.
-#   run: program and what it showed on the owner's console, an A6Plus; date is that
-#     of the commit that recorded it.
+#   run: one source for all runs on a console, listing what each program showed;
+#     date is the latest. R27 is the owner's A6Plus and replaces R28-R32.
 
 [R1]
 kind = "emulator"
@@ -175,39 +175,19 @@ sha1 = "9b272daccd8fe244c910f031466a4fedd83d5236"
 
 [R27]
 kind = "run"
-date = 2026-12-30
-program = "`dumper`"
-shows = "PRG banking, flash reads, on-die ROM, SD commands and sector DMA"
-
-[R28]
-kind = "run"
-date = 2026-12-31
-program = "`dumper`"
-shows = "GPIO and pin-mux during the I²C probe, full flash dump"
-
-[R29]
-kind = "run"
-date = 2026-12-31
-program = "`tester` test 2"
-shows = "3× CPU speed; no ROM in `VT_WRAM` with the setting tried"
-
-[R30]
-kind = "run"
-date = 2026-12-31
-program = "`tester` test 8"
-shows = "SPU start, vectors, private and shared RAM"
-
-[R31]
-kind = "run"
-date = 2026-12-31
-program = "`tester` test 9"
-shows = "SPU timer clock, summer, ADPCM decoder and `spu_bra`"
-
-[R32]
-kind = "run"
-date = 2026-12-30
-program = "Stock firmware"
-shows = "Starts ROMs from `/GAMES` with code in the upper half of `VT_RAM`"
+date = 2027-01-01
+program = "`dumper`, `tester` and stock firmware"
+shows = """
+`dumper`: PRG banking, flash reads, on-die ROM, SD commands and DMA, GPIO and pin-mux.
+`tester` 1-4 (`cpu.nes`): nametable and palette windows, CPU speed, mul/div, VRAM DMA.
+`tester` 5-6 (`video.nes`): RGB555, 4bpp/8bpp BG, NTRAM sprites, 128-sprite OAM, lost ROM sprite data.
+`tester` 7 (`spu.nes`): first APU plays with and without `VT_VID2_BIT4`; second APU is silent, even
+with its DAC on.
+`tester` 8-9 (`spu.nes`): SPU start, vectors, RAM, timer clock, summer, ADPCM decoder, added opcodes,
+flash reads across a bank end and a tone on both DACs.
+`tester` 10 (`hw.nes`): pad bits of all buttons.
+Stock firmware: starts ROMs from `/GAMES` with code in the upper half of `VT_RAM`.
+A throwaway ROM: `VT_XIP_BUS_CPU2X` hangs the console."""
 
 [R33]
 kind = "dump"

@@ -13,8 +13,8 @@ Four registers (`VT_PPU_MODE1`, `VT_EXT_VID0–2`) control global depth, palette
 | Mode | BG layer | Sprite layer | Palette | Evidence |
 | --- | --- | --- | --- | --- |
 | 2bpp NES | 2bpp planar (CHR) | 64 × 2bpp planar | 2C02 NES | `observed` |
-| 2bpp + RGB555 split | 2bpp planar (CHR) | 64 × 2bpp planar | 128 split RGB555 | `dump` ([R16]) |
-| 4bpp NTRAM sprites | Off (aliases NT0) | 64 × 4bpp in NTRAM | 512 linear RGB555 | `dump` ([R16]) |
+| 2bpp + RGB555 split | 2bpp planar (CHR) | 64 × 2bpp planar | 128 split RGB555 | `observed` ([R27]) |
+| 4bpp NTRAM sprites | Off (aliases NT0) | 64 × 4bpp in NTRAM | 512 linear RGB555 | `observed` ([R27]) |
 | Packed 4bpp ROM | 4bpp chunky (ROM) | 64 or 128 × 4bpp | 512 linear RGB555 | `dump` ([R19], [R20]) |
 | Packed 8bpp + 4bpp spr | 8bpp chunky (ROM) | 128 × 4bpp planar | 512 linear RGB555 | `dump` ([R20]) |
 | Packed 8bpp full | 8bpp chunky (ROM) | 64 or 128 × 8bpp | 512 linear RGB555 | `dump` ([R19], [R21]) |
@@ -74,7 +74,7 @@ def pack_rgb555(r5, g5, b5):  # 5-bit channels 0..31 -> (lo, hi)
 ; --- 8bpp BG (10-bit tiles) + 128 planar 8bpp sprites (R19) ---
 ;     (4bpp sprites: swap VT_VID0_SPR_8BPP -> VT_VID0_SPR_4BPP, R20)
 ;     (8-bit BG: OR VT_VID0_BG_1K; 16x16 sprites: OR VT_VID1_SPR_W16 | H16)
-    lda #VT_PPU_COLCOMP                       ; $80 (bits 4-1 unneeded, R20)
+    lda #$9E                                  ; R19; $80 only for 8x8 4bpp sprites (R20)
     sta VT_PPU_MODE1
     lda #(VT_VID0_BG_8BPP | VT_VID0_SPR_8BPP) ; $22
     sta VT_EXT_VID0
@@ -96,17 +96,19 @@ def pack_rgb555(r5, g5, b5):  # 5-bit channels 0..31 -> (lo, hi)
 
 ## Caveats
 
-- Extended video modes come from [reference dumps](references.md#reference-dumps) ([R16], [R19]–[R21]), MAME ([R1]) and [R14].
-  Live silicon checks remain [open](todo.md).
-- Split-palette format differs across emulators (RGB555 in [R14]; 12-bit YUV in VT18 [R13] and [R1]).
-- `VT_VID2_BIT1` is set in most dump recipes; `VT_VID2_BIT4` (APU mute in [R14]) and `VT_VID0_HIRES` remain [open](todo.md).
+- Other modes come from [reference dumps](references.md#reference-dumps) ([R19]–[R21]), MAME ([R1]) and [R14].
+  4bpp and 8bpp BG from ROM are `observed` ([R27]).
+- The split palette is RGB555 ([R27]); VT18 [R13] and [R1] use 12-bit YUV instead.
+- The VT03 setting `VT_PPU_MODE1 = $85` leaves sprites 8 pixels wide ([R27]).
+- `VT_VID2_BIT1` is set in most dump recipes; `VT_VID2_BIT4` and `VT_VID0_HIRES` remain [open](todo.md).
+  `VT_VID2_BIT4` mutes the APU in [R14] but not on silicon ([R27]).
 
 [NESdev pattern tables]: https://www.nesdev.org/wiki/PPU_pattern_tables "NESdev Wiki: PPU pattern tables"
 [R1]: ../hwref/sources.toml "MAME VT369 driver"
 [R3]: ../hwref/sources.toml "NESdev VTxx / VT02+ / VT03 docs"
 [R13]: ../hwref/sources.toml "VRT VT18 Data Sheet Rev A9"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
-[R16]: ../hwref/sources.toml "A6Plus reference flash dump"
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
 [R20]: ../hwref/sources.toml "36pcase reference flash dump"
 [R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"
+[R27]: ../hwref/sources.toml "A6Plus console runs"

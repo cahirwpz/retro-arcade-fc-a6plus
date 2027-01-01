@@ -22,12 +22,28 @@ OneBus targets VT369 emulators and silicon; NROM and MMC3 also run in plain NES 
 Verify VT369 extensions on live silicon; emulators do not guarantee real hardware behavior.
 
 - **Controllers:** Loader, menu and self-test poll only `JOY1` and `JOY2_FRAME` (menu ORs bits 0 and 1).
-  No USB host or HID code exists; printed button-to-bit mapping is [open](../../todo.md).
+  No USB or HID code exists.
+- **Buttons (`observed`, [R27]):** B, R and Y send `BUTTON_A`; A and X send `BUTTON_B`.
+  L sends both; the D-pad, Select and Start match.
 - **Audio:** Stock firmware uses only the primary NES APU and holds the [SPU](../../spu.md) in reset.
-  Four built-in games write VT03 second-APU ports (`$4020–$4035`), overlapping [VT DMA](../../vram.md).
+  Four built-in games write VT03 second-APU ports (`$4020–$4035`), which are silent ([R27]).
 - **Display and video:** Stock firmware initializes the LCD and AV-out before launching your ROM ([init](init.md)).
   All 185 built-in games use 2bpp NES mode; only the loader uses packed 4bpp sprites ([sprites](../../sprites.md)).
 - **Debug and storage:** Live-verified [SDHC read/write DMA](../../sd-dma.md) and dump-derived debug [UART](../../uart.md) TX.
+
+## Flash speed limits
+
+These probably come from the board's SPI flash, not the VT369 (strong inference).
+
+- **ROM sprites fail in 128-sprite mode (`observed`, [R27]):** Every tested size and depth loses data.
+  Store 4bpp tiles in NTRAM, as the stock loader does in 64-sprite mode ([sprites](../../sprites.md)).
+- **`VT_XIP_BUS_CPU2X` hangs the console (`observed`, [R27]):** Leave it clear.
+  Another SPI board ([R20]) sets it before games with ROM sprites.
+
+Flash seems to deliver one word per two sprite fetches, losing every second word.
+A `16×16` 4bpp line shows words `old, 0, 0, 2`, where `old` comes from the previous sprite.
+
+`VT_XIP_BUS_BIT1`, `VT_CPU_5MHZ` and `VT_CPU_EXT2421` make no difference.
 
 ## Silicon ID and board notes
 
@@ -50,3 +66,5 @@ For specimen LCD and flash comparisons, see [panel](panel.md) and [firmware](fir
 [R5]: ../../../hwref/sources.toml "A6 Plus retail listing"
 [R16]: ../../../hwref/sources.toml "A6Plus reference flash dump"
 [R17]: ../../../hwref/sources.toml "A6Plus on-die ROM dump"
+[R20]: ../../../hwref/sources.toml "36pcase reference flash dump"
+[R27]: ../../../hwref/sources.toml "A6Plus console runs"

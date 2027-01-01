@@ -32,6 +32,9 @@ Elsewhere, **strong inference** means several matching clues without confirmatio
 That includes all [reference dumps](#reference-dumps) and console runs.
 Console findings describe the VT369 unless a board page says otherwise.
 
+All runs on one console share one source, as each dump has one.
+Add new results to its entry instead of a new R-number; another console gets its own.
+
 ## Reference dumps
 
 Private dump copies stay outside Git; SHA-1 hashes in [sources.toml](../hwref/sources.toml) identify each image.

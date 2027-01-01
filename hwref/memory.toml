@@ -17,7 +17,7 @@ end = 0x0FFF
 kind = "ram"
 desc = "4 KiB internal RAM (the NES has the first 2 KiB)"
 evidence = "observed"
-proof = ["R32"]
+proof = ["R27"]
 
 [region.VT_ONDIE_ROM]
 bus = "cpu"
@@ -83,8 +83,8 @@ end = 0x3FFF
 kind = "window"
 mirror = "PPU_NTRAM"
 desc = "direct window to PPU nametable RAM"
-evidence = "dump"
-proof = ["R16", "R19"]
+evidence = "observed"
+proof = ["R16", "R19", "R27"]
 
 [region.APU_REGS]
 bus = "cpu"
@@ -132,7 +132,7 @@ kind = "window"
 mirror = "SPU_SHARED_RAM"
 desc = "2 KiB RAM shared with the SPU"
 evidence = "observed"
-proof = ["R30"]
+proof = ["R27"]
 
 [region.VT_WIN_CGRAM]
 bus = "cpu"
@@ -141,8 +141,8 @@ end = 0x53FF
 kind = "window"
 mirror = "PPU_CGRAM"
 desc = "direct window to RGB555 palette RAM"
-evidence = "dump"
-proof = ["R16"]
+evidence = "observed"
+proof = ["R16", "R27"]
 
 [region.VT_WIN_CGRAM_BG]
 bus = "cpu"
@@ -151,8 +151,8 @@ end = 0x51FF
 kind = "window"
 part_of = "VT_WIN_CGRAM"
 desc = "256 background colours"
-evidence = "dump"
-proof = ["R16"]
+evidence = "observed"
+proof = ["R16", "R27"]
 
 [region.VT_WIN_CGRAM_SPR]
 bus = "cpu"
@@ -161,8 +161,9 @@ end = 0x53FF
 kind = "window"
 part_of = "VT_WIN_CGRAM"
 desc = "256 sprite colours"
-evidence = "dump"
-proof = ["R16"]
+evidence = "observed"
+proof = ["R16", "R27"]
+note = "reads return VT_WIN_CGRAM_BG (R27)"
 
 [region.VT_WIN_OAM]
 bus = "cpu"
@@ -274,8 +275,8 @@ start = 0x3C00
 end = 0x3FFF
 kind = "ram"
 desc = "512 RGB555 colours in extended modes"
-evidence = "dump"
-proof = ["R19", "R20", "R21"]
+evidence = "observed"
+proof = ["R19", "R20", "R21", "R27"]
 
 [region.PPU_PALETTE]
 bus = "ppu"
@@ -312,8 +313,8 @@ end = 0x3F7F
 kind = "ram"
 part_of = "PPU_CGRAM"
 desc = "split palette, low bytes"
-evidence = "dump"
-proof = ["R16", "R21"]
+evidence = "observed"
+proof = ["R16", "R21", "R27"]
 
 [region.PPU_SPLIT_PAL_HI]
 bus = "ppu"
@@ -322,8 +323,8 @@ end = 0x3FFF
 kind = "ram"
 part_of = "PPU_CGRAM"
 desc = "split palette, high bytes"
-evidence = "dump"
-proof = ["R16", "R21"]
+evidence = "observed"
+proof = ["R16", "R21", "R27"]
 
 [region.PPU_PATTERN_HI]
 bus = "ppu"
@@ -342,7 +343,7 @@ end = 0x17FF
 kind = "ram"
 desc = "6 KiB private RAM: zero page, stack, buffers"
 evidence = "observed"
-proof = ["R30"]
+proof = ["R27"]
 note = "R3 lists 2 KiB"
 
 [region.SPU_SHARED_RAM]
@@ -353,7 +354,7 @@ kind = "ram"
 mirror = "VT_SPU_RAM"
 desc = "2 KiB RAM shared with the main CPU"
 evidence = "observed"
-proof = ["R30"]
+proof = ["R27"]
 
 [region.SPU_REGS]
 bus = "spu"
@@ -373,7 +374,7 @@ kind = "rom"
 mirror = "VT_SPU_ROM_IMAGE"
 desc = "2 KiB on-die SPU ROM"
 evidence = "observed"
-proof = ["R30"]
+proof = ["R27"]
 
 [region.SPU_VEC_NMI]
 bus = "spu"
@@ -391,7 +392,7 @@ end = 0xFFFD
 kind = "rom"
 desc = "RESET vector, read from VT_SPU_VEC_RESET"
 evidence = "observed"
-proof = ["R30"]
+proof = ["R27"]
 
 [region.SPU_VEC_IRQ]
 bus = "spu"
@@ -400,7 +401,7 @@ end = 0xFFFF
 kind = "rom"
 desc = "timer IRQ vector, read from VT_SPU_VEC_IRQ"
 evidence = "observed"
-proof = ["R30"]
+proof = ["R27"]
 
 # --- Main-CPU names for bytes in shared RAM ---
 [host]

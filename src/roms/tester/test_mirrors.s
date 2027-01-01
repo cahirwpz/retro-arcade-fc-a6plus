@@ -13,24 +13,22 @@ mir_cg_3e00:    .res 5          ; PPU $3E00.. raw reads (byte 0 may be stale)
 mir_nt_ok:      .res 1
 mir_cg_ok:      .res 1
 
-; Branch to match if 4 bytes at buf equal pat_cg50 + pat_off.
-.macro CG_MATCH buf, pat_off, match
+; Branch to match if 4 bytes at buf equal pat_cg50.
+.macro CG_MATCH buf, match
     SET_PTR buf
-    ldx #pat_off
     jsr cg_compare
     beq match
 .endmacro
 
 .segment "TEST_CODE"
 
-; Return Z=1 if 4 bytes at ptr_lo/ptr_hi equal pat_cg50 + X.
+; Return Z=1 if 4 bytes at ptr_lo/ptr_hi equal pat_cg50.
 .proc cg_compare
     ldy #0
 @loop:
     lda (ptr_lo),y
-    cmp pat_cg50,x
+    cmp pat_cg50,y
     bne @done
-    inx
     iny
     cpy #4
     bne @loop
@@ -177,17 +175,13 @@ mir_cg_ok:      .res 1
     sta VT_EXT_VID2
     sta VT_PPU_MODE1
 
-    ; Each window passes if it reads back through the CPU or the PPU port.
-    ; CGRAM may be write-only, so this result does not affect the menu badge.
+    ; $5000 passes if it reads back through the CPU or the PPU port. It is write-only
+    ; in R14, so this does not affect the menu badge. $5200 reads back as $5000 on the
+    ; console (R27), so the page only shows its bytes.
     sta mir_cg_ok
-    CG_MATCH mir_cg_5000, 0, @cg_hi
-    CG_MATCH mir_cg_3c00, 0, @cg_hi
-    CG_MATCH mir_cg_3c00+1, 0, @cg_hi
-    jmp @status
-@cg_hi:
-    CG_MATCH mir_cg_5200, 4, @cg_good
-    CG_MATCH mir_cg_3e00, 4, @cg_good
-    CG_MATCH mir_cg_3e00+1, 4, @cg_good
+    CG_MATCH mir_cg_5000, @cg_good
+    CG_MATCH mir_cg_3c00, @cg_good
+    CG_MATCH mir_cg_3c00+1, @cg_good
     jmp @status
 @cg_good:
     lda #1
@@ -255,7 +249,7 @@ mir_cg_ok:      .res 1
 .segment "TEST_RODATA"
 pat_p2c:       .byte $A5, $5A, $3C, $C3
 pat_c2p:       .byte $5A, $A5, $C3, $3C
-pat_cg50:      .byte $1F, $00, $E0, $03 ; pat_cg52 must follow (cg_compare)
+pat_cg50:      .byte $1F, $00, $E0, $03
 pat_cg52:      .byte $00, $7C, $FF, $7F
 
 str_mir_title: .asciiz "TEST 1: MIRRORS $3000/$5000"
@@ -264,7 +258,7 @@ str_nt_hdr:    .asciiz "NTRAM $3000-$3FFF: "
 str_p2c:       .asciiz "P->C (A55A3CC3): "
 str_c2p:       .asciiz "C->P (5AA5C33C): "
 str_alias:     .asciiz "$3400/$3C00    : "
-str_cg_hdr:    .asciiz "CGRAM $5000-$53FF: "
+str_cg_hdr:    .asciiz "CGRAM $5000-$51FF: "
 str_c50:       .asciiz "$5000(1F00E003): "
 str_c52:       .asciiz "$5200(007CFF7F): "
 str_p3c:       .asciiz "PPU $3C00 RAW  : "

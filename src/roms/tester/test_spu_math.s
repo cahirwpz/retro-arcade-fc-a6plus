@@ -24,7 +24,7 @@ MATH_FRAMES  = 60               ; frames per timer measurement
 .segment "BSS"
 math_irqs:      .res 2          ; timer IRQs counted over MATH_FRAMES frames
 
-.segment "CODE"                 ; PRG_HI: PRG_LO is nearly full
+.segment "TEST_CODE"
 
 .proc run_test_spu_math
 @again:
@@ -168,7 +168,7 @@ math_irqs:      .res 2          ; timer IRQs counted over MATH_FRAMES frames
     jmp ppu_on
 .endproc
 
-.segment "RODATA"
+.segment "TEST_RODATA"
 spu_math_bin:
     .incbin "spu_math.bin"
 .assert * - spu_math_bin = $200, error, "spu_math.bin must fill two pages"

@@ -19,7 +19,7 @@ fields = [
 addr = 0x411C
 access = "W"
 evidence = "observed"
-proof = ["R29"]
+proof = ["R27"]
 desc = "CPU5M (b7), $6000 ROM (b6), EXT2421EN (b5), mode (b0) (R1, R13)"
 fields = [
   { mask = 0b1000_0000, name = "VT_CPU_5MHZ", desc = "bit 7: 5.37 MHz CPU (3x on the console) + new DMA (R1, R13; set on boot/SD)" },
@@ -42,8 +42,8 @@ proof = ["R16", "R17", "R20"]
 desc = "VT369 bus/SPI XIP control (b4 XIP, b0 CPU clock x2; observed in ROM, R14)"
 note = "Stock launch value is $12."
 fields = [
-  { mask = 0b0000_0001, name = "VT_XIP_BUS_CPU2X", desc = "bit 0: CPU clock x2 vs. PPU/APU (R14; dump clears it)", evidence = "emulator", proof = ["R14"] },
-  { mask = 0b0000_0010, name = "VT_XIP_BUS_BIT1", desc = "bit 1: set at SPI NOR handoff (role unknown)" },
+  { mask = 0b0000_0001, name = "VT_XIP_BUS_CPU2X", desc = "bit 0: CPU clock x2 vs. PPU/APU (R14); set for ROM sprites in R20, but hangs the A6Plus board (R27)", evidence = "emulator", proof = ["R14"] },
+  { mask = 0b0000_0010, name = "VT_XIP_BUS_BIT1", desc = "bit 1: set at SPI NOR handoff; clearing it changed nothing (R27; role unknown)" },
   { mask = 0b0001_0000, name = "VT_XIP_BUS_EN", desc = "bit 4: XIP on; cleared around manual SPI (ram_0800)" },
 ]
 
@@ -117,7 +117,7 @@ fields = [
 addr = 0x4162
 access = "W"
 evidence = "observed"
-proof = ["R30"]
+proof = ["R27"]
 desc = "VT369 sound CPU control/reset ($0D runs from reset, others stop; R1, R14)"
 fields = [
   { mask = 0xFF, format = "hex8", values = [

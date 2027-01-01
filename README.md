@@ -21,8 +21,8 @@ VRT published no VT369 datasheet, and real silicon already contradicts MAME and 
 We reverse-engineer firmware and probe live hardware to build an evidence-backed reference and toolkit:
 
 - **Ready to reuse:** complete NES/VT369 `ca65` headers, ROM templates, test ROMs and multi-board RE tools.
-- **Verified on one A6Plus unit:** `/GAMES` boot, 3× speed, custom SPU code, SDHC DMA and dumps.
-- **Disassembled, untested on silicon:** extended video, bulk DMA, mul/div math, stock SPU ROM and 24C16 recovery.
+- **Verified on one A6Plus unit:** `/GAMES` boot, 3× speed, mul/div, extended video, VRAM/SDHC DMA, SPU code.
+- **Disassembled, untested on silicon:** high-res video, bulk OAM DMA, stock SPU ROM and 24C16 recovery.
 - **Honest scope:** bare-metal 6502 assembly (`ca65`/`ld65`), not a C game SDK; open items live in [docs/todo.md](docs/todo.md).
 
 ## Supported boards
@@ -44,7 +44,7 @@ New to this repository? Pick your starting track:
 
 - **Build homebrew:** install the toolchain ([Host setup](setup/README.md)), then read [docs](docs/README.md) and [ROM templates](src/README.md).
 - **Reverse-engineer a board:** explore the [dumped consoles](hwref/consoles.toml), [disassembly maps](disasm/README.md) and [host tools](tools/README.md).
-- **Help prove real silicon:** run our test ROM ([src](src/README.md)) or pick an open probe in [todo](docs/todo.md).
+- **Help prove real silicon:** run our test ROMs ([src](src/README.md)) or pick an open probe in [todo](docs/todo.md).
 - **Repository rules:** see [Working rules](AGENTS.md) for evidence labels and contribution boundaries.
 
 ## Scope

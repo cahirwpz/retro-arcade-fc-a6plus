@@ -1,10 +1,10 @@
 # SPU ROM driver
 
 How to call the prebuilt 2 KiB on-die [SPU](spu.md) ROM (`SPU_ROM`) from the main CPU.
-It plays four **one-shot** ADPCM streams ([spu-adpcm](spu-adpcm.md)) from `VT_BASE`-relative `extdata` flash (`dump`, A6Plus ROM [R17]).
+It plays four **one-shot** ADPCM streams ([spu-adpcm](spu-adpcm.md)) from `VT_BASE`-relative `extdata` flash (`dump`, [R17]).
 
 Output is mono or hard-panned stereo (`Ch 0–1 → DAC0`, `Ch 2–3 → DAC1`), with live volume and pitch.
-There is no looping or SPU-to-CPU IRQ; live DAC audio remains [open](todo.md).
+There is no looping or SPU-to-CPU IRQ; this driver's live audio remains [open](todo.md).
 
 ## Shared-RAM mailbox API
 

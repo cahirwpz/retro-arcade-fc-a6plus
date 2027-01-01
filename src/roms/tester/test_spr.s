@@ -8,12 +8,12 @@
 
 .proc run_test_spr
     RUN_STEPS CARD_SPR, 6, apply_spr_step, 0
-    sta test_status+5
+    sta test_status+1
     rts
 .endproc
 
 ; Render step A: 0 = mode 0, 1-4 = mode 1 with aux_flag 0-3, 5 = mode 2.
-; aux_flag bit 0: 0 = 16x16 4bpp, 1 = 8x16 8bpp; bit 1: 0 = $2008+$4014, 1 = $4201.
+; aux_flag: 0 = 8x8 4bpp, 1 = 8x8 8bpp, 2 = 16x16 8bpp, 3 = 16x16 4bpp.
 .proc apply_spr_step
     tax
     lda spr_step_mode,x
@@ -100,31 +100,28 @@
 
 ; ----------------------------------------------------------------------------
 ; Mode 1: VT369 128-sprite 512-byte planar OAM ($201E=$0F, $201D, $2022=$07)
-; Places 80 sprites (5 rows x 16 cols -> rows 0-3 = #0..63, row 4 = #64..79!)
-; Backdrop color encodes aux_flag: 0=blue(4bpp+$2008), 1=purple(8bpp+$2008),
-; 2=green(4bpp+$4201), 3=teal(8bpp+$4201).
+; Rows of 1, 2, 4, 8 and 16 sprites show whether crowded lines lose sprite data.
+; Row n starts at sprite 16 * n, so the last row needs more than 64 sprites.
+; Backdrop color encodes aux_flag: 0=blue, 1=purple, 2=green, 3=teal.
 ; ----------------------------------------------------------------------------
 .proc spr_mode1_vt369_new
     jsr clear_screen
 
     ; Set the extended registers first: the palette layout and the $2008 OAM page
     ; both depend on them (R1, R14).
-    lda #(VT_VID0_SPR_4BPP | VT_VID0_BG_4BPP) ; $11
+    ldy aux_flag
+    lda fmt_vid0,y
     ldx #BANK_CHR_4BPP          ; BG bank (tile 0 = transparent solid 0)
     jsr set_ext_bg
     lda #BANK_CHR_SPR
     sta VT_TILE_BASE2
     lda #$00
     sta VT_TILE_BASE3
-    lda aux_flag
-    and #$01
-    bne @fmt_8bpp
-    lda #(VT_VID1_SPR_H16 | VT_VID1_SPR_W16 | VT_VID1_SPR_128) ; $07: 16x16 4bpp
-    jmp @wr_1d
-@fmt_8bpp:
-    lda #(VT_VID1_SPR_H16 | VT_VID1_SPR_128) ; $05: 8x16 8bpp
-@wr_1d:
+    ldy aux_flag
+    lda fmt_vid1,y
     sta VT_EXT_VID1
+    lda fmt_mode1,y
+    sta VT_PPU_MODE1
     lda #(VT_VID2_EXT | VT_VID2_NEW_SPR | VT_VID2_BIT1 | VT_VID2_TILEBASE) ; $0F
     sta VT_EXT_VID2
     jsr load_spr_256_rgb555
@@ -154,36 +151,39 @@
     cpx #128
     bne @hide
 
-    ; Populate 80 sprites (5 rows x 16 cols -> sprites 0..79).
     lda #0
-    sta tmp0                    ; sprite index 0..79
     sta tmp1                    ; row 0..4
     lda #40
     sta tmp2                    ; Y coordinate
 @row_loop:
-    ldy #0                      ; col 0..15
-    lda #8
+    lda tmp1
+    asl a
+    asl a
+    asl a
+    asl a
+    tax                         ; first sprite of the row
+    ldy tmp1
+    lda row_sprites,y
+    sta tmp0                    ; sprites left in the row
+    lda #233                    ; from the right: the left edge may be hard to see
     sta tmp3                    ; X coordinate
 @col_loop:
-    ldx tmp0
     lda tmp2
     sta OAM_BUF+$000,x          ; Y
-    lda aux_flag
-    and #$01                    ; tile 0 for 16x16 4bpp, tile 1 for 8x16 8bpp
+    ldy aux_flag
+    lda fmt_tile,y
     sta OAM_BUF+$080,x          ; tile
     lda tmp1
     and #$03
     sta OAM_BUF+$100,x          ; palette 0..3
     lda tmp3
     sta OAM_BUF+$180,x          ; X
-    lda tmp3
-    clc
-    adc #15
+    sec
+    sbc #15
     sta tmp3
-    inc tmp0
-    iny
-    cpy #16
-    bcc @col_loop
+    inx
+    dec tmp0
+    bne @col_loop
     lda tmp2
     clc
     adc #32
@@ -193,12 +193,7 @@
     cmp #5
     bcc @row_loop
 
-    ; Upload 512-byte OAM via selected method (aux_flag bit 1).
-    lda aux_flag
-    and #$02
-    bne @dma_4201
-
-    ; Method A: $2008 high-bank select + two $4014 OAM DMAs
+    ; Upload 512-byte OAM: $2008 page select + two $4014 OAM DMAs
     lda #$00
     sta VT_SPR_HIGH
     sta OAMADDR
@@ -212,16 +207,7 @@
     sta OAMDMA
     lda #$00
     sta VT_SPR_HIGH
-    jmp @show
 
-@dma_4201:
-    ; Method B: VT369 512-byte OAM DMA trigger ($4201)
-    lda #$00
-    sta OAMADDR
-    lda #>OAM_BUF
-    sta VT_SPR_DMA_HI
-
-@show:
     jsr wait_vblank
     lda #0
     sta PPUSCROLL
@@ -289,45 +275,36 @@
     rts
 .endproc
 
-; Fill $5200-$53FF with 256 bright RGB555 entries for 4bpp/8bpp sprites.
+; Fill $5200-$53FF with 4 copies of the 4 sprite palettes.
 .proc load_spr_256_rgb555
-    lda #$00
-    sta ptr_lo
-    lda #$52
-    sta ptr_hi
-    lda #0
-    sta tmp0
+    ldx #$7F
 @loop:
-    lda tmp0
-    and #$0F
-    asl a
-    tax
     lda spr_rgb555_16,x
-    ldy #0
-    sta (ptr_lo),y
-    lda spr_rgb555_16+1,x
-    iny
-    sta (ptr_lo),y
-    lda ptr_lo
-    clc
-    adc #2
-    sta ptr_lo
-    bcc @next
-    inc ptr_hi
-@next:
-    inc tmp0
-    bne @loop
+    sta VT_WIN_CGRAM_SPR,x
+    sta VT_WIN_CGRAM_SPR+$080,x
+    sta VT_WIN_CGRAM_SPR+$100,x
+    sta VT_WIN_CGRAM_SPR+$180,x
+    dex
+    bpl @loop
     rts
 .endproc
 
 .segment "TEST_RODATA"
 spr_step_mode:  .byte 0, 1, 1, 1, 1, 2
 
+; Registers and tile number of each sprite format, by aux_flag. Games use the first
+; three settings (R20, R19, R21). 8bpp sprites vanish with $2010 = $80 (R27).
+fmt_vid0:       .byte VT_VID0_SPR_4BPP | VT_VID0_BG_4BPP, VT_VID0_SPR_8BPP | VT_VID0_BG_4BPP
+                .byte VT_VID0_SPR_8BPP | VT_VID0_BG_4BPP, VT_VID0_SPR_4BPP | VT_VID0_BG_4BPP
+fmt_vid1:       .byte VT_VID1_SPR_128, VT_VID1_SPR_128
+                .byte VT_VID1_SPR_H16 | VT_VID1_SPR_W16 | VT_VID1_SPR_128
+                .byte VT_VID1_SPR_H16 | VT_VID1_SPR_W16 | VT_VID1_SPR_128
+fmt_mode1:      .byte $80, $9E, $86, $86
+fmt_tile:       .byte 0, 1, 1, 1
+row_sprites:    .byte 1, 2, 4, 8, 16
+
 m1_bg_colors:
-    .word $000C                 ; 0: blue   = 16x16 4bpp + $2008/$4014
-    .word $300C                 ; 1: purple = 8x16 8bpp  + $2008/$4014
-    .word $0180                 ; 2: green  = 16x16 4bpp + $4201 DMA
-    .word $018C                 ; 3: teal   = 8x16 8bpp  + $4201 DMA
+    .word $000C, $300C, $0180, $018C ; blue, purple, green, teal by aux_flag
 
 spr_rgb555_pal:
     .word $0006, $0000, $7FFF, $7FE0
@@ -335,11 +312,17 @@ spr_rgb555_pal:
     .word $0006, $001F, $03FF, $7FFF
     .word $0006, $7C1F, $7FE0, $7FFF
 
+; 4 palettes of 16: bright stairs, and black for every other color
+.macro SPR_PALETTE color
+    .res 2 * STAIR_LIGHT, $00
+    .word color
+    .res 2 * (15 - STAIR_LIGHT), $00
+.endmacro
 spr_rgb555_16:
-    .word $0000, $7C00, $03E0, $001F
-    .word $7FE0, $03FF, $7C1F, $7FFF
-    .word $7D00, $43E0, $021F, $7E10
-    .word $3C1F, $5294, $6B5A, $7FFF
+    SPR_PALETTE $7FFF           ; white
+    SPR_PALETTE $7FE0           ; yellow
+    SPR_PALETTE $03FF           ; cyan
+    SPR_PALETTE $03E0           ; green
 
 str_s0_title: .asciiz "6.1 STANDARD SPRITES"
 str_s2_title: .asciiz "6.6 VT03 WIDE SPRITES"

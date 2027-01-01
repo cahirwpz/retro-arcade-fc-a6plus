@@ -19,7 +19,7 @@ raw_last:       .res 4
 raw_count:      .res 1          ; frame counter: settle, hold or release
 raw_row:        .res 1          ; next entry, 0-based
 
-.segment "CODE"                 ; PRG_HI: PRG_LO is nearly full
+.segment "TEST_CODE"
 
 .proc run_test_pad
     jsr draw_pad_page
@@ -251,7 +251,7 @@ raw_row:        .res 1          ; next entry, 0-based
     jmp puts
 .endproc
 
-.segment "RODATA"
+.segment "TEST_RODATA"
 pad_bits:                       ; index = pad_names entry
     .byte BUTTON_A, BUTTON_B, BUTTON_SELECT, BUTTON_START
     .byte BUTTON_UP, BUTTON_DOWN, BUTTON_LEFT, BUTTON_RIGHT

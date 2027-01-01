@@ -24,7 +24,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from vt369lib import hwdb, opcodes, regscan
+from vt369lib import hwdb, regscan
 
 VIEWS = ("modules", "values", "masks", "tuples", "sequence", "unlisted")
 MIN_REGS = 3  # registers in one block that make a module or a gap credible
@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--module", action="append", default=[], help="repeatable")
     parser.add_argument("--reg", action="append", default=[], help="repeatable")
     parser.add_argument("--spu", action="store_true", help="survey embedded SPU code")
-    parser.add_argument("--swap", choices=opcodes.SWAPS)
+    parser.add_argument("--swap", help="such as d1_d4; default: of the board")
     parser.add_argument("--limit", type=int, default=20, help="rows per heading")
     args = parser.parse_args(argv)
     try:

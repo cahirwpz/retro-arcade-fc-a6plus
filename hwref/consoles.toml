@@ -3,7 +3,7 @@
 # tools/vt369lib/hwdb.py checks this file.
 #
 # soc: vt369, or a related chip: vt389 or vt4ffx.
-# opcode_swap: data bits exchanged in main-CPU opcodes, as in tools/vt369lib/opcodes.py.
+# opcode_swap: data bits exchanged in main-CPU opcodes; d1_d4 exchanges D1 and D4.
 # internal_rom: on-die ROM revision, unknown without a dump of it.
 # evidence: strongest grounds for the entry; docs/references.md explains the labels.
 

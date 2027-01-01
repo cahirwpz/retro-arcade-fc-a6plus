@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -85,14 +84,6 @@ def segments(board: str) -> dict[str, Segment]:
     return {f.stem: parse(f.stem, f.read_text(encoding="utf-8")) for f in files}
 
 
-def find_da65() -> str:
-    local = hwdb.ROOT / ".venv/bin/da65"
-    found = str(local) if local.is_file() else shutil.which("da65")
-    if not found:
-        raise ValueError("da65 not found; run 'source ./activate'")
-    return found
-
-
 def _map_opcodes(
     data: bytes, segment: Segment, decode: Callable[[int], int]
 ) -> tuple[bytes, dict[int, int]]:
@@ -154,7 +145,7 @@ def listing(image: Path, segment: Segment, swap: str) -> str:
         tmp_info, tmp_image = Path(tmp) / f"{segment.name}.info", Path(tmp) / image.name
         tmp_info.write_text(info, encoding="utf-8")
         tmp_image.write_bytes(data)
-        cmd = [find_da65(), "-i", tmp_info, tmp_image]
+        cmd = [opcodes.find_da65(), "-i", tmp_info, tmp_image]
         run = subprocess.run(cmd, cwd=hwdb.ROOT, capture_output=True, text=True)
         if run.returncode or run.stderr:
             raise ValueError(f"da65: {run.stderr.replace(str(tmp_info), segment.name)}")
@@ -188,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--size", type=number)
     parser.add_argument("--start-addr", type=number)
     parser.add_argument("--cpu", choices=("6502", SPU_CPU), default="6502")
-    parser.add_argument("--swap", choices=opcodes.SWAPS, help="default: of the board")
+    parser.add_argument("--swap", help="such as d1_d4; default: of the board")
     parser.add_argument("--output-dir", type=Path, help="default: build/disasm/BOARD")
     args = parser.parse_args(argv)
     try:

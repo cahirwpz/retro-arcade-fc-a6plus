@@ -23,7 +23,7 @@ That suggests internal panel damage, though no physical failure analysis confirm
 ## Firmware initialization model
 
 Two routines parse LCD tables at `0x07c263` and `0x0fe5b7` (owner dump: `0x07c263`, `0x0feb6a`).
-Decode a private dump with [vt369 lcd](../../../tools/README.md#lcd-initialization); flash identity lives in [firmware](firmware.md).
+Table 2 lists the main commands of both; flash identity lives in [firmware](firmware.md).
 
 During init, helpers bit-bang a 16-bit 8080 bus across Ports A, B, C, E and F.
 Afterward, firmware switches pin-muxes to the VT369 LCDC for continuous scanout and enables the backlight (`VT_BL_CTRL`).

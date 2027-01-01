@@ -27,8 +27,7 @@ Check both direct and indexed 6502 writes (`abs`, `abs,X`, `abs,Y`) before
 claiming a register is unused. Confirm raw hits are real code, not tile
 or table bytes.
 
-For multi-entry regions, decode local entry titles with `vt369 games`
-into gitignored `build/` files. Use `consoles.py regs` (supports `--reg NAME`
+Use `consoles.py regs` (supports `--reg NAME`
 and bitmask decoding) and `tools/hwref.py decode` to inspect register values.
 Use `vt369 disasm --offset` (auto-reading `opcode_swap`, or `--cpu vt3xx_spu`
 for SPU code) before adding a `.info` map.

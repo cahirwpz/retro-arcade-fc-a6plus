@@ -71,8 +71,7 @@ nintendulator build/tester.nes
 It runs legacy-header ROMs, such as the dumper, as a plain NES.
 Assign the controller keys in its Input menu first.
 
-Then flash `build/card.img` to a spare card, or use the
-[card injector](../tools/README.md#rom-injection) on a spare image.
+Then flash `build/card.img` to a spare card.
 Live VT369 hardware verified FAT16 `/GAMES` boot, mask ROM dumping and
 8 MiB SPI NOR dumping.
 The LCD stays solid while `PPUMASK=$00` avoids SD write DMA bus contention.

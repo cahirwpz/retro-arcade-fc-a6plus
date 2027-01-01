@@ -1,4 +1,4 @@
-# Pinned with ==: checks/pins.py rejects anything else.
+# Pin every package with ==.
 # pre-commit runs repository checks; see .pre-commit-config.yaml.
 pre-commit==4.7.0
 # checks/mdtools.py reads Markdown through markdown-it-py.

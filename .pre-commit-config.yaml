@@ -46,26 +46,6 @@ repos:
         language: system
         types: [markdown]
 
-      - id: regnames
-        name: regnames
-        entry: .venv/bin/python3 checks/regnames.py
-        language: system
-        types: [markdown]
-
-      - id: evidence
-        name: evidence
-        entry: .venv/bin/python3 checks/evidence.py
-        language: system
-        files: ^(hwref/.*\.toml|checks/evidence\.py|tools/(hwref|vt369lib/.*)\.py)$
-        pass_filenames: false
-
-      - id: pins
-        name: pins
-        entry: .venv/bin/python3 checks/pins.py
-        language: system
-        files: ^(setup/Makefile|setup/install/.*\.sh|requirements\.txt)$
-        pass_filenames: false
-
       - id: consoles
         name: consoles
         entry: .venv/bin/python3 tools/consoles.py validate

@@ -269,17 +269,6 @@ def parse_info(info: str, text: str) -> Segment:
     )
 
 
-def label_offsets(board: str, *names: str) -> tuple[int, ...]:
-    """File offsets of the named labels in the maps of a board; skip unknown names."""
-    directory = board_disasm_dir(board)
-    return tuple(
-        seg.input_offs + label.addr - seg.start_addr
-        for seg in list_segments(directory)
-        for label in seg.labels
-        if label.name in names
-    )
-
-
 def board_disasm_dir(board: str = boards.DEFAULT_BOARD) -> Path:
     profile = boards.get_board(board)
     return DISASM_DIR / profile.id

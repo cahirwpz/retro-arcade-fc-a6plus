@@ -22,7 +22,7 @@ SD 2.0+ commands detect cards (R12) with no detect pin; hot-insert requires a re
 The stock loader leaves the card initialized, so your ROM can start [SD DMA](../../sd-dma.md) at once.
 `src/roms/dumper/` reads and writes sectors this way on the owner's console.
 
-## Stock card layout and ROM injection
+## Stock card layout
 
 With `/SYS/POTS.DLL` present, `bank_3e` sets `HANDOFF_MODE=$A5` for `bank_7f`'s stock SD list (XOR-decoded paths at `0x0E8000`).
 Convert a legally obtained CHD with `chdman extractraw` (R9); hardware testing verified both stock and `/GAMES` boot.
@@ -34,5 +34,6 @@ Convert a legally obtained CHD with `chdman extractraw` (R9); hardware testing v
 | Identity / offset | 512 MB; SHA-1 `ce8fb23443008c921c6541e71da37c1dc6a06e5f` | Offset `0x00143000`, contiguous |
 | Payload / header | FAT with hidden NES payloads (R2) | 65,552 B; iNES mapper 4, 32+32 KiB, H-mirror |
 
-To inject into a stock image copy, preserve entry, allocation and header via [vt369 inject](../../../tools/README.md#rom-injection).
+To replace a game, work on a copy of the image.
+Keep its directory entry, clusters, size and iNES header.
 Back up your flash first; see [recovery](../../recovery.md) for de-bricking.

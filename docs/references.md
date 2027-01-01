@@ -23,9 +23,8 @@ Its `proof` lists source numbers, such as `["R16", "R19"]`.
 - The stronger label wins a conflict, and a mixed entry takes its weakest label.
 - A bit takes its register's label unless it carries a weaker one.
 - A label may rise when its proof exists.
-- It may fall only with a new `downgrade` reason, because a label can be wrong.
+- It may fall when it was wrong; say why in the commit.
 
-`checks/evidence.py` enforces this against the last commit, or `--base REV`.
 Elsewhere, **strong inference** means several matching clues without confirmation.
 
 ## Sources

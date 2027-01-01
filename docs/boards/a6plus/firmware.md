@@ -58,4 +58,4 @@ The dump stays outside Git.
 - Debug UART lives in [uart](../../uart.md); external SPI recovery lives in [recovery](../../recovery.md).
 - Card layout and header rules live in [sd-card](sd-card.md).
 - Bank and RAM annotations live in the [disassembly map](../../../disasm/README.md).
-- Inspect a private dump with the [host tool](../../../tools/README.md#flash-inspection).
+- Disassemble or survey a private dump with the [host tools](../../../tools/README.md).

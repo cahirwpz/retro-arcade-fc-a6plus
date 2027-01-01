@@ -1,5 +1,5 @@
 # Bank $7C (file 0x0F8000-0x0F9FFF -> CPU $8000-$9FFF)
-# Menu data in the 512 KiB menu window (VT_BASE=$0040); `vt369 games` reads it.
+# Menu data in the 512 KiB menu window (VT_BASE=$0040).
 
 GLOBAL {
     CPU         "6502";

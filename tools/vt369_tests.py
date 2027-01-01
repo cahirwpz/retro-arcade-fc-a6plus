@@ -1,7 +1,6 @@
 """Synthetic CLI tests for the vt369 entry point."""
 
 import contextlib
-import hashlib
 import io
 import json
 import tempfile
@@ -9,10 +8,6 @@ import unittest
 from pathlib import Path
 
 import vt369
-from vt369lib.firmware_tests import fixture as lcd_fixture
-from vt369lib.firmware_tests import games_fixture
-from vt369lib.ines_tests import HEADER, SIZE
-from vt369lib.sdcard_tests import SLOT, make_fixture
 
 
 def run_cli(argv: list[str]) -> tuple[int, str, str]:
@@ -27,113 +22,6 @@ class CliTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-
-    def test_flash(self):
-        flash = self.root / "flash.u3"
-        data = b"synthetic flash"
-        flash.write_bytes(data)
-        code, out, err = run_cli(["flash", str(flash)])
-        self.assertEqual((code, err), (0, ""))
-        result = json.loads(out)
-        self.assertEqual(result["bytes"], len(data))
-        self.assertEqual(result["sha1"], hashlib.sha1(data).hexdigest())
-        self.assertFalse(result["matches_reference"])
-
-    def test_lcd_requires_offset_on_unknown_flash(self):
-        flash = self.root / "flash.u3"
-        flash.write_bytes(lcd_fixture())
-        code, out, err = run_cli(["lcd", str(flash)])
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("--offset", err)
-
-    def test_lcd_with_explicit_offset(self):
-        flash = self.root / "flash.u3"
-        flash.write_bytes(lcd_fixture())
-        code, out, err = run_cli(["lcd", str(flash), "--offset", "0x7"])
-        self.assertEqual((code, err), (0, ""))
-        result = json.loads(out)
-        self.assertEqual(len(result["tables"]), 1)
-        self.assertEqual(result["tables"][0]["offset"], "0x7")
-        self.assertEqual(len(result["tables"][0]["commands"]), 19)
-
-    def test_rom_valid_and_invalid(self):
-        rom = self.root / "test.nes"
-        rom.write_bytes(HEADER + bytes(SIZE - len(HEADER)))
-        code, out, err = run_cli(["rom", str(rom)])
-        self.assertEqual((code, err), (0, ""))
-        self.assertEqual(json.loads(out)["mapper"], 4)
-
-        rom.write_bytes(b"not-an-ines-rom")
-        code, out, err = run_cli(["rom", str(rom)])
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("vt369:", err)
-
-    def test_card_with_and_without_path(self):
-        card = self.root / "card.img"
-        offset = make_fixture(card)
-        code, out, err = run_cli(["card", str(card)])
-        self.assertEqual((code, err), (0, ""))
-        self.assertEqual(json.loads(out)["bits"], 16)
-
-        code, out, err = run_cli(["card", str(card), "--path", SLOT])
-        self.assertEqual((code, err), (0, ""))
-        info = json.loads(out)["file"]
-        self.assertEqual(info["offset"], hex(offset))
-        self.assertTrue(info["contiguous"])
-        self.assertEqual(info["ines"]["mapper"], 4)
-
-    def test_card_reports_ines_error(self):
-        card = self.root / "card.img"
-        offset = make_fixture(card)
-        raw = bytearray(card.read_bytes())
-        raw[offset : offset + 4] = b"NOPE"
-        card.write_bytes(raw)
-        code, out, err = run_cli(["card", str(card), "--path", SLOT])
-        self.assertEqual((code, err), (0, ""))
-        self.assertIn("ines_error", json.loads(out)["file"])
-
-    def test_inject_and_offset_refusal(self):
-        card = self.root / "card.img"
-        rom = self.root / "new.nes"
-        output = self.root / "out.img"
-        offset = make_fixture(card)
-        rom.write_bytes(HEADER + bytes([0x5A]) * (SIZE - len(HEADER)))
-
-        code, out, err = run_cli(
-            [
-                "inject",
-                str(card),
-                "--path",
-                SLOT,
-                "--rom",
-                str(rom),
-                "--expect-offset",
-                "0x0",
-                "--output",
-                str(output),
-            ]
-        )
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("offset", err)
-        self.assertFalse(output.exists())
-
-        code, out, err = run_cli(
-            [
-                "inject",
-                str(card),
-                "--path",
-                SLOT,
-                "--rom",
-                str(rom),
-                "--expect-offset",
-                hex(offset),
-                "--output",
-                str(output),
-            ]
-        )
-        self.assertEqual((code, err), (0, ""))
-        self.assertEqual(json.loads(out)["file_offset"], hex(offset))
-        self.assertTrue(output.is_file())
 
     def test_disasm_list_and_synthetic_render(self):
         code, out, err = run_cli(["disasm", "--list"])
@@ -321,74 +209,6 @@ class CliTests(unittest.TestCase):
         )
         self.assertEqual((code, out), (1, ""))
         self.assertIn("--force", err)
-
-    def test_games_cli_json_tsv_and_refusals(self):
-        flash = self.root / "games.u3"
-        flash.write_bytes(games_fixture())
-
-        # Unknown flash refused without --allow-unknown
-        code, out, err = run_cli(["games", str(flash), "--offset", "0x0"])
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("--allow-unknown", err)
-
-        # JSON output to stdout
-        code, out, err = run_cli(
-            ["games", str(flash), "--offset", "0x0", "--allow-unknown"]
-        )
-        self.assertEqual((code, err), (0, ""))
-        parsed = json.loads(out)
-        self.assertEqual(parsed["count"], 2)
-        self.assertEqual(parsed["games"][0]["title"], "Synth Alpha")
-
-        # TSV output to file + overwrite refusal
-        dst = self.root / "games.tsv"
-        code, out, err = run_cli(
-            [
-                "games",
-                str(flash),
-                "--offset",
-                "0x0",
-                "--allow-unknown",
-                "--format",
-                "tsv",
-                "--output",
-                str(dst),
-            ]
-        )
-        self.assertEqual((code, err), (0, ""))
-        self.assertEqual(json.loads(out)["format"], "tsv")
-        self.assertIn("Synth Beta", dst.read_text(encoding="utf-8"))
-
-        code, out, err = run_cli(
-            [
-                "games",
-                str(flash),
-                "--offset",
-                "0x0",
-                "--allow-unknown",
-                "--format",
-                "tsv",
-                "--output",
-                str(dst),
-            ]
-        )
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("--force", err)
-
-    def test_boards_command_and_board_flag_refusals(self):
-        code, out, err = run_cli(["boards"])
-        self.assertEqual((code, err), (0, ""))
-        ids = [b["id"] for b in json.loads(out)["boards"]]
-        self.assertIn("a6plus", ids)
-        self.assertIn("gb50_150", ids)
-
-        flash = self.root / "gb50.bin"
-        flash.write_bytes(games_fixture())
-        code, out, err = run_cli(
-            ["games", str(flash), "--board", "gb50_150", "--allow-unknown"]
-        )
-        self.assertEqual((code, out), (1, ""))
-        self.assertIn("no default menu offset", err)
 
     def test_disasm_swap_console_and_cpu_cli(self):
         # Build d5_d6-swapped LDA #$0F; STA $201D; RTI

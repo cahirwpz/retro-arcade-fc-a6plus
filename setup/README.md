@@ -24,11 +24,10 @@ make check
 ```
 
 `source ./activate` creates `.venv`, builds pinned `cc65`, installs Git hooks and puts `vt369` on `PATH`.
-It also lets Python import `tools/vt369lib`, which `checks/` needs.
 When `wine`, `7zip` and `curl` are present, it also installs `nintendulator`.
 
 ## Next steps
 
 - Build ROMs and TF card images: see [Homebrew](../src/README.md).
-- Inspect private dumps, disassemble banks or inject ROMs: see [Host tools](../tools/README.md).
+- Inspect private dumps, disassemble banks or survey registers: see [Host tools](../tools/README.md).
 - Read VT369 SoC and board technical docs: see [Documentation guide](../docs/README.md).

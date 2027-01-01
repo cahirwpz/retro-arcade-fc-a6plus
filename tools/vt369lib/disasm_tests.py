@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vt369lib import boards, disasm, firmware, opcodes, paths
+from vt369lib import boards, disasm, opcodes, paths
 
 
 def render(image: Path, name: str, **options) -> str:
@@ -51,7 +51,7 @@ class DisasmMapTests(unittest.TestCase):
                 # NOP-filled synthetic buffers; never touch any private dump.
                 flash_image.write_bytes(bytes([0xEA]) * needed)
                 on_die_image = Path(td) / "on_die.bin"
-                on_die_image.write_bytes(bytes([0xEA]) * firmware.ON_DIE_ROM_BYTES)
+                on_die_image.write_bytes(bytes([0xEA]) * boards.ON_DIE_ROM_BYTES)
                 for seg in segments:
                     synth = flash_image if seg in flash else on_die_image
                     with self.subTest(board=board_id, segment=seg.name):
@@ -59,12 +59,6 @@ class DisasmMapTests(unittest.TestCase):
                             synth, seg.name, board=board_id, allow_unknown=True
                         )
                         self.assertIn('.setcpu "6502"', listing)
-
-    def test_labels_locate_the_tables_that_vt369_decodes(self):
-        for name in (*firmware.LCD_TABLES, firmware.MENU_GAME_BANK):
-            with self.subTest(name=name):
-                self.assertEqual(len(disasm.label_offsets("a6plus", name)), 1)
-        self.assertEqual(disasm.label_offsets("gb50_150", "no_such_label"), ())
 
     def test_rejects_commentless_inc_line(self):
         with tempfile.TemporaryDirectory() as td:
@@ -271,7 +265,7 @@ class DisasmMapTests(unittest.TestCase):
             encoding="utf-8",
         )
         image = root / "on_die.bin"
-        image.write_bytes(code.ljust(firmware.ON_DIE_ROM_BYTES, b"\x00"))
+        image.write_bytes(code.ljust(boards.ON_DIE_ROM_BYTES, b"\x00"))
         return image
 
     def test_spu_opcodes_render_as_macros_with_real_bytes(self):

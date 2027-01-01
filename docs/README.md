@@ -28,8 +28,9 @@ Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 | [banking.md](banking.md) | How do `VT_BASE`, OneBus, MMC3, CHR and `$6000` banking interact? |
 | [irq.md](irq.md) | How do OneBus scanline IRQs and A12 vs. HSYNC clocking work? |
 | [vram.md](vram.md) | How do I update VRAM via direct windows or bulk VRAM/OAM DMA? |
-| [video.md](video.md) | What binary formats must asset converters emit for tiles, maps, palettes and OAM? |
-| [video-modes.md](video-modes.md) | Which VT369 video modes exist, and what register recipes enable them? |
+| [video.md](video.md) | Which video modes exist, and how do RGB555 palettes and pixel packing work? |
+| [backgrounds.md](backgrounds.md) | How do BG tile bases and 8/10/16-bit nametables work for converters? |
+| [sprites.md](sprites.md) | How do large sprites, NTRAM sprites and 128-sprite planar OAM work? |
 | [spu.md](spu.md) | How do I write, build and boot custom audio code on the VT3xx SPU? |
 | [spu-rom.md](spu-rom.md) | How do I prepare 25-byte ADPCM frames and use the stock SPU ROM? |
 | [uart.md](uart.md) | How do I emit one-wire TX UART logs? |

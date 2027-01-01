@@ -8,7 +8,7 @@ Register definitions live in [vt_dma.toml](../hwref/regs/vt_dma.toml) and [vt_vi
 VT369 maps PPU memory into CPU space so normal indexed stores update it directly:
 
 - **NTRAM (`VT_WIN_NTRAM` ↔ `PPU_NTRAM`):** Random-access 2 KiB nametable window, obeying active mirroring.
-  It can also hold packed 4bpp sprite tiles (`$3400–$39FF`); see [video](video.md).
+  It can also hold packed 4bpp sprite tiles (`$3400–$39FF`); see [sprites](sprites.md).
 - **RGB555 CGRAM (`VT_WIN_CGRAM` ↔ `PPU_CGRAM`):** Direct writes to 512 little-endian RGB555 entries with `VT_VID2_EXT` set.
   Write `VT_EXT_VID2` before loading colours, or both 256-colour halves alias in NintendulatorNRS ([R14]).
 - **512-byte OAM (`VT_WIN_OAM`):** Write-only direct OAM window modeled in NintendulatorNRS ([R14]).
@@ -46,7 +46,7 @@ In `VT_DMA_VRAM` mode, bytes stream into `PPUDATA` from `PPUADDR`, stepping by 1
     sta VT_DMA_EXT
 ```
 
-For 512-byte extended sprite OAM uploads, see [video-modes](video-modes.md#uploading-planar-oam).
+For 512-byte extended sprite OAM uploads, see [sprites](sprites.md#uploading-512-byte-planar-oam).
 
 ## NTSC palette DMA
 

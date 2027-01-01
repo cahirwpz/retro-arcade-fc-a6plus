@@ -26,7 +26,7 @@ Verify VT369 extensions on live silicon; emulators do not guarantee real hardwar
 - **Audio:** Stock firmware uses only the primary NES APU and holds the [SPU](../../spu.md) in reset.
   Four built-in games write VT03 second-APU ports (`$4020–$4035`), overlapping [VT DMA](../../vram.md).
 - **Display and video:** Stock firmware initializes the LCD and AV-out before launching your ROM ([init](init.md)).
-  All 185 built-in games use 2bpp NES mode; only the loader uses packed 4bpp sprites ([video](../../video.md)).
+  All 185 built-in games use 2bpp NES mode; only the loader uses packed 4bpp sprites ([sprites](../../sprites.md)).
 - **Debug and storage:** Live-verified [SDHC read/write DMA](../../sd-dma.md) and dump-derived debug [UART](../../uart.md) TX.
 
 ## Silicon ID and board notes

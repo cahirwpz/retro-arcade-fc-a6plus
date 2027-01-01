@@ -23,7 +23,7 @@ Runnable verification probes live in [src](../src/README.md).
 - [ ] Check whether the split `VT_PPU_COLCOMP` palette is RGB555 ([R14]) or VT03 12-bit (MAME [R1]).
 - [ ] Confirm `VT_VID2_EXT` gates `VT_WIN_CGRAM_SPR` aliasing on silicon, and identify `VT_VID2_BIT1`.
 - [ ] Check whether `VT_VID2_BIT4` mutes the APU on silicon.
-- [ ] Test `VT_NT_FORMAT` bit 0, `VT_VID0_HIRES` and `VT_VID0_BIT6` ([video-modes](video-modes.md)).
+- [ ] Test `VT_NT_FORMAT` bit 0, `VT_VID0_HIRES` and `VT_VID0_BIT6` ([backgrounds](backgrounds.md), [video](video.md)).
 
 ## SPU
 

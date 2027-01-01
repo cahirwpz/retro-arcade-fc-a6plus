@@ -1,0 +1,60 @@
+# Background layer and nametables
+
+Hardware-ready tile and tilemap formats for VT369 background layers.
+See [video](video.md) for mode selection, RGB555 palettes and `pack_4bpp`/`pack_8bpp`, and [vt_video.toml](../hwref/regs/vt_video.toml) for bitfields.
+
+## Background tile addressing
+
+With `VT_VID2_TILEBASE` set, `VT_TILE_BASE0` and `VT_TILE_BASE1` pick the BG base in **8 KiB banks**.
+Clearing `VT_VID2_TILEBASE` falls back to `VT_CHR_BANK0` / `VT_CHR_BANK2`.
+
+- **2bpp NES (`8×8` = 16 B):** Standard planar CHR banks ([banking](banking.md)).
+- **Packed 4bpp (`8×8`, 32 B):** 256 tiles per 8 KiB bank; attributes select four subpalettes.
+- **Packed 8bpp (`8×8` = 64 B):** 128 tiles per 8 KiB bank; pixels index 256 colours directly.
+
+[Raster splits](irq.md) can rewrite `VT_TILE_BASE0` mid-frame to display more unique tiles across one screen.
+
+## Nametable formats (converter spec)
+
+Every BG tilemap covers `32 × 30` tiles (`960` entries per screen) in one of three entry widths:
+
+- **8-bit (`VT_VID0_BG_1K` set):** Standard 960-byte NES nametable (tile indices `0..255`) plus 64-byte attribute table ([NESdev attributes]).
+  Attributes select subpalettes in 2bpp/4bpp and do not extend the tile index.
+- **10-bit (`VT_VID0_BG_1K` clear, `240in1ar` [R19]):** Same 960-byte nametable holds tile bits `7..0` (`0..1023`).
+  Each 2-bit attribute field supplies **tile bits `9..8`** for its `2 × 2` tile block.
+- **16-bit (`VT_NT_FORMAT` b0, `36pcase` [R20]):** 2 KiB nametable of little-endian 16-bit indices (`1920` active bytes).
+  No attribute table is used.
+
+```python
+def pack_10bit_nametable(tiles):  # tiles[30][32] in 0..1023 (2x2 blocks share bits 9..8)
+    nt = bytearray(tiles[y][x] & 0xFF for y in range(30) for x in range(32))
+    attr = bytearray(64)
+    for ay in range(8):
+        for ax in range(8):
+            val = 0
+            for qy in range(2):
+                for qx in range(2):
+                    ty, tx = ay * 4 + qy * 2, ax * 4 + qx * 2
+                    hi = (tiles[ty][tx] >> 8) & 0x03 if ty < 30 else 0
+                    val |= hi << ((qy * 2 + qx) * 2)
+            attr[ay * 8 + ax] = val
+    return bytes(nt) + bytes(attr)  # 1024 bytes -> PPU $2000 or VT_WIN_NTRAM
+
+def pack_16bit_nametable(tiles):  # tiles[30][32] in 0..65535 (VT_NT_FORMAT bit 0 = 1)
+    out = bytearray()
+    for y in range(30):
+        for x in range(32):
+            out += (tiles[y][x] & 0xFFFF).to_bytes(2, "little")
+    return bytes(out)  # 1920 bytes -> 2 KiB nametable
+```
+
+Update nametables via `PPUADDR`/`PPUDATA`, direct `VT_WIN_NTRAM` writes or bulk VRAM DMA ([vram](vram.md)).
+
+## Caveats
+
+- 10-bit and 16-bit nametable layouts come from [reference dumps](references.md#reference-dumps) ([R19], [R20]); live silicon verification remains [open](todo.md).
+- `VT_VID0_HIRES` and `VT_VID0_BIT6` (seen in `240in1ar` [R19]) remain unverified on silicon ([todo](todo.md)).
+
+[NESdev attributes]: https://www.nesdev.org/wiki/PPU_attribute_tables "NESdev Wiki: PPU attribute tables"
+[R19]: ../hwref/sources.toml "240in1ar reference flash dump"
+[R20]: ../hwref/sources.toml "36pcase reference flash dump"

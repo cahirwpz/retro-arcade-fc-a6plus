@@ -233,8 +233,19 @@ class CliTests(unittest.TestCase):
             self.assertEqual(ba["id"], "board_a")
             self.assertEqual(ba["soc"], "vt369")
             self.assertEqual(ba["flash_mib"], 1)
-            self.assertEqual(ba["evidence"], "observed")
+            self.assertEqual(ba["evidence"], "dump")
             self.assertEqual(ba["features"], ["spu_ctrl", "vram_dma"])
+
+            # A console run outranks the dump that a later scan reads
+            ba["evidence"] = "observed"
+            reg_path.write_text(registry.format_registry(updated), encoding="utf-8")
+            with redirect_stdout(io.StringIO()):
+                consoles.main(
+                    ["scan", str(roms_dir), "--registry", str(reg_path), "--update"]
+                )
+            rescanned = json.loads(reg_path.read_text(encoding="utf-8"))["consoles"]
+            labels = [c["evidence"] for c in rescanned]
+            self.assertEqual(labels, ["observed", "dump"])
 
             # Summary JSON filter
             out = io.StringIO()
@@ -246,7 +257,7 @@ class CliTests(unittest.TestCase):
                         str(reg_path),
                         "--soc",
                         "vt369",
-                        "--observed-only",
+                        "--dumped-only",
                         "--format",
                         "json",
                     ]

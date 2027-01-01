@@ -2,7 +2,7 @@
   "schema_version": 2,
   "updated": "2027-01-01",
   "sources": [
-    "Local read-only firmware scans under roms/ via tools/consoles.py (evidence: observed)",
+    "Local read-only firmware scans under roms/ via tools/consoles.py (evidence: dump)",
     "Upstream MAME src/mame/nintendo/nes_vt369_vtunknown.cpp, nes_vt4ffx_soc.cpp, nes_vt42xx.cpp and nes_vt32.cpp (R1, read 2026-12-31)"
   ],
   "consoles": [
@@ -18,7 +18,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -43,7 +43,7 @@
         "vt369_base"
       ],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "observed",
+      "evidence": "dump",
       "dumps": [
         {
           "ref": "R19",
@@ -73,7 +73,7 @@
         "vt4ffx_lcd"
       ],
       "homebrew_deploy": "spi_flash",
-      "evidence": "observed",
+      "evidence": "dump",
       "dumps": [
         {
           "ref": "R20",
@@ -95,7 +95,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -146,7 +146,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Moved to MAME nes_vt42xx.cpp (unknown VT42xx SoC, not VT369)."
     },
     {
@@ -161,7 +161,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -176,7 +176,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -198,7 +198,7 @@
         "vram_dma"
       ],
       "homebrew_deploy": "spi_flash",
-      "evidence": "observed",
+      "evidence": "dump",
       "dumps": [
         {
           "ref": "R22",
@@ -220,7 +220,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -235,7 +235,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -250,7 +250,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -265,7 +265,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "unknown",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Modeled as VT3XX_SOC_UNK_DG in MAME; MAME flags silicon as uncertain."
     },
     {
@@ -280,7 +280,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "strong_inference",
+      "evidence": "emulator",
       "notes": "D5/D6 opcode-swapped variant of denv150."
     },
     {
@@ -295,7 +295,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -310,7 +310,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Moved to MAME nes_vt42xx.cpp (unknown VT42xx SoC, not VT369)."
     },
     {
@@ -335,7 +335,7 @@
         "vt369_base"
       ],
       "homebrew_deploy": "sd_card",
-      "evidence": "observed",
+      "evidence": "dump",
       "dumps": [
         {
           "ref": "R18",
@@ -361,7 +361,7 @@
         "vt4ffx_lcd"
       ],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "observed",
+      "evidence": "dump",
       "dumps": [
         {
           "ref": "R26",
@@ -383,7 +383,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -398,7 +398,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -413,7 +413,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -428,7 +428,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -443,7 +443,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -458,7 +458,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -473,7 +473,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -488,7 +488,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Moved to MAME nes_vt42xx.cpp (unknown VT42xx SoC, not VT369)."
     },
     {
@@ -507,7 +507,7 @@
         "vt369_base"
       ],
       "homebrew_deploy": "spi_flash",
-      "evidence": "observed",
+      "evidence": "dump",
       "dumps": [
         {
           "ref": "R24",
@@ -529,7 +529,7 @@
       "internal_rom": "vt369_std",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "strong_inference",
+      "evidence": "emulator",
       "notes": "Variant of hkb502; ships with standard 4 KiB VT369 internal ROM."
     },
     {
@@ -544,7 +544,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "unknown",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -559,7 +559,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -574,7 +574,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "unknown",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -594,7 +594,7 @@
         "vram_dma"
       ],
       "homebrew_deploy": "spi_flash",
-      "evidence": "observed",
+      "evidence": "dump",
       "dumps": [
         {
           "ref": "R23",
@@ -616,7 +616,7 @@
       "internal_rom": "vt369_std",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "strong_inference",
+      "evidence": "emulator",
       "notes": "Ships with verified standard VT369 internal ROM and 8-pin protection IC; 160x128 LCD."
     },
     {
@@ -631,7 +631,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -646,7 +646,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -661,7 +661,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -676,7 +676,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -691,7 +691,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -706,7 +706,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -721,7 +721,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -736,7 +736,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -751,7 +751,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -766,7 +766,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -781,7 +781,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -796,7 +796,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -811,7 +811,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -826,7 +826,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -841,7 +841,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -856,7 +856,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -871,7 +871,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -886,7 +886,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -901,7 +901,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -916,7 +916,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -931,7 +931,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -946,7 +946,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -961,7 +961,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -976,7 +976,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -991,7 +991,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1006,7 +1006,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -1021,7 +1021,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -1036,7 +1036,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -1051,7 +1051,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -1066,7 +1066,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Moved to MAME nes_vt32.cpp (older VT32 SoC, not VT369)."
     },
     {
@@ -1081,7 +1081,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1096,7 +1096,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Moved to MAME nes_vt32.cpp (older VT32 SoC, not VT369)."
     },
     {
@@ -1111,7 +1111,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1126,7 +1126,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Moved to MAME nes_vt42xx.cpp (unknown VT42xx SoC, not VT369)."
     },
     {
@@ -1141,7 +1141,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1156,7 +1156,7 @@
       "internal_rom": "vt369_std",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "strong_inference",
+      "evidence": "emulator",
       "notes": "Ships with verified standard VT369 internal ROM."
     },
     {
@@ -1171,7 +1171,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "PCB marked BL-867 PCB03; SPI flash with protection IC."
     },
     {
@@ -1186,7 +1186,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1201,7 +1201,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1216,7 +1216,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI flash with external serial EEPROM and protection IC; MAME notes RAM test covers $1800-$1FFF."
     },
     {
@@ -1231,7 +1231,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1246,7 +1246,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1261,7 +1261,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1276,7 +1276,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -1291,7 +1291,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Moved to MAME nes_vt42xx.cpp (unknown VT42xx SoC, not VT369)."
     },
     {
@@ -1306,7 +1306,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -1321,7 +1321,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -1347,7 +1347,7 @@
         "vt369_base"
       ],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "observed",
+      "evidence": "dump",
       "dumps": [
         {
           "ref": "R21",
@@ -1369,7 +1369,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "strong_inference",
+      "evidence": "emulator",
       "notes": "PCB family VT389; high-res interlaced menu."
     },
     {
@@ -1384,7 +1384,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "strong_inference",
+      "evidence": "emulator",
       "notes": "PCB family VT389; high-res interlaced menu."
     },
     {
@@ -1399,7 +1399,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "strong_inference",
+      "evidence": "emulator",
       "notes": "PCB family VT389; high-res interlaced menu."
     },
     {
@@ -1414,7 +1414,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -1429,7 +1429,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -1444,7 +1444,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -1459,7 +1459,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "unknown",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     },
     {
@@ -1474,7 +1474,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1489,7 +1489,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1504,7 +1504,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1519,7 +1519,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -1534,7 +1534,7 @@
       "internal_rom": "unverified",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1549,7 +1549,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1564,7 +1564,7 @@
       "internal_rom": "none",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "VT4FFX SoC ($4FFx registers, no VT369 SPU)."
     },
     {
@@ -1579,7 +1579,7 @@
       "internal_rom": "vt369_swap_d5_d6",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "strong_inference",
+      "evidence": "emulator",
       "notes": "D5/D6 opcode-swapped VT369; ships with D5/D6-swapped boot ROM and unswapped 2 KiB SPU ROM."
     },
     {
@@ -1598,7 +1598,7 @@
         "vt369_base"
       ],
       "homebrew_deploy": "spi_flash",
-      "evidence": "observed",
+      "evidence": "dump",
       "dumps": [
         {
           "ref": "R25",
@@ -1620,7 +1620,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "strong_inference",
+      "evidence": "emulator",
       "notes": "MAME notes firmware uploads a custom SPU program."
     },
     {
@@ -1635,7 +1635,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "spi_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "SPI/QSPI flash VT369-class board in MAME nes_vt369_vtunknown.cpp."
     },
     {
@@ -1650,7 +1650,7 @@
       "internal_rom": "unknown",
       "features": [],
       "homebrew_deploy": "parallel_flash",
-      "evidence": "candidate",
+      "evidence": "unconfirmed",
       "notes": "Parallel/unknown VT36x board in MAME nes_vt369_vtunknown.cpp; silicon unverified."
     }
   ]

@@ -255,7 +255,7 @@ def scan_board_dir(board_dir: Path, opcode_swap: str = "none") -> dict:
 
 
 def infer_soc(current_soc: str, features: list[str], internal_rom: str) -> str:
-    """Refine a console's SoC classification using observed dump evidence."""
+    """Refine a console's SoC classification using evidence from its dump."""
     feat_set = set(features)
     vt369_proof = internal_rom in KNOWN_VT369_INTERNAL_ROMS or bool(
         feat_set & {"spu_ctrl", "spu_code", "vt369_base"}
@@ -491,7 +491,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
                 "homebrew_deploy": "sd_card"
                 if "sdhc" in scan["features"]
                 else "unknown",
-                "evidence": "observed",
+                "evidence": "dump",
                 "notes": "",
             }
             doc["consoles"].append(entry)
@@ -505,7 +505,8 @@ def cmd_scan(args: argparse.Namespace) -> int:
             entry["soc"] = infer_soc(
                 entry["soc"], entry["features"], entry["internal_rom"]
             )
-            entry["evidence"] = "observed"
+            if entry["evidence"] != "observed":  # a console run outranks a dump
+                entry["evidence"] = "dump"
 
     if args.update:
         post_errors = validate_registry(doc)
@@ -524,8 +525,8 @@ def cmd_summary(args: argparse.Namespace) -> int:
         consoles = [c for c in consoles if c["soc"] == args.soc]
     if args.sd_only:
         consoles = [c for c in consoles if c["sd_slot"]]
-    if args.observed_only:
-        consoles = [c for c in consoles if c["evidence"] == "observed"]
+    if args.dumped_only:
+        consoles = [c for c in consoles if c["evidence"] in ("dump", "observed")]
 
     by_soc: dict[str, int] = {}
     by_deploy: dict[str, int] = {}
@@ -554,7 +555,7 @@ def cmd_summary(args: argparse.Namespace) -> int:
         "By evidence: "
         + ", ".join(f"{k}={v}" for k, v in payload["by_evidence"].items())
     )
-    if args.soc or args.sd_only or args.observed_only:
+    if args.soc or args.sd_only or args.dumped_only:
         print("IDs: " + ", ".join(payload["ids"]))
     return 0
 
@@ -675,7 +676,7 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
     sc.add_argument("--id", help="scan only one console id subfolder")
     sc.add_argument(
-        "--update", action="store_true", help="write observed results back to registry"
+        "--update", action="store_true", help="write the results back to registry"
     )
     sc.add_argument(
         "--add",
@@ -687,7 +688,9 @@ def build_parser() -> argparse.ArgumentParser:
     sm.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
     sm.add_argument("--soc", choices=sorted(VALID_SOCS))
     sm.add_argument("--sd-only", action="store_true")
-    sm.add_argument("--observed-only", action="store_true")
+    sm.add_argument(
+        "--dumped-only", action="store_true", help="only consoles with a local dump"
+    )
     sm.add_argument("--format", choices=("text", "json"), default="text")
 
     rg = sub.add_parser(

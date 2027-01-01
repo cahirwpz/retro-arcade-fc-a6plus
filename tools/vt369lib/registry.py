@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from vt369lib import REPO_ROOT, doctable, opcodes
+from vt369lib.levels import LEVELS
 
 DEFAULT_REGISTRY = REPO_ROOT / "docs" / "consoles.json"
 SCHEMA_VERSION = 2
@@ -41,7 +42,7 @@ VALID_FEATURES = frozenset(
     }
 )
 VALID_DEPLOY = frozenset({"sd_card", "spi_flash", "parallel_flash", "unknown"})
-VALID_EVIDENCE = frozenset({"observed", "strong_inference", "candidate", "unknown"})
+VALID_EVIDENCE = frozenset(LEVELS) - {"nes"}  # says nothing about a console
 
 # Part of a console that a reference dump holds: wording in docs/dumps.md
 DUMP_PARTS = {"flash": "Flash", "on_die_rom": "On-die ROM"}

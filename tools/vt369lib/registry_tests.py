@@ -20,7 +20,7 @@ def sample_entry(cid: str = "testboard", **overrides: object) -> dict:
         "internal_rom": "unknown",
         "features": [],
         "homebrew_deploy": "spi_flash",
-        "evidence": "candidate",
+        "evidence": "unconfirmed",
         "notes": "Synthetic test board.",
     }
     entry.update(overrides)

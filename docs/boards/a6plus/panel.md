@@ -26,7 +26,7 @@ Two routines parse LCD tables at `0x07c263` and `0x0fe5b7` (owner dump: `0x07c26
 Decode a private dump with [vt369 lcd](../../../tools/README.md#lcd-initialization); flash identity lives in [firmware](firmware.md).
 
 During init, helpers bit-bang a 16-bit 8080 bus across Ports A, B, C, E and F.
-Afterward, firmware switches pin-muxes to VT369 LCDC (`$2040–$2049`) for continuous scanout and enables backlight (`$41BA`).
+Afterward, firmware switches pin-muxes to the VT369 LCDC for continuous scanout and enables the backlight (`VT_BL_CTRL`).
 Physical bus width and signal polarity await board measurement ([todo](../../todo.md)).
 
 The decoded command signature—power setup, porch control and two 14-byte gamma curves—matches the ST7789 family (R4).

@@ -6,13 +6,13 @@ and supported board flash dumps. Generated listings stay outside Git.
 ## Shared VT369 on-die ROM (`disasm/vt369/`)
 
 The first 2 KiB ([SPU ROM](../docs/spu-rom.md)) is identical across all observed VT369 mask ROMs.
-The second 2 KiB (`$1800–$1FFF` boot ROM) varies across three observed revisions.
+The second 2 KiB (`VT_BOOT_ROM`) varies across three observed revisions.
 
 **Table 1.** Shared VT369 on-die map and symbols
 
 | File | Range | Role |
 | --- | --- | --- |
-| `vt369/spu_rom.info` | `0x000–0x7FF` → SPU `$4000–$47FF` | Stock ADPCM and synth driver (`CPU "vt3xx_spu"`) |
+| `vt369/spu_rom.info` | `0x000–0x7FF` → `SPU_ROM` | Stock ADPCM and synth driver (`CPU "vt3xx_spu"`) |
 | [vt369/spu_ram.inc](vt369/spu_ram.inc) | SPU ZP & shared RAM | Mailbox and voice state symbols |
 
 ## A6Plus flash maps (`disasm/a6plus/`)
@@ -47,6 +47,22 @@ using [gb50_150/loader_ram.inc](gb50_150/loader_ram.inc).
 | `bank_3f` | `0x07E000` | `0x2000` | `$E000–$FFFF` | Cold-boot reset (`$F859`) and vectors |
 | `bank_46` | `0x08C000` | `0x2000` | `$C000–$DFFF` | UART `$057B` init (`$CD5B`) and TX helper |
 | `bank_47` | `0x08E000` | `0x2000` | `$E000–$FFFF` | SD-card loader CRT0 (`$F1C6`) and vectors |
+
+## Maps of other boards
+
+These maps cover only routines that show [hardware behavior](../docs/dumps.md#what-to-record).
+Everything else in those images stays unmapped.
+
+**Table 4.** Hardware routines mapped on other boards
+
+| Board | Segments | Shows |
+| --- | --- | --- |
+| `240in1ar` | `bank_3e`, `bank_3f` | Raster splits, video modes and DMA |
+| `240in1ar` | `bank_3fe`, `bank_43f`, `bank_3a3e` | `$6000` ROM, serial port and touch ADC |
+| `36pcase` | `bank_3e` | 16-bit nametables, sprites and `$6000` ROM |
+| `rtvgc300` | `bank_3e`, `bank_826`, `bank_827` | [VT389](../docs/boards/rtvgc300/hardware.md) DMA, ADC, SPU start, UART receive and keys |
+
+Use `CPU "6502_plain"` for plain code on a board with an opcode swap.
 
 ## Usage
 

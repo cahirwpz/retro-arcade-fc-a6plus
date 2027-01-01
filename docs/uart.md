@@ -1,35 +1,27 @@
 # Debug UART
 
-How to emit one-wire serial logs via VT369 debug UART, and what stock firmware prints.
+How to emit one-wire serial logs via the VT369 debug UART.
 Register definitions live in [vt_uart.toml](../regs/vt_uart.toml) (generating [vt_uart.inc](../src/inc/vt_uart.inc)).
-For physical board de-bricking, see [recovery](recovery.md).
 
 ## Logging from homebrew
 
-The loader already configures UART TX on GPIO Port A bit 7 before launch ([init](boards/a6plus/init.md)).
-Homebrew can log bytes immediately—even when the LCD panel is blank or damaged:
+Logging needs no display, so it works even when the LCD is blank or damaged:
 
-1. Poll `VT_UART_STAT` (`$4199`) until `VT_UART_TX_RDY` (bit 1) is set.
-2. Write the outgoing byte to `VT_UART_TX` (`$419D`).
+1. Poll `VT_UART_STAT` until `VT_UART_TX_RDY` is set.
+2. Write the outgoing byte to `VT_UART_TX`.
 
-To re-initialize the peripheral yourself (as in `bank_3e:uart_init`):
+Some firmware sets up the UART before it launches your ROM.
+To set it up yourself:
 
 - Mux Port A bit 7 to UART TX (`VT_PINMUX_A |= $80`, `VT_GPIO_A_DIR |= $80`).
 - Write `$88` to `VT_UART_STAT`, the 16-bit baud divider to `VT_UART_BAUD_LO`/`HI`, and `$00` to `VT_UART_CTRL`.
 
-Only UART TX is observed in stock firmware; RX support and wiring remain unprobed.
+Among the dumps, only a VT389 (R21) receives data; VT369 RX support remains unprobed.
 
 ## Baud rate and clock
 
-Both A6Plus and GB-50 stock loaders write divider `$057B` (`1403`; `+1 = 1404`).
-The GB-50 loader prints `COM 115200bps,DataBits:8,Stopbits:1` after initializing `$057B` (strong inference: **115200 8N1** at ~162 MHz).
+R16 and R18 write divider `$057B` (`1403`; `+1 = 1404`).
+R18 then prints its settings as 115200 8N1.
+That puts the clock at about 162 MHz (strong inference).
+
 Live logic-analyzer verification on Port A bit 7 remains [open](todo.md).
-
-## Stock loader telemetry
-
-Reference disassembly shows what the A6Plus loader emits during boot and flashing:
-
-- **Boot and FAT (`bank_3f:cc65_printf`):** `\r\n`, one dot per SD `ACMD41` retry and FAT16/32 sector metrics.
-- **SPI erase (`ram_6000:ram_uart_putc`):** `'6'` (iNES), `'0'` (`SDSYSTEM.BIN`), `'1'` (raw) and `'2'` (done).
-- **SPI write and launch:** `'8'` (iNES), `'3'` (raw), `'4'` (page pair done) and `'5'` (`launch_alt`).
-- **Unused helper (`bank_3e:uart_hexdump`):** Dead code dumps 256 bytes of `$7A00` in uppercase hex.

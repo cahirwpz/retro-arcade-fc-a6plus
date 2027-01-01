@@ -46,6 +46,12 @@ repos:
         language: system
         types: [markdown]
 
+      - id: regnames
+        name: regnames
+        entry: .venv/bin/python3 checks/regnames.py
+        language: system
+        types: [markdown]
+
       - id: evidence
         name: evidence
         entry: .venv/bin/python3 checks/evidence.py

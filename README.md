@@ -10,7 +10,7 @@ Beyond standard NES hardware, the silicon adds concrete upgrades:
 
 - **Faster CPU & math:** 3× 6502 speed (`CPU5M`) plus a memory-mapped 16×16 multiplier and 32÷16 divider.
 - **RAM & banking:** 4 KiB RAM, 8 KiB `$6000` WRAM and MMC3/OneBus banking to 32 MiB.
-- **Faster VRAM access:** CPU-mapped nametables (`$3000`) and palettes (`$5000`), plus bulk VRAM/OAM DMA.
+- **Faster VRAM access:** CPU-mapped nametables and palettes, plus bulk VRAM/OAM DMA.
 - **Extended video:** chunky 4bpp/8bpp tiles, 128 sprites and 256 BG + 256 sprite RGB555 colours.
 - **Sound CPU (SPU):** second 6502-like core, 6 KiB private RAM, ADPCM decoder and stereo DACs.
 - **On-chip I/O:** SDHC sector DMA, SPI flash, debug UART and `/GAMES` boot on TF boards.

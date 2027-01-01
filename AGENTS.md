@@ -28,18 +28,19 @@ Keep private inputs outside Git or in gitignored directories. Unit tests
 use synthetic fixtures only. Do not copy external source code without
 checking its license.
 
+Use [dumps](docs/dumps.md#what-to-record) only to learn the hardware. Never record
+a commercial program's algorithms, tuning values or data.
+
 ## Evidence and writing
 
 - Each fact has one owner page; other pages link to it.
 - When a finding changes, update its owner and search docs for stale values.
-- Separate local observations, reference dumps and inferences.
-- Use the evidence labels in [references](docs/references.md).
-- State the source and date or revision of each external finding.
-- Number tables and put a caption immediately above each table.
+- Separate console observations, dumps and guesses with [evidence labels](docs/references.md#evidence).
+- Cite each source by R-number, with its date, revision or hash.
+- Number tables and put a caption directly above.
 - Write short, active sentences; split documents instead of loosening checks.
 
-Keep open tasks and questions only in [todo](docs/todo.md). Delete finished
-items there and record the result on the owner page.
+Keep open questions only in [todo](docs/todo.md); move results to the owner page.
 
 Consult `docs/` and existing analysis maps before inspecting raw dumps.
 Fold verified ranges, labels, RAM layouts and register roles back into their owner files.
@@ -47,11 +48,12 @@ After read-only questions, propose those updates rather than editing silently.
 
 ## Documentation
 
-- Target homebrew authors first and hardware hackers second; assume 6502/NES fluency (NESdev Wiki).
+- Target homebrew authors first and hardware hackers second; assume 6502/NES fluency.
 - Lead with hardware mental models, memory/data formats and workflows over dry register lists.
+- Use register and bit names from `regs/`, never addresses.
 - Define registers in `regs/<concern>.toml` and regenerate `src/inc/` via `tools/regs.py`; keep RAM in `disasm/*/*_ram.inc`.
-- Keep one concern per page; separate SoC/software facts from concrete board, firmware and recovery facts.
-- Write candidly: state verified vs. unverified limits upfront and lower the entry bar for newcomers.
+- Keep one concern per page: SoC facts in `docs/*.md`, board and firmware facts in `docs/boards/<id>/`.
+- Write candidly: state verified vs. unverified limits and help newcomers.
 
 ## Tools and checks
 

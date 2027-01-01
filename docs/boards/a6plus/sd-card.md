@@ -17,18 +17,10 @@ SD 2.0+ commands detect cards (R12) with no detect pin; hot-insert requires a re
   Change filenames per build (`make card` / [mkcard.py](../../../tools/README.md#card-image-builder) hashes them automatically).
 - **Hazards:** The stock driver never writes to the card, but `/GAMES/SDSYSTEM.BIN` wipes NOR from `0x000000` ([hazards](boot.md#firmware-updater-hazards)).
 
-## SDHC sector DMA from homebrew
+## Card access from homebrew
 
-Live hardware verified raw 512-byte SDHC read (`$4340–$4347`) and write (`$4330–$4337`) DMA (`src/roms/dumper/`).
-The stock loader leaves the card initialized, or your ROM can re-initialize it over `$4310–$4328`.
-
-1. Enable `VT_CPU_FULL` (`$A1`), MMC3 WRAM (`$A001`) and `VT_MUX_DMA_EN` (`$415E` bit 2).
-2. Point DMA at WRAM (`$7A00`) and write the 32-bit LBA (byte 3 starts transfer).
-3. Poll `VT_SD_DMA_STAT` (`$431C`) bit 0 and write `$01` to acknowledge.
-
-**Blank the PPU (`PPUMASK=$00`) during SD write DMA.**
-Active scanline fetches contend with the RAM bus, glitching the display and duplicating 4-byte DMA words.
-Pre-allocate contiguous sentinel-tagged files (like `make card --dumper-slots`) when writing without a FAT driver.
+The stock loader leaves the card initialized, so your ROM can start [SD DMA](../../sd-dma.md) at once.
+`src/roms/dumper/` reads and writes sectors this way on the owner's console.
 
 ## Stock card layout and ROM injection
 

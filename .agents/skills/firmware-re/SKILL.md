@@ -15,7 +15,7 @@ Use this workflow to build persistent knowledge across sessions.
 1. Read [docs/README.md](../../../docs/README.md), [disasm/README.md](../../../disasm/README.md) and `regs/*.toml` first.
 2. Render mapped segments once with `vt369 disasm`, then read or grep `build/disasm/*.s`.
 3. Inspect `Lxxxx` targets, RAM buffers and registers without ad-hoc binary scripts.
-4. Track active `VT_BASE` (`$4161:$4160`, 8 KiB units) and `VT_PRG_SIZE` (`$410B`)
+4. Track active `VT_BASE_LO`/`HI` (8 KiB units) and the window size in `VT_PRG_CTRL`
    before mapping bank numbers.
 5. Run `vt369 disasm <dump> --all --lint` to flag misaligned labels and inline data.
 6. Cross-check `$20xx` and `$4xxx` registers against [references](../../../docs/references.md).
@@ -40,6 +40,7 @@ question, propose the patch instead of editing silently.
 
 - Hardware register addresses, bitmasks, values and evidence tags go in `regs/<concern>.toml`.
   Run `python3 tools/regs.py generate` instead of editing generated `src/inc/` files.
+- Mark dump findings `dump`, cite the dump's R-number and leave out program logic ([dumps](../../../docs/dumps.md)).
 - RAM layouts live only in `disasm/<board>/*_ram.inc` (or `disasm/vt369/` for on-die ROMs).
 - Code and data ranges or labels go in `disasm/<board>/<segment>.info`.
 - New banks add a `disasm/<board>/<segment>.info` file and a row in [disasm/README.md](../../../disasm/README.md).

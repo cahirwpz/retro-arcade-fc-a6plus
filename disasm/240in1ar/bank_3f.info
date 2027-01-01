@@ -1,5 +1,6 @@
 # 240in1ar bank $3F (file 0x07E000-0x07FFFF -> CPU $E000-$FFFF)
 # Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: video modes, raster split start, and OAM, nametable and palette DMA.
 
 GLOBAL {
     CPU         "6502";

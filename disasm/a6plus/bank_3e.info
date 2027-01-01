@@ -1,5 +1,6 @@
 # Bank $3E (file 0x07C000-0x07DFFF -> CPU $C000-$DFFF)
-# cc65 TF-card loader fixed penultimate bank (LCD init and main()).
+# cc65 TF-card loader fixed penultimate bank (LCD init,
+# UART, main() and the /GAMES screens).
 
 GLOBAL {
     CPU         "6502";

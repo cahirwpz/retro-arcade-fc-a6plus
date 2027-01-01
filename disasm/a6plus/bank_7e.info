@@ -1,5 +1,6 @@
 # Bank $7E (file 0x0FC000-0x0FDFFF -> CPU $C000-$DFFF)
 # Fixed penultimate 8 KiB bank in the 512 KiB menu window (VT_BASE=$0040).
+# Menu drawing helpers, bit-banged I2C primitives and menu tables.
 
 GLOBAL {
     CPU         "6502";

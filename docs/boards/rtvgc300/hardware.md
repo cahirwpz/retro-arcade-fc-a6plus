@@ -3,7 +3,7 @@
 Hardware seen in the `rtvgc300` dump (R21), whose PCB is marked VT389.
 Do not assume these [vt389.toml](../../../hwref/regs/vt389.toml) registers exist on an A6Plus.
 
-The routines behind these facts are labelled in [disasm/rtvgc300](../../../disasm/README.md).
+The routines behind these facts are labelled in [disasm/rtvgc300](../../../disasm/rtvgc300).
 Nothing on this page is tested on a console.
 
 ## Memory DMA

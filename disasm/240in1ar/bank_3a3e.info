@@ -1,6 +1,7 @@
 # 240in1ar bank $3A3E (file 0x747C000-0x747DFFF -> CPU $C000-$DFFF)
 # Plain 6502 code on an opcode-swapped board.
 # Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: touch-panel ADC reads.
 
 GLOBAL {
     CPU         "6502_plain";

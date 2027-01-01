@@ -1,5 +1,6 @@
 # rtvgc300 bank $827 (file 0x104E000-0x104FFFF -> CPU $E000-$FFFF)
 # Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: OAM and palette DMA, IRQ, UART receive and transmit, and the power key.
 
 GLOBAL {
     CPU         "6502";

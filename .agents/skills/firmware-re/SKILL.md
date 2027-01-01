@@ -43,7 +43,7 @@ question, propose the patch instead of editing silently.
 - Mark dump findings `dump`, cite the dump's R-number and leave out program logic ([dumps](../../../docs/dumps.md)).
 - RAM layouts live only in `disasm/<board>/*_ram.inc` (or `disasm/vt369/` for on-die ROMs).
 - Code and data ranges or labels go in `disasm/<board>/<segment>.info`.
-- New banks add a `disasm/<board>/<segment>.info` file and a row in [disasm/README.md](../../../disasm/README.md).
+- New banks add a `disasm/<board>/<segment>.info` file, whose header says what it shows.
 - Shared SoC facts go in `docs/`; board facts go in `docs/boards/<board>/`; open items go in [todo](../../../docs/todo.md).
 
 When a finding changes an earlier claim, search `disasm/` and `docs/`

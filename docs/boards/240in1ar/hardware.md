@@ -3,7 +3,7 @@
 Hardware seen in the `240in1ar` dump (R19), a VT369 board with 128 MiB of parallel flash.
 Shared behavior lives in [video](../../video.md), [banking](../../banking.md) and [peripherals](../../peripherals.md).
 
-The routines behind these facts are labelled in [disasm/240in1ar](../../../disasm/README.md).
+The routines behind these facts are labelled in [disasm/240in1ar](../../../disasm/240in1ar).
 Nothing on this page is tested on a console.
 
 - **Touch panel:** A four-wire resistive panel sits on Port D bits 0–3.

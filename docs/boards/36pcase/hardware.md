@@ -3,7 +3,7 @@
 Hardware seen in the `36pcase` dump (R20), a VT369 board with 2 MiB of SPI flash.
 Shared behavior lives in [video](../../video.md) and [banking](../../banking.md).
 
-The routines behind these facts are labelled in [disasm/36pcase](../../../disasm/README.md).
+The routines behind these facts are labelled in [disasm/36pcase](../../../disasm/36pcase).
 Nothing on this page is tested on a console.
 
 Most code uses the D1/D4 opcode swap, but the menu runs plain 6502 code.

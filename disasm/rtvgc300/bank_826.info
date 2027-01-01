@@ -1,5 +1,6 @@
 # rtvgc300 bank $826 (file 0x104C000-0x104DFFF -> CPU $C000-$DFFF)
 # Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: SPU start sequence.
 
 GLOBAL {
     CPU         "6502";

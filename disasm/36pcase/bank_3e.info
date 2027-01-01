@@ -1,6 +1,7 @@
 # 36pcase bank $3E (file 0x07C000-0x07DFFF -> CPU $C000-$DFFF)
 # Plain 6502 code on an opcode-swapped board.
 # Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: 16-bit nametables, planar sprites, video modes, DMA and ROM mapped at $6000.
 
 GLOBAL {
     CPU         "6502_plain";

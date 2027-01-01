@@ -1,5 +1,6 @@
 # Bank $7F (file 0x0FE000-0x0FFFFF -> CPU $E000-$FFFF)
 # Stock menu fixed upper bank (entered from bank_3e with VT_BASE=$0040 -> 0x080000).
+# Menu entry, I2C transfers, math helpers and LCD init.
 
 GLOBAL {
     CPU         "6502";

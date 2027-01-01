@@ -1,5 +1,6 @@
 # 240in1ar bank $43F (file 0x87E000-0x87FFFF -> CPU $E000-$FFFF)
 # Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: serial output port.
 
 GLOBAL {
     CPU         "6502";

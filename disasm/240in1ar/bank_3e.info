@@ -1,5 +1,6 @@
 # 240in1ar bank $3E (file 0x07C000-0x07DFFF -> CPU $C000-$DFFF)
 # Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: raster split interrupt.
 
 GLOBAL {
     CPU         "6502";

@@ -18,88 +18,166 @@ SWAPS: dict[str, tuple[tuple[int, int], ...]] = {
     "d4_d5_d1_d2": ((4, 5), (1, 2)),
 }
 
-# Operand bytes per addressing mode.
+
+@dataclass(frozen=True)
+class Mode:
+    operand_bytes: int
+    stand_in: int | None = None  # 6502 opcode that da65 reads in place of an SPU one
+
+
+@dataclass(frozen=True)
+class Mnemonic:
+    opcodes: dict[str, int]  # by addressing mode
+    sets: str = ""  # register that gets a new value; shifts only do so in mode acc
+
+
+def _mnemonic(sets: str = "", **opcodes: int) -> Mnemonic:
+    return Mnemonic(opcodes, sets)
+
+
 MODES = {
-    **dict.fromkeys(("imp", "acc"), 0),
-    **dict.fromkeys(("imm", "zp", "zpx", "zpy", "izx", "izy", "rel"), 1),
-    **dict.fromkeys(("abs", "abx", "aby", "ind"), 2),
+    "imp": Mode(0, stand_in=0xEA),
+    "acc": Mode(0),
+    "imm": Mode(1),
+    "zp": Mode(1),
+    "zpx": Mode(1),
+    "zpy": Mode(1),
+    "izx": Mode(1),
+    "izy": Mode(1, stand_in=0xB1),
+    "rel": Mode(1, stand_in=0x50),
+    "abs": Mode(2, stand_in=0x6D),
+    "abx": Mode(2, stand_in=0xBD),
+    "aby": Mode(2, stand_in=0xB9),
+    "ind": Mode(2),
 }
-# The 151 documented opcodes: mnemonic, then mode:opcode pairs.
-_DOCUMENTED = """
-adc imm:69 zp:65 zpx:75 abs:6d abx:7d aby:79 izx:61 izy:71
-and imm:29 zp:25 zpx:35 abs:2d abx:3d aby:39 izx:21 izy:31
-asl acc:0a zp:06 zpx:16 abs:0e abx:1e
-bcc rel:90
-bcs rel:b0
-beq rel:f0
-bit zp:24 abs:2c
-bmi rel:30
-bne rel:d0
-bpl rel:10
-brk imp:00
-bvc rel:50
-bvs rel:70
-clc imp:18
-cld imp:d8
-cli imp:58
-clv imp:b8
-cmp imm:c9 zp:c5 zpx:d5 abs:cd abx:dd aby:d9 izx:c1 izy:d1
-cpx imm:e0 zp:e4 abs:ec
-cpy imm:c0 zp:c4 abs:cc
-dec zp:c6 zpx:d6 abs:ce abx:de
-dex imp:ca
-dey imp:88
-eor imm:49 zp:45 zpx:55 abs:4d abx:5d aby:59 izx:41 izy:51
-inc zp:e6 zpx:f6 abs:ee abx:fe
-inx imp:e8
-iny imp:c8
-jmp abs:4c ind:6c
-jsr abs:20
-lda imm:a9 zp:a5 zpx:b5 abs:ad abx:bd aby:b9 izx:a1 izy:b1
-ldx imm:a2 zp:a6 zpy:b6 abs:ae aby:be
-ldy imm:a0 zp:a4 zpx:b4 abs:ac abx:bc
-lsr acc:4a zp:46 zpx:56 abs:4e abx:5e
-nop imp:ea
-ora imm:09 zp:05 zpx:15 abs:0d abx:1d aby:19 izx:01 izy:11
-pha imp:48
-php imp:08
-pla imp:68
-plp imp:28
-rol acc:2a zp:26 zpx:36 abs:2e abx:3e
-ror acc:6a zp:66 zpx:76 abs:6e abx:7e
-rti imp:40
-rts imp:60
-sbc imm:e9 zp:e5 zpx:f5 abs:ed abx:fd aby:f9 izx:e1 izy:f1
-sec imp:38
-sed imp:f8
-sei imp:78
-sta zp:85 zpx:95 abs:8d abx:9d aby:99 izx:81 izy:91
-stx zp:86 zpy:96 abs:8e
-sty zp:84 zpx:94 abs:8c
-tax imp:aa
-tay imp:a8
-tsx imp:ba
-txa imp:8a
-txs imp:9a
-tya imp:98
-"""
+# The documented 6502 instruction set
+MNEMONICS = {
+    "adc": _mnemonic(
+        sets="a",
+        imm=0x69,
+        zp=0x65,
+        zpx=0x75,
+        abs=0x6D,
+        abx=0x7D,
+        aby=0x79,
+        izx=0x61,
+        izy=0x71,
+    ),
+    "and": _mnemonic(
+        sets="a",
+        imm=0x29,
+        zp=0x25,
+        zpx=0x35,
+        abs=0x2D,
+        abx=0x3D,
+        aby=0x39,
+        izx=0x21,
+        izy=0x31,
+    ),
+    "asl": _mnemonic(acc=0x0A, zp=0x06, zpx=0x16, abs=0x0E, abx=0x1E),
+    "bcc": _mnemonic(rel=0x90),
+    "bcs": _mnemonic(rel=0xB0),
+    "beq": _mnemonic(rel=0xF0),
+    "bit": _mnemonic(zp=0x24, abs=0x2C),
+    "bmi": _mnemonic(rel=0x30),
+    "bne": _mnemonic(rel=0xD0),
+    "bpl": _mnemonic(rel=0x10),
+    "brk": _mnemonic(imp=0x00),
+    "bvc": _mnemonic(rel=0x50),
+    "bvs": _mnemonic(rel=0x70),
+    "clc": _mnemonic(imp=0x18),
+    "cld": _mnemonic(imp=0xD8),
+    "cli": _mnemonic(imp=0x58),
+    "clv": _mnemonic(imp=0xB8),
+    "cmp": _mnemonic(
+        imm=0xC9, zp=0xC5, zpx=0xD5, abs=0xCD, abx=0xDD, aby=0xD9, izx=0xC1, izy=0xD1
+    ),
+    "cpx": _mnemonic(imm=0xE0, zp=0xE4, abs=0xEC),
+    "cpy": _mnemonic(imm=0xC0, zp=0xC4, abs=0xCC),
+    "dec": _mnemonic(zp=0xC6, zpx=0xD6, abs=0xCE, abx=0xDE),
+    "dex": _mnemonic(sets="x", imp=0xCA),
+    "dey": _mnemonic(sets="y", imp=0x88),
+    "eor": _mnemonic(
+        sets="a",
+        imm=0x49,
+        zp=0x45,
+        zpx=0x55,
+        abs=0x4D,
+        abx=0x5D,
+        aby=0x59,
+        izx=0x41,
+        izy=0x51,
+    ),
+    "inc": _mnemonic(zp=0xE6, zpx=0xF6, abs=0xEE, abx=0xFE),
+    "inx": _mnemonic(sets="x", imp=0xE8),
+    "iny": _mnemonic(sets="y", imp=0xC8),
+    "jmp": _mnemonic(abs=0x4C, ind=0x6C),
+    "jsr": _mnemonic(abs=0x20),
+    "lda": _mnemonic(
+        sets="a",
+        imm=0xA9,
+        zp=0xA5,
+        zpx=0xB5,
+        abs=0xAD,
+        abx=0xBD,
+        aby=0xB9,
+        izx=0xA1,
+        izy=0xB1,
+    ),
+    "ldx": _mnemonic(sets="x", imm=0xA2, zp=0xA6, zpy=0xB6, abs=0xAE, aby=0xBE),
+    "ldy": _mnemonic(sets="y", imm=0xA0, zp=0xA4, zpx=0xB4, abs=0xAC, abx=0xBC),
+    "lsr": _mnemonic(acc=0x4A, zp=0x46, zpx=0x56, abs=0x4E, abx=0x5E),
+    "nop": _mnemonic(imp=0xEA),
+    "ora": _mnemonic(
+        sets="a",
+        imm=0x09,
+        zp=0x05,
+        zpx=0x15,
+        abs=0x0D,
+        abx=0x1D,
+        aby=0x19,
+        izx=0x01,
+        izy=0x11,
+    ),
+    "pha": _mnemonic(imp=0x48),
+    "php": _mnemonic(imp=0x08),
+    "pla": _mnemonic(sets="a", imp=0x68),
+    "plp": _mnemonic(imp=0x28),
+    "rol": _mnemonic(acc=0x2A, zp=0x26, zpx=0x36, abs=0x2E, abx=0x3E),
+    "ror": _mnemonic(acc=0x6A, zp=0x66, zpx=0x76, abs=0x6E, abx=0x7E),
+    "rti": _mnemonic(imp=0x40),
+    "rts": _mnemonic(imp=0x60),
+    "sbc": _mnemonic(
+        sets="a",
+        imm=0xE9,
+        zp=0xE5,
+        zpx=0xF5,
+        abs=0xED,
+        abx=0xFD,
+        aby=0xF9,
+        izx=0xE1,
+        izy=0xF1,
+    ),
+    "sec": _mnemonic(imp=0x38),
+    "sed": _mnemonic(imp=0xF8),
+    "sei": _mnemonic(imp=0x78),
+    "sta": _mnemonic(
+        zp=0x85, zpx=0x95, abs=0x8D, abx=0x9D, aby=0x99, izx=0x81, izy=0x91
+    ),
+    "stx": _mnemonic(zp=0x86, zpy=0x96, abs=0x8E),
+    "sty": _mnemonic(zp=0x84, zpx=0x94, abs=0x8C),
+    "tax": _mnemonic(sets="x", imp=0xAA),
+    "tay": _mnemonic(sets="y", imp=0xA8),
+    "tsx": _mnemonic(sets="x", imp=0xBA),
+    "txa": _mnemonic(sets="a", imp=0x8A),
+    "txs": _mnemonic(imp=0x9A),
+    "tya": _mnemonic(sets="a", imp=0x98),
+}
 # opcode: (mnemonic, addressing mode)
 OPCODES: dict[int, tuple[str, str]] = {
-    int(code, 16): (name, mode)
-    for name, *forms in (line.split() for line in _DOCUMENTED.split("\n") if line)
-    for mode, code in (form.split(":") for form in forms)
-}
-
-# 6502 opcode with the length and operand of each SPU addressing mode, for da65
-_STAND_INS = {"imp": 0xEA, "rel": 0x50, "abs": 0x6D}
-_STAND_INS |= {"izy": 0xB1, "aby": 0xB9, "abx": 0xBD}
-
-# Register that each mnemonic overwrites; shifts only do so in accumulator mode.
-_SETS = {
-    **dict.fromkeys(("lda", "adc", "sbc", "and", "ora", "eor", "pla"), "a"),
-    **dict.fromkeys(("txa", "tya"), "a"),
-    **dict.fromkeys(("ldx", "tax", "tsx", "inx", "dex"), "x"),
-    **dict.fromkeys(("ldy", "tay", "iny", "dey"), "y"),
+    opcode: (name, mode)
+    for name, mnemonic in MNEMONICS.items()
+    for mode, opcode in mnemonic.opcodes.items()
 }
 
 
@@ -115,7 +193,7 @@ def spu_ops() -> tuple[spuisa.SpuOp, ...]:
 @functools.cache
 def spu_opcodes() -> dict[int, tuple[int, str]]:
     """Map each SPU opcode to (6502 stand-in, macro name)."""
-    return {op.opcode: (_STAND_INS[op.mode], op.name) for op in spu_ops()}
+    return {op.opcode: (MODES[op.mode].stand_in, op.name) for op in spu_ops()}
 
 
 @dataclass(frozen=True)
@@ -127,14 +205,14 @@ class Instruction:
 
     @property
     def end(self) -> int:
-        return self.offset + 1 + MODES[self.mode]
+        return self.offset + 1 + MODES[self.mode].operand_bytes
 
     @property
     def sets(self) -> str:
         """The register this instruction overwrites: "a", "x", "y" or nothing."""
         if self.mnemonic.startswith("spu_"):
             return next(op.sets for op in spu_ops() if op.name == self.mnemonic)
-        return "a" if self.mode == "acc" else _SETS.get(self.mnemonic, "")
+        return "a" if self.mode == "acc" else MNEMONICS[self.mnemonic].sets
 
 
 def swap_opcode(byte: int, swap_name: str) -> int:
@@ -149,15 +227,14 @@ def swap_opcode(byte: int, swap_name: str) -> int:
 
 def length(opcode: int) -> int:
     """Instruction length; da65 emits undocumented opcodes as one byte."""
-    return 1 + (MODES[OPCODES[opcode][1]] if opcode in OPCODES else 0)
+    return 1 + MODES[OPCODES[opcode][1]].operand_bytes if opcode in OPCODES else 1
 
 
 def encodings(mnemonic: str, swap_name: str = "none") -> dict[str, int]:
     """Return {mode: opcode byte as stored in the dump} for one mnemonic."""
     return {
         mode: swap_opcode(op, swap_name)
-        for op, (name, mode) in OPCODES.items()
-        if name == mnemonic
+        for mode, op in MNEMONICS[mnemonic].opcodes.items()
     }
 
 
@@ -178,7 +255,7 @@ def decoder(
         form = table.get(data[offset]) if offset < len(data) else None
         if form is None:
             return None
-        end = offset + 1 + MODES[form[1]]
+        end = offset + 1 + MODES[form[1]].operand_bytes
         if end > len(data):
             return None
         return Instruction(

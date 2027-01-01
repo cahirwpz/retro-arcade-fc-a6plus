@@ -19,7 +19,7 @@ Runnable verification probes live in [src](../src/README.md).
 
 ## Video
 
-- [ ] Check whether 64-sprite mode leaves enough time for [ROM sprites](sprites.md#caveats).
+- [ ] Check whether 64-sprite mode leaves enough time for [ROM sprites](boards/a6plus/hardware.md#flash-speed-limits) on the A6Plus.
 - [ ] Test VT03 planar 4bpp tiles and sprites.
 - [ ] Confirm `VT_VID2_EXT` gates `VT_WIN_CGRAM_SPR` aliasing on silicon, and identify `VT_VID2_BIT1`.
 - [ ] Check whether `VT_VID2_BIT4` mutes the APU on silicon.

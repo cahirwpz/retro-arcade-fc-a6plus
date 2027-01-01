@@ -60,6 +60,4 @@ Firmware dumps test both flags to select a [palette DMA path](vram.md#ntsc-palet
 [R3]: ../hwref/sources.toml "NESdev VTxx / VT02+ / VT03 docs"
 [R13]: ../hwref/sources.toml "VRT VT18 Data Sheet Rev A9"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
-[R19]: ../hwref/sources.toml "240in1ar reference flash dump"
-[R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"
 [R27]: ../hwref/sources.toml "A6Plus console runs"

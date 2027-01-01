@@ -97,7 +97,7 @@ def pack_rgb555(r5, g5, b5):  # 5-bit channels 0..31 -> (lo, hi)
 ## Caveats
 
 - Other modes come from [reference dumps](references.md#reference-dumps) ([R19]–[R21]), MAME ([R1]) and [R14].
-  The A6Plus showed correct 4bpp and 8bpp BG from ROM, but [broken ROM sprites](sprites.md#caveats) ([R27]).
+  The A6Plus showed correct 4bpp and 8bpp BG from ROM ([R27]).
 - The split palette is RGB555 on the A6Plus ([R27]).
   VT18 [R13] and [R1] use 12-bit YUV instead.
 - The VT03 setting `VT_PPU_MODE1 = $85` left sprites 8 pixels wide on the A6Plus ([R27]).
@@ -108,7 +108,6 @@ def pack_rgb555(r5, g5, b5):  # 5-bit channels 0..31 -> (lo, hi)
 [R3]: ../hwref/sources.toml "NESdev VTxx / VT02+ / VT03 docs"
 [R13]: ../hwref/sources.toml "VRT VT18 Data Sheet Rev A9"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
-[R16]: ../hwref/sources.toml "A6Plus reference flash dump"
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
 [R20]: ../hwref/sources.toml "36pcase reference flash dump"
 [R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"

@@ -50,7 +50,7 @@ VT_CPU_NES     = VT_CPU_EXT2421 | VT_CPU_EXT_EN               ; $21
 
 ; --- VT_XIP_BUS_CTRL ($411F) ---
 ; Stock launch value is $12.
-VT_XIP_BUS_CPU2X = %00000001 ; bit 0: CPU clock x2 vs. PPU/APU (R14); hangs the A6Plus (R27), set for ROM sprites in R20
+VT_XIP_BUS_CPU2X = %00000001 ; bit 0: CPU clock x2 vs. PPU/APU (R14); set for ROM sprites in R20, but hangs the A6Plus board (R27)
 VT_XIP_BUS_BIT1  = %00000010 ; bit 1: set at SPI NOR handoff; clearing it changed nothing (R27; role unknown)
 VT_XIP_BUS_EN    = %00010000 ; bit 4: XIP on; cleared around manual SPI (ram_0800)
 

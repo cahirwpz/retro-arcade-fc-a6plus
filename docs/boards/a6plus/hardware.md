@@ -29,6 +29,21 @@ Verify VT369 extensions on live silicon; emulators do not guarantee real hardwar
   All 185 built-in games use 2bpp NES mode; only the loader uses packed 4bpp sprites ([sprites](../../sprites.md)).
 - **Debug and storage:** Live-verified [SDHC read/write DMA](../../sd-dma.md) and dump-derived debug [UART](../../uart.md) TX.
 
+## Flash speed limits
+
+Two findings probably come from this board's SPI flash, not from the VT369 (strong inference).
+
+- **ROM sprites fail in 128-sprite mode (`observed`, [R27]):** Every tested size and depth loses data.
+  Store 4bpp tiles in NTRAM, as the stock loader does in 64-sprite mode ([sprites](../../sprites.md)).
+- **`VT_XIP_BUS_CPU2X` hangs the console (`observed`, [R27]):** Leave it clear.
+  Another SPI board ([R20]) sets it before games with ROM sprites.
+
+Flash seems to deliver one 16-bit word per two sprite fetches.
+Every second word is then lost.
+A `16×16` 4bpp line shows words `old, 0, 0, 2`, where `old` is left over from the previous sprite.
+
+`VT_XIP_BUS_BIT1`, `VT_CPU_5MHZ` and `VT_CPU_EXT2421` make no difference.
+
 ## Silicon ID and board notes
 
 MAME (`a6plus`, [R1]) selects the VT369 SoC model.
@@ -50,3 +65,5 @@ For specimen LCD and flash comparisons, see [panel](panel.md) and [firmware](fir
 [R5]: ../../../hwref/sources.toml "A6 Plus retail listing"
 [R16]: ../../../hwref/sources.toml "A6Plus reference flash dump"
 [R17]: ../../../hwref/sources.toml "A6Plus on-die ROM dump"
+[R20]: ../../../hwref/sources.toml "36pcase reference flash dump"
+[R27]: ../../../hwref/sources.toml "A6Plus console runs"

@@ -13,9 +13,6 @@ Runnable verification probes live in [src](../src/README.md).
 - [ ] Test `VT_WRAM` ROM-bank mapping for all four `VT_CPU_EXT2421`/`VT_PRG_XRWB` pairs ([banking](banking.md)).
 - [ ] Test bulk OAM DMA and the `VT_DMA_LEN_*` lengths other than 32 and 256.
   Also test `VT_DMA_EXT` values `$00–$03` and whether [NTSC palette DMA](vram.md#ntsc-palette-dma) is off by one.
-- [ ] Check whether legacy VT03 second-APU ports (`$4020–$4035`) output audio, also alongside DMA.
-  The first try ([R27]) was silent, with the second DAC off.
-  `tester` test 7 now enables it with `$4030` bit 3 (VT18, [R13]).
 - [ ] Probe `VT_EXT_ROM_BANK`, and find why `VT_XIP_BUS_CPU2X` hangs the A6Plus.
 - [ ] Probe CHR-RAM bits (`VT_BANK_CHRRAM`, `VT_MAPPER_CHRRAM`), `VT_PRG_IRQ_HSYNC` and the `VT_CPU_EXT2421` [IRQ](irq.md) delay.
 
@@ -43,6 +40,4 @@ Runnable verification probes live in [src](../src/README.md).
 - [ ] Tap Port A bit 7 to determine [UART](uart.md) baud rate, divider formula and clock (`$7B`/`$05`).
 - [ ] Confirm `W25Q64JV` JEDEC RDID (`EF 40 17`) and test external 24C16 TF-slot [recovery](recovery.md).
 
-[R13]: ../hwref/sources.toml "VRT VT18 Data Sheet Rev A9"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
-[R27]: ../hwref/sources.toml "A6Plus console runs"

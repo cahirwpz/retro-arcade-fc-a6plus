@@ -70,6 +70,7 @@ DMA to extended palette addresses `$3C00` and `$3E00` needs no workaround in ref
   VT18 ([R13]) stopped shorter DMAs at `N`-byte boundaries, and dumps align 32/64/128-byte transfers.
   Align shorter source buffers to `N` bytes until silicon tests confirm otherwise.
 - Legacy VT03 second-APU ports (`$4020–$4035`) overlap `VT_DMA_SRC_LO` and `VT_DMA_CTRL`; keep them untouched during DMA.
+  They are silent on the A6Plus, even with their DAC on ([R27]).
 
 [R1]: ../hwref/sources.toml "MAME VT369 driver"
 [R13]: ../hwref/sources.toml "VRT VT18 Data Sheet Rev A9"

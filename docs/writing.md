@@ -20,9 +20,10 @@ Keep `docs/` self-sufficient as reference and explanation.
 Lead each technical page with the hardware mental model, data format and clean workflow.
 Place dump-vs-emulator divergences and open verification items in a bottom `Caveats` or `Verification` section.
 
-- Use GitHub-rendered Mermaid diagrams only for multi-bus topology and branching flows.
+- Use GitHub-rendered Mermaid diagrams only for block topology and branching flows, never memory maps.
+- Use vertical ASCII memory maps covering the full address space (including unmapped gaps) and backing storage.
 - Use short Python pseudocode for deterministic address-translation or bit-composition algorithms.
-- Use compact ASCII diagrams for bitfields, byte layouts and memory tables.
+- Use compact ASCII diagrams for bitfields and byte layouts.
 - Use short `ca65` snippets when write order or polling loops matter.
 
 ## Symbols, sources and evidence

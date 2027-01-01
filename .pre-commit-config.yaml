@@ -46,6 +46,13 @@ repos:
         language: system
         types: [markdown]
 
+      - id: pins
+        name: pins
+        entry: .venv/bin/python3 checks/pins.py
+        language: system
+        files: ^(setup/Makefile|setup/install/.*\.sh|requirements\.txt)$
+        pass_filenames: false
+
       - id: hwref-check
         name: hwref-check
         entry: .venv/bin/python3 tools/hwref.py check

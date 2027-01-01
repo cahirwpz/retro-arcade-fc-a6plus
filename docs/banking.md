@@ -7,11 +7,23 @@ Register definitions live in [vt_banking.toml](../hwref/regs/vt_banking.toml), [
 
 Three nested layers translate CPU and PPU bank numbers into linear SPI NOR flash addresses:
 
-```mermaid
-flowchart LR
-  MMC3["MMC3 writes to PRG_ROM\n(when VT_PRG_XRWB = 0)"] --> OB["OneBus window & slots\nVT_PRG_CTRL, VT_PRG_BANK0..3\nVT_CHR_OUTER/MASK, VT_CHR_BANK0..5"]
-  OB --> BASE["Outer base (VT_BASE_LO/HI)\n+ additive 8 KiB offset"]
-  BASE --> FLASH["Linear SPI NOR flash\n(PRG, CHR and SPU extdata)"]
+```python
+vt_base = (VT_BASE_HI << 8) | VT_BASE_LO  # additive offset in 8 KiB units
+
+def prg_flash_addr(cpu_addr):  # cpu_addr in $8000..$FFFF
+    slots = [
+        VT_PRG_BANK0,
+        VT_PRG_BANK1,
+        VT_PRG_BANK2 if (VT_PRG_CTRL & VT_PRG_PQ2EN) else 0xFE,
+        0xFF,  # $E000..$FFFF stays fixed to the last bank in the window
+    ]
+    if VT_BANK_MODE & VT_BANK_PDEC:
+        slots[0], slots[2] = slots[2], slots[0]
+    win_mask = {0: 0x3F, 1: 0x1F, 2: 0x0F, 3: 0x07,
+                4: 0x03, 5: 0x01, 6: 0x00, 7: 0xFF}[VT_PRG_CTRL & 7]
+    inner = slots[(cpu_addr >> 13) & 3]
+    bank_8k = ((VT_BANK_OUTER & 0xF0) << 4) | (VT_PRG_BANK3 & ~win_mask) | (inner & win_mask)
+    return (vt_base + bank_8k) * 0x2000 + (cpu_addr & 0x1FFF)
 ```
 
 1. **Outer base (`VT_BASE`):** A 16-bit additive offset in 8 KiB units (`VT_BASE_LO`/`VT_BASE_HI`).
@@ -25,7 +37,16 @@ flowchart LR
 ## CHR banking and shared PRG/CHR
 
 OneBus treats PRG and CHR as views into one linear ROM space.
-MMC3-style inner banks (`VT_CHR_BANK0–5`) combine with `VT_CHR_OUTER` and `VT_CHR_MASK`.
+MMC3-style inner banks (`VT_CHR_BANK0–5`) combine with `VT_CHR_OUTER` and `VT_CHR_MASK`:
+
+```python
+def chr_flash_addr(ppu_addr, inner_1k):  # inner_1k from VT_CHR_BANK0..5
+    chr_mask = {0: 0xFF, 1: 0x7F, 2: 0x3F,
+                4: 0x1F, 5: 0x0F, 6: 0x07}[VT_CHR_MASK & 7]
+    outer_hi = ((VT_BANK_OUTER & 0x0F) << 11) | ((VT_CHR_OUTER & 0x70) << 4)
+    bank_1k = outer_hi | ((VT_CHR_MASK & 0xF8) & ~chr_mask) | (inner_1k & chr_mask)
+    return vt_base * 0x2000 + bank_1k * 0x400 + (ppu_addr & 0x03FF)
+```
 
 - **Separate CHR ROM:** Write `$00` to `VT_CHR_OUTER` and `$24` to `VT_CHR_MASK` for 32+32 KiB.
   Here `$24` selects a 32 KiB window (`VT_CHR_32K`) starting at 1 KiB bank `$20`.

@@ -27,14 +27,19 @@ Check both direct and indexed 6502 writes (`abs`, `abs,X`, `abs,Y`) before
 claiming a register is unused. Confirm raw hits are real code, not tile
 or table bytes.
 
-Start a new dump with `tools/survey.py` and its views.
+Start a new dump with `tools/survey.py DUMP --view values --reg REG`.
+Skip `internal.bin` and SD `.img` files during flash surveys.
 Name register values with `tools/hwref.py decode`.
-Use `tools/disasm.py --offset` (or `--cpu vt3xx_spu` for SPU code) before adding a `.info` map.
+
+Use `tools/disasm.py DUMP --offset OFF --size N --start-addr ADDR` (or `--cpu vt3xx_spu`) before adding a `.info` map.
+Treat VRT predecessor PDFs in gitignored `private/vrt/` as hypotheses only.
+Verify every PDF claim against VT369 dumps before documenting.
 
 ## Promoting findings
 
 Record confirmed discoveries in their single owner file. After a read-only
 question, propose the patch instead of editing silently.
+When disassembly updates `docs/`, fold its labels, ranges and register values into `disasm/` and `hwref/` together.
 
 - Hardware register addresses, bitmasks, values and evidence tags go in `hwref/regs/<concern>.toml`.
   Run `python3 tools/hwref.py generate` instead of editing generated `src/inc/` files.

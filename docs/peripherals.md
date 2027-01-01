@@ -7,7 +7,7 @@ Register definitions live in [vt_adc.toml](../hwref/regs/vt_adc.toml), [vt_seria
 ## Analog input (touch and battery sense)
 
 `240in1ar` ([R19]) reads a 4-wire resistive touch panel on Port D (`$39` X, `$38` Y).
-`rtvgc300` ([R21]) reads channel `$38` to monitor battery supply voltage.
+`rtvgc300` (VT389, [R21]) reads channel `$38` to monitor battery supply voltage.
 
 1. Write `$06` or `$07` (undecoded setup) to `VT_ADC_SETUP0`, then select the channel in `VT_ADC_CHANNEL`.
 2. Write `VT_ADC_EN` (`$01`) to `VT_ADC_CTRL`, pause briefly, then write `VT_ADC_EN | VT_ADC_START` (`$05`).

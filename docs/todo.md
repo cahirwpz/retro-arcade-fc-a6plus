@@ -40,7 +40,7 @@ Runnable verification probes live in [src](../src/README.md).
 - [ ] Match printed A6Plus buttons to `JOY1` pad bits (owner reports a mismatch).
 - [ ] Measure A6Plus [panel](boards/a6plus/panel.md) supply, backlight, FPC pinout, bus width/polarity and panel ID.
 - [ ] Check whether `VT_SYS_41B3`/`41B4` set A6Plus volume, and read the [ADC](peripherals.md).
-- [ ] Tap Port A bit 7 to confirm [UART](uart.md) `115200 8N1` baud rate and crystal (`$057B`).
+- [ ] Tap Port A bit 7 to determine [UART](uart.md) baud rate, divider formula and clock (`$7B`/`$05`).
 - [ ] Confirm `W25Q64JV` JEDEC RDID (`EF 40 17`) and test external 24C16 TF-slot [recovery](recovery.md).
 
 [R1]: ../hwref/sources.toml "MAME VT369 driver"

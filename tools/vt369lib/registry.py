@@ -79,6 +79,7 @@ CONSOLE_FIELDS: dict[str, tuple[Callable[[object], bool], str]] = {
         "expected a positive number or null",
     ),
     "sd_slot": (lambda v: isinstance(v, bool), "expected a boolean"),
+    # a separate copy-protection chip on the board, of any package
     "protection_ic": (lambda v: isinstance(v, bool), "expected a boolean"),
     "internal_rom": _one_of(VALID_INTERNAL_ROM),
     "features": (_is_features, "expected sorted, unique, valid feature names"),

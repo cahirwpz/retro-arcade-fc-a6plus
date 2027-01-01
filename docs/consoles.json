@@ -92,7 +92,7 @@
       "flash_bus": "spi",
       "flash_mib": 8,
       "sd_slot": true,
-      "protection_ic": false,
+      "protection_ic": true,
       "internal_rom": "vt369_otp",
       "features": [
         "cpu5m",

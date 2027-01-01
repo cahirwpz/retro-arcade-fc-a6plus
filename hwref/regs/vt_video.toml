@@ -171,7 +171,7 @@ fields = [
   { mask = 0b0000_0010, name = "VT_VID2_BIT1", desc = "bit 1: usually set with b0; $18 (R19) and $0A (R16) differ (role unknown)", evidence = "dump", proof = ["R16", "R19"] },
   { mask = 0b0000_0100, name = "VT_VID2_NEW_SPR", desc = "bit 2: planar 512-byte sprite table (R1, R14, R19-R21)" },
   { mask = 0b0000_1000, name = "VT_VID2_EXT", desc = "bit 3: packed tiles + linear RGB555 palette (R14, R19, R20)" },
-  { mask = 0b0001_0000, name = "VT_VID2_BIT4", desc = "bit 4: set with SPU audio (R19) and by launchers; mutes the APU in R14", evidence = "emulator", proof = ["R14"] },
+  { mask = 0b0001_0000, name = "VT_VID2_BIT4", desc = "bit 4: set with SPU audio (R19) and by launchers (role unknown); mutes the APU in R14, but not in R27", evidence = "dump", proof = ["R19"] },
 ]
 
 [reg.VT_EXT_VID3]

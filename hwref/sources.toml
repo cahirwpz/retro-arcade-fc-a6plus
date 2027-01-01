@@ -181,7 +181,10 @@ shows = """
 `dumper`: PRG banking, flash reads, on-die ROM, SD commands and DMA, GPIO and pin-mux.
 `tester` 1-4 (`cpu.nes`): nametable and palette windows, CPU speed, mul/div, VRAM DMA.
 `tester` 5-6 (`video.nes`): RGB555, 4bpp/8bpp BG, NTRAM sprites, 128-sprite OAM, lost ROM sprite data.
-`tester` 8-9 (`spu.nes`): SPU start, vectors, RAM, timer clock, summer, ADPCM decoder and `spu_bra`.
+`tester` 7 (`spu.nes`): first APU plays with and without `VT_VID2_BIT4`.
+`tester` 8-9 (`spu.nes`): SPU start, vectors, RAM, timer clock, summer, ADPCM decoder, added opcodes,
+flash reads across a bank end and a tone on both DACs.
+`tester` 10 (`hw.nes`): pad bits of all buttons.
 Stock firmware: starts ROMs from `/GAMES` with code in the upper half of `VT_RAM`.
 A throwaway ROM: `VT_XIP_BUS_CPU2X` hangs the console."""
 

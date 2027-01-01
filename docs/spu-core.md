@@ -107,7 +107,8 @@ spu_irq:
 All commercial SPU dumps (`[R19]`–`[R22]`) use only registers in [spu.toml](../hwref/regs/spu.toml) (zero unlisted ports).
 Console runs ([R27]) diverge from [R1], NESdev ([R3]) and [R14]:
 
-- **Open checks:** Live DAC audio, `extdata` bank-end wrap ([R14]) vs. carry ([R1]) and `spu_ldabank_aby` ([todo](todo.md)).
+- **Open checks:** Each DAC alone and the added instructions not yet `observed` ([todo](todo.md)).
+- **Bank end:** `spu_ldabank_abx` carries into the next 64 KiB bank, as in [R1]; [R14] wraps.
 - **Clock and maps:** [R1] assumes 21.48 MHz; [R3] lists 2 KiB RAM and 4 KiB ROM.
   [R14] mirrors `VT_GPIO_B_*` at `SPU_GPIO_B_*`.
 - **Opcodes:** [R1] and [R14] treat `$80` (`spu_bra`) as a 2-byte `NOP`; [R1] swaps `plx`/`ply`.

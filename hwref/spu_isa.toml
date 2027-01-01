@@ -16,8 +16,8 @@ note = ["R1 and R14 decode $80 as a 2-byte NOP; the console branches."]
 [op.spu_phx]
 opcode = 0xC2
 mode = "imp"
-evidence = "dump"
-proof = ["R17"]
+evidence = "observed"
+proof = ["R17", "R27"]
 desc = "push X onto stack"
 
 [op.spu_phy]
@@ -31,8 +31,8 @@ desc = "push Y onto stack"
 opcode = 0x34
 mode = "imp"
 sets = "x"
-evidence = "dump"
-proof = ["R17"]
+evidence = "observed"
+proof = ["R17", "R27"]
 desc = "pull X from stack"
 note = [
   "R1 swaps $34 and $3C. R14 matches the stock ROM, whose IRQ handler pushes",
@@ -50,16 +50,16 @@ desc = "pull Y from stack"
 [op.spu_setdbk]
 opcode = 0x5A
 mode = "imp"
-evidence = "dump"
-proof = ["R17"]
+evidence = "observed"
+proof = ["R17", "R27"]
 desc = "databank = A (24-bit extdata bank)"
 
 [op.spu_getdbk]
 opcode = 0x7A
 mode = "imp"
 sets = "a"
-evidence = "dump"
-proof = ["R17"]
+evidence = "observed"
+proof = ["R17", "R27"]
 desc = "A = databank"
 
 [op.spu_adcx]
@@ -91,7 +91,7 @@ note = ["R14 only: a plain 6502 opcode in R1."]
 opcode = 0xBF
 mode = "abx"
 sets = "a"
-evidence = "emulator"
-proof = ["R1", "R14"]
+evidence = "observed"
+proof = ["R27"]
 desc = "A = extdata[((databank<<16) | addr) + X]"
-note = ["Past a 64 KiB bank end, R1 carries into the next bank and R14 wraps ($B7/$BF)."]
+note = ["Past a 64 KiB bank end, the console and R1 carry into the next bank; R14 wraps ($B7/$BF)."]

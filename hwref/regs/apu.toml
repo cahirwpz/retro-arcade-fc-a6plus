@@ -197,7 +197,8 @@ fields = [
 [reg.JOY1]
 addr = 0x4016
 access = "RW"
-evidence = "nes"
+evidence = "observed"
+proof = ["R27"]
 desc = "controller 1 strobe (W) / serial data (R)"
 
 [reg.JOY2_FRAME]

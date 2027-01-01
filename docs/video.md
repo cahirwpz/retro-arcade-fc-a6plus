@@ -101,7 +101,8 @@ def pack_rgb555(r5, g5, b5):  # 5-bit channels 0..31 -> (lo, hi)
 - The split palette is RGB555 on the A6Plus ([R27]).
   VT18 [R13] and [R1] use 12-bit YUV instead.
 - The VT03 setting `VT_PPU_MODE1 = $85` left sprites 8 pixels wide on the A6Plus ([R27]).
-- `VT_VID2_BIT1` is set in most dump recipes; `VT_VID2_BIT4` (APU mute in [R14]) and `VT_VID0_HIRES` remain [open](todo.md).
+- `VT_VID2_BIT1` is set in most dump recipes; `VT_VID2_BIT4` and `VT_VID0_HIRES` remain [open](todo.md).
+  `VT_VID2_BIT4` mutes the APU in [R14] but not on the A6Plus ([R27]).
 
 [NESdev pattern tables]: https://www.nesdev.org/wiki/PPU_pattern_tables "NESdev Wiki: PPU pattern tables"
 [R1]: ../hwref/sources.toml "MAME VT369 driver"

@@ -22,7 +22,9 @@ OneBus targets VT369 emulators and silicon; NROM and MMC3 also run in plain NES 
 Verify VT369 extensions on live silicon; emulators do not guarantee real hardware behavior.
 
 - **Controllers:** Loader, menu and self-test poll only `JOY1` and `JOY2_FRAME` (menu ORs bits 0 and 1).
-  No USB host or HID code exists; printed button-to-bit mapping is [open](../../todo.md).
+  No USB or HID code exists.
+- **Buttons (`observed`, [R27]):** B, R and Y send `BUTTON_A`; A and X send `BUTTON_B`.
+  L sends both; the D-pad, Select and Start match.
 - **Audio:** Stock firmware uses only the primary NES APU and holds the [SPU](../../spu.md) in reset.
   Four built-in games write VT03 second-APU ports (`$4020–$4035`), overlapping [VT DMA](../../vram.md).
 - **Display and video:** Stock firmware initializes the LCD and AV-out before launching your ROM ([init](init.md)).
@@ -31,16 +33,15 @@ Verify VT369 extensions on live silicon; emulators do not guarantee real hardwar
 
 ## Flash speed limits
 
-Two findings probably come from this board's SPI flash, not from the VT369 (strong inference).
+These probably come from the board's SPI flash, not the VT369 (strong inference).
 
 - **ROM sprites fail in 128-sprite mode (`observed`, [R27]):** Every tested size and depth loses data.
   Store 4bpp tiles in NTRAM, as the stock loader does in 64-sprite mode ([sprites](../../sprites.md)).
 - **`VT_XIP_BUS_CPU2X` hangs the console (`observed`, [R27]):** Leave it clear.
   Another SPI board ([R20]) sets it before games with ROM sprites.
 
-Flash seems to deliver one 16-bit word per two sprite fetches.
-Every second word is then lost.
-A `16×16` 4bpp line shows words `old, 0, 0, 2`, where `old` is left over from the previous sprite.
+Flash seems to deliver one word per two sprite fetches, losing every second word.
+A `16×16` 4bpp line shows words `old, 0, 0, 2`, where `old` comes from the previous sprite.
 
 `VT_XIP_BUS_BIT1`, `VT_CPU_5MHZ` and `VT_CPU_EXT2421` make no difference.
 

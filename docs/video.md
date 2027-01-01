@@ -30,6 +30,9 @@ Pad ROM tile sheets to **8 KiB banks** (`VT_TILE_BASE0–3`).
 Colour index `0` is always transparent (BG entry `0` is the backdrop).
 
 ```python
+# Flash byte offset for any packed BG or sprite tile
+flash_addr = (vt_base + tile_base) * 0x2000 + tile_index * (width * height * bpp // 8)
+
 def pack_4bpp(pixels, width, height):  # pixels[y][x] in 0..15 -> low nibble left
     out = bytearray()
     for y in range(height):
@@ -95,12 +98,13 @@ def pack_rgb555(r5, g5, b5):  # 5-bit channels 0..31 -> (lo, hi)
 
 - Extended video modes come from [reference dumps](references.md#reference-dumps) ([R16], [R19]–[R21]), MAME ([R1]) and [R14].
   Live silicon checks remain [open](todo.md).
-- Split-palette format differs across emulators (RGB555 in [R14]; 12-bit VT03 in [R1]).
+- Split-palette format differs across emulators (RGB555 in [R14]; 12-bit YUV in VT18 [R13] and [R1]).
 - `VT_VID2_BIT1` is set in most dump recipes; `VT_VID2_BIT4` (APU mute in [R14]) and `VT_VID0_HIRES` remain [open](todo.md).
 
 [NESdev pattern tables]: https://www.nesdev.org/wiki/PPU_pattern_tables "NESdev Wiki: PPU pattern tables"
 [R1]: ../hwref/sources.toml "MAME VT369 driver"
 [R3]: ../hwref/sources.toml "NESdev VTxx / VT02+ / VT03 docs"
+[R13]: ../hwref/sources.toml "VRT VT18 Data Sheet Rev A9"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
 [R16]: ../hwref/sources.toml "A6Plus reference flash dump"
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"

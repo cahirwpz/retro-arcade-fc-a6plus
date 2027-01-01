@@ -6,7 +6,7 @@ Private copies stay outside Git; SHA-1 identifies each one.
 R17 comes from the owner's console.
 The rest match hashes in the MAME driver ([R1](references.md#sources), 2026-12-31).
 
-<!-- begin generated from docs/consoles.json: dumps -->
+<!-- begin generated from hwref/sources.toml: dumps -->
 
 **Table 1.** Dumps cited as sources
 
@@ -24,10 +24,10 @@ The rest match hashes in the MAME driver ([R1](references.md#sources), 2026-12-3
 | R25 | `unk128vt` | VT369 | Flash | 4 MiB | `80b25e374a097d1b9380b7e64013d7ac0d5aa2ca` |
 | R26 | `gbox2020` | VT4FFX | Flash | 16 MiB | `9b272daccd8fe244c910f031466a4fedd83d5236` |
 
-<!-- end generated from docs/consoles.json: dumps -->
+<!-- end generated from hwref/sources.toml: dumps -->
 
-The table comes from [consoles.json](consoles.json), which describes the boards.
-Add a dump there and run `python3 tools/consoles.py generate`.
+The table comes from [sources.toml](../hwref/sources.toml); [consoles.json](consoles.json) describes the boards.
+Add a dump to the first and run `make hwref`.
 
 ## What to record
 

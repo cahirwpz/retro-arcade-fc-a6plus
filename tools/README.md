@@ -88,7 +88,6 @@ python3 tools/consoles.py regs roms/ --group dma --view sequence
 
 `mkcard.py` builds MBR + FAT16 card images with content-hashed `/GAMES/*.NES` names.
 `consoles.py` validates [consoles.json](../docs/consoles.json), fingerprints dumps and surveys decoded register writes (`regs`).
-Its `generate` command writes the table in [dumps](../docs/dumps.md).
 
 `regs --view` decodes straight-line code instead:
 
@@ -109,7 +108,9 @@ python3 tools/hwref.py decode VT_EXT_VID1 '$0F'
 
 `hwref.py` validates `hwref/`, regenerates `src/inc/` headers and decodes register bytes (`decode`).
 From `hwref/memory.toml` it also builds the memory headers and the tables in [memory-map](../docs/memory-map.md) (`vt369lib/memmap.py`).
+
 `hwref/spu_isa.toml` gives the SPU macros and the disassembler's opcodes.
+`hwref/sources.toml` gives the lists of [sources](../docs/references.md#sources), dumps and runs.
 
 ## Tests
 

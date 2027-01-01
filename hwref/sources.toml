@@ -1,0 +1,212 @@
+# Every source that the docs and hwref/ cite, by R-number. Never reuse a number.
+# tools/vt369lib/sources.py checks this file and generates the source list in
+# docs/references.md and the tables in docs/dumps.md and docs/runs.md.
+#
+# kind: what the source can prove (docs/references.md, Evidence).
+#   document, emulator: cite and note are Markdown, with links relative to docs/;
+#     read is the date of reading.
+#   dump: console is an id in docs/consoles.json, which has the SoC and flash size;
+#     part is flash or on_die_rom.
+#   run: date, program and what it showed on the owner's console.
+schema_version = 1
+
+[R1]
+kind = "emulator"
+cite = """
+[MAME VT369 driver](https://github.com/mamedev/mame/blob/master/src/mame/nintendo/nes_vt369_vtunknown.cpp)
+and [VT36x SoC implementation](https://github.com/mamedev/mame/blob/master/src/mame/nintendo/nes_vt369_vtunknown_soc.cpp)"""
+read = 2026-12-29
+note = "Moving branch; the driver records the ROM and disk hashes."
+
+[R2]
+kind = "document"
+cite = "Private reference card analysis, 2026-12-11"
+note = "The unshipped `a6plus-mapa-sd.csv` records filesystem paths, offsets and header shapes."
+
+[R3]
+kind = "document"
+cite = """
+[NESdev VTxx](https://nesdev.cornel.contact/wiki/VTxx/),
+[VT02+ Registers](https://nesdev.cornel.contact/wiki/VT02+_Registers/),
+[VT03](https://www.nesdev.org/wiki/VT03),
+[VT02+ PRG banking](https://www.nesdev.org/wiki/VT02%2B_PRG-ROM_Bankswitching)
+and [mapper 256](https://www.nesdev.org/wiki/NES_2.0_Mapper_256)"""
+read = 2026-12-31
+note = "Reference for VT registers and maps, not a chip ID."
+
+[R4]
+kind = "document"
+cite = "[Sitronix ST7789V, version 1.0](https://dl.espressif.com/dl/schematics/ST7789V_SPEC_V1.0.pdf)"
+note = "Command tables and 8080 bus modes."
+
+[R5]
+kind = "document"
+cite = "[A6 Plus retail listing](https://www.keepretro.com/products/powkiddy-a6-plus)"
+note = "Retail dimensions and features may vary across revisions."
+
+[R6]
+kind = "document"
+cite = "[Ronbo RB032D24N18B](https://www.ronboe.com/shop/rb032d24n18b/)"
+read = 2026-12-29
+note = "Candidate panel."
+
+[R7]
+kind = "document"
+cite = "[EYA E32018S](https://www.eya-display.com/e32018s/)"
+read = 2026-12-29
+note = "Candidate panel."
+
+[R8]
+kind = "document"
+cite = "[PocketPlug A6Plus notes](https://www.rettercorp.com/exploit/hcode91-pocketplug)"
+note = "Independent description of menu flash loading; not measured here."
+
+[R9]
+kind = "document"
+cite = "[MAME chdman manual](https://docs.mamedev.org/tools/chdman.html)"
+note = "Raw image conversion."
+
+[R10]
+kind = "document"
+cite = "[NESdev MMC3](https://www.nesdev.org/wiki/MMC3)"
+note = "Standard mapper behavior, not a VT369 guarantee."
+
+[R11]
+kind = "document"
+cite = """
+[BL-903-16B](https://github.com/cahirwpz/BL-903-16B)
+and [demoscene-nes](https://github.com/cahirwpz/demoscene-nes)"""
+note = "Repository conventions and MIT checks reused from BL-903-16B."
+
+[R12]
+kind = "document"
+cite = "[SD Physical Layer Simplified Specification](https://www.sdcard.org/downloads/pls/)"
+note = "SD Association; SD 2.0+ SD-mode and SPI-mode command reference."
+
+[R13]
+kind = "document"
+cite = """
+[VRT VT18 Data Sheet Rev A9](http://www.vrt.com.tw/old_site/admin/upload/datasheet/VT18%20Data%20Sheet%20RevisionA9%20_ENG.pdf)
+(2008-10-14) and [VRT datasheets](http://www.vrt.com.tw/datasheet.htm)"""
+note = "Official VT18 predecessor docs; VRT published no VT368/VT369 datasheet."
+
+[R14]
+kind = "emulator"
+cite = "[NintendulatorNRS 2026-11-06](https://symphoniae.com/nrs/NintendulatorNRS/NintendulatorNRS-202611061000.7z)"
+read = 2026-12-31
+note = """
+The archive ships its source in `src.7z`.
+
+`OneBus_VT369.cpp` and `h_OneBus.cpp` model VT369 video, DMA, ALU and SPU.
+An independent second opinion to R1, not a hardware guarantee."""
+
+[R15]
+kind = "document"
+cite = "[cc65 source history](https://github.com/cc65/cc65)"
+read = 2026-12-31
+note = """
+Commit `568b49d4` and older revisions.
+
+Its history dates the loader's [C runtime](boards/a6plus/firmware.md#loader-toolchain)."""
+
+[R16]
+kind = "dump"
+console = "a6plus"
+part = "flash"
+sha1 = "eed64d7b022a1274892992ec53d41f189679ebd3"
+
+[R17]
+kind = "dump"
+console = "a6plus"
+part = "on_die_rom"
+sha1 = "eb2a0d4c79dc4c31bffed9ecdf0954765c19e9b1"
+
+[R18]
+kind = "dump"
+console = "gb50_150"
+part = "flash"
+sha1 = "6c5e09fadb14e99e6db8c316026d124326a90557"
+
+[R19]
+kind = "dump"
+console = "240in1ar"
+part = "flash"
+sha1 = "0fff7d3461ff620c5b5e43f54f9e7badd089b951"
+
+[R20]
+kind = "dump"
+console = "36pcase"
+part = "flash"
+sha1 = "1028656530e411607ffa3b63788b42e41bf971d7"
+
+[R21]
+kind = "dump"
+console = "rtvgc300"
+part = "flash"
+sha1 = "39ad63220ddd72c5a77f125614efa77501efe59f"
+
+[R22]
+kind = "dump"
+console = "denv150"
+part = "flash"
+sha1 = "b0039945ce44a52ea224ab736d5f3c6980409b5d"
+
+[R23]
+kind = "dump"
+console = "lpgm240"
+part = "flash"
+sha1 = "36ff137068ea56b4679c2db386ac0067de0a9eaf"
+
+[R24]
+kind = "dump"
+console = "hkb502"
+part = "flash"
+sha1 = "64b0c20592f38928b3a639fa42b468ff09664808"
+
+[R25]
+kind = "dump"
+console = "unk128vt"
+part = "flash"
+sha1 = "80b25e374a097d1b9380b7e64013d7ac0d5aa2ca"
+
+[R26]
+kind = "dump"
+console = "gbox2020"
+part = "flash"
+sha1 = "9b272daccd8fe244c910f031466a4fedd83d5236"
+
+[R27]
+kind = "run"
+date = 2026-12-30
+program = "`dumper`"
+shows = "PRG banking, flash reads, on-die ROM, SD commands and sector DMA"
+
+[R28]
+kind = "run"
+date = 2026-12-31
+program = "`dumper`"
+shows = "GPIO and pin-mux during the I²C probe, full flash dump"
+
+[R29]
+kind = "run"
+date = 2026-12-31
+program = "`tester` test 2"
+shows = "3× CPU speed; no ROM in `VT_WRAM` with the setting tried"
+
+[R30]
+kind = "run"
+date = 2026-12-31
+program = "`tester` test 8"
+shows = "SPU start, vectors, private and shared RAM"
+
+[R31]
+kind = "run"
+date = 2026-12-31
+program = "`tester` test 9"
+shows = "SPU timer clock, summer, ADPCM decoder and `spu_bra`"
+
+[R32]
+kind = "run"
+date = 2026-12-30
+program = "Stock firmware"
+shows = "Starts ROMs from `/GAMES` with code in the upper half of `VT_RAM`"

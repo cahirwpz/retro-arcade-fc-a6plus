@@ -2,7 +2,7 @@
 """Validate the hardware reference in hwref/, generate files from it, decode values.
 
 Subcommands:
-  generate  Render src/inc/**/*.inc and the tables in docs/memory-map.md from hwref/.
+  generate  Render src/inc/**/*.inc and the generated blocks in docs/ from hwref/.
   check     Validate hwref/ and verify that all generated files are up to date.
   decode    Decode an 8-bit register value using bitmasks from hwref/regs/*.toml.
 """

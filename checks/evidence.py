@@ -5,7 +5,8 @@ Usage: evidence.py [--base REV]
 
 Prints one line for each violation and exits 1 if any. A claim is one register, one
 of its bit fields, one memory region or one SPU instruction. A violation is a claim that
-  - cites no source of its level, or a source that docs/ does not list
+  - cites no source of its level, or a source that
+    hwref/sources.toml does not list
   - admits a guess in its text, but has a stronger label than `unconfirmed`
   - is a bit with a stronger label than its register
   - fell below its label in REV (default: HEAD) without a new `downgrade` reason
@@ -23,43 +24,26 @@ import sys
 import tempfile
 from pathlib import Path
 
-from vt369lib import REPO_ROOT, memmap, regdb, registry, spuisa
+from vt369lib import REPO_ROOT, memmap, regdb, sources, spuisa
 from vt369lib.levels import LEVELS, Claim
 
 Claims = dict[str, Claim]
 
 RANK = {name: rank for rank, name in enumerate(LEVELS)}
 NEEDS = {  # what the proof of a level must cite
-    "emulator": "an emulator (R1 or R14)",
-    "dump": "a dump from docs/consoles.json",
-    "observed": "a console run from docs/runs.md",
+    "emulator": "an emulator",
+    "dump": "a dump",
+    "observed": "a console run",
 }
-EMULATORS = ("R1", "R14")
+# Kind of source: the level it can prove
+PROVES = {"document": "", "emulator": "emulator", "dump": "dump", "run": "observed"}
 # Words that admit a guess, so the label may not claim more.
 _GUESS_RE = re.compile(r"\b(?:unconfirmed|candidate)\b", re.IGNORECASE)
-_ROW_RE = re.compile(r"^\| (R\d+) \|", re.MULTILINE)
-_SOURCE_RE = re.compile(r"^\*\*(R\d+)\.\*\*", re.MULTILINE)
 
 
 def weaker(a: str, b: str) -> bool:
     """Return True if evidence level a is weaker than b."""
     return RANK[a] < RANK[b]
-
-
-def sources(root: Path) -> dict[str, str]:
-    """Map each numbered source in docs/ to the level it can prove, or to ""."""
-
-    def find(name: str, pattern: re.Pattern[str]) -> list[str]:
-        page = root / "docs" / name
-        return pattern.findall(page.read_text("utf-8")) if page.is_file() else []
-
-    found = dict.fromkeys(find("references.md", _SOURCE_RE), "")
-    found |= {ref: "emulator" for ref in EMULATORS if ref in found}
-    consoles = root / "docs" / registry.DEFAULT_REGISTRY.name
-    if consoles.is_file():
-        dumps = registry.reference_dumps(consoles)
-        found |= dict.fromkeys((dump["ref"] for dump in dumps), "dump")
-    return found | dict.fromkeys(find("runs.md", _ROW_RE), "observed")
 
 
 def check_proof(claims: Claims, known: dict[str, str]) -> list[str]:
@@ -183,7 +167,9 @@ def load_claims(root: Path) -> tuple[Claims, list[str]]:
 def check(root: Path, base: str | None = None) -> list[str]:
     """Check all proofs, and compare the labels with a Git revision (default HEAD)."""
     claims, errors = load_claims(root)
-    errors += check_proof(claims, sources(root))
+    found, source_errors = sources.load(root)
+    known = {ref: PROVES[raw["kind"]] for ref, raw in found.items()}
+    errors += source_errors + check_proof(claims, known)
     with tempfile.TemporaryDirectory() as td:
         old = Path(td)
         found = checkout_hwref(root, base or "HEAD", regdb.SCHEMA_VERSION, old)

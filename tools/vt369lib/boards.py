@@ -5,15 +5,15 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 
-from vt369lib import registry
-from vt369lib.registry import ON_DIE_ROM_BYTES
+from vt369lib import sources
+from vt369lib.sources import ON_DIE_ROM_BYTES
 
 SPU_ROM_BYTES = 2048
 VT369_SPU_HALF_SHA256 = (
     "d88341a6111fcb5003df7d62ee151f30fdc45639f28204b3195396610a9684db"
 )
 
-# SHA-1 of the revisions that docs/consoles.json does not list as a dump
+# SHA-1 of the revisions that hwref/sources.toml does not list as a dump
 ON_DIE_ROMS: dict[str, str] = {
     "39d674d965818922aad5993e9499170d3ebc43bf": "vt369_std",
     "4f338e5ef87a66601014ad726cfefefbc20dc4be": "vt369_swap_d5_d6",
@@ -30,7 +30,7 @@ class BoardProfile:
     menu_bank_offset: int | None = None
 
     def _flash(self) -> dict:
-        dumps = registry.reference_dumps()
+        dumps = sources.reference_dumps().values()
         return next(
             d for d in dumps if d["part"] == "flash" and d["console"]["id"] == self.id
         )
@@ -114,7 +114,7 @@ def identify_on_die_rom(data: bytes) -> str | None:
     sha1 = hashlib.sha1(data).hexdigest()
     if sha1 in ON_DIE_ROMS:
         return ON_DIE_ROMS[sha1]
-    for dump in registry.reference_dumps():
+    for dump in sources.reference_dumps().values():
         if dump["part"] == "on_die_rom" and dump["sha1"] == sha1:
             return dump["console"]["internal_rom"]
     if has_vt369_spu_rom(data):

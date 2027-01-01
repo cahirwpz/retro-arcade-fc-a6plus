@@ -56,7 +56,7 @@ repos:
         name: evidence
         entry: .venv/bin/python3 checks/evidence.py
         language: system
-        files: ^(hwref/.*\.toml|checks/evidence\.py|tools/(hwref|vt369lib/.*)\.py|docs/(runs|references)\.md|docs/consoles\.json)$
+        files: ^(hwref/.*\.toml|checks/evidence\.py|tools/(hwref|vt369lib/.*)\.py)$
         pass_filenames: false
 
       - id: pins
@@ -70,14 +70,14 @@ repos:
         name: consoles
         entry: .venv/bin/python3 tools/consoles.py validate
         language: system
-        files: ^(docs/(consoles\.json|dumps\.md)|tools/(consoles|vt369lib/.*)\.py)$
+        files: ^(docs/consoles\.json|tools/(consoles|vt369lib/.*)\.py)$
         pass_filenames: false
 
       - id: hwref-check
         name: hwref-check
         entry: .venv/bin/python3 tools/hwref.py check
         language: system
-        files: ^(hwref/.*\.toml|src/inc/.*|tools/(hwref|vt369lib/.*)\.py|docs/memory-map\.md|disasm/vt369/.*)$
+        files: ^(hwref/.*\.toml|src/inc/.*|tools/(hwref|vt369lib/.*)\.py|docs/(memory-map|references|dumps|runs)\.md|docs/consoles\.json|disasm/vt369/.*)$
         pass_filenames: false
 
       - id: checks-unittest

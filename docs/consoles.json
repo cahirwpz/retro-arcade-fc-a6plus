@@ -44,13 +44,6 @@
       ],
       "homebrew_deploy": "parallel_flash",
       "evidence": "dump",
-      "dumps": [
-        {
-          "ref": "R19",
-          "part": "flash",
-          "sha1": "0fff7d3461ff620c5b5e43f54f9e7badd089b951"
-        }
-      ],
       "notes": "Parallel-ROM D1/D4 opcode-swapped board; dump confirms genuine VT369 SPU ($4162/$28xx/$21xx), ALU ($413x), VRAM DMA and extended video."
     },
     {
@@ -74,13 +67,6 @@
       ],
       "homebrew_deploy": "spi_flash",
       "evidence": "dump",
-      "dumps": [
-        {
-          "ref": "R20",
-          "part": "flash",
-          "sha1": "1028656530e411607ffa3b63788b42e41bf971d7"
-        }
-      ],
       "notes": "D1/D4 opcode-swapped VT369 with 8-pin protection IC and standard internal ROM; uses both VT369 SPU ($4162/$28xx/$21xx) and $4FF0-$4FFA LCD init."
     },
     {
@@ -120,18 +106,6 @@
       ],
       "homebrew_deploy": "sd_card",
       "evidence": "observed",
-      "dumps": [
-        {
-          "ref": "R16",
-          "part": "flash",
-          "sha1": "eed64d7b022a1274892992ec53d41f189679ebd3"
-        },
-        {
-          "ref": "R17",
-          "part": "on_die_rom",
-          "sha1": "eb2a0d4c79dc4c31bffed9ecdf0954765c19e9b1"
-        }
-      ],
       "notes": "Verified on live hardware; FAT16/32 /GAMES boot stages into SPI NOR 0x100000; 4 KiB on-die ROM shares 2 KiB SPU ROM and adds SD/24C16 boot ROM."
     },
     {
@@ -199,13 +173,6 @@
       ],
       "homebrew_deploy": "spi_flash",
       "evidence": "dump",
-      "dumps": [
-        {
-          "ref": "R22",
-          "part": "flash",
-          "sha1": "b0039945ce44a52ea224ab736d5f3c6980409b5d"
-        }
-      ],
       "notes": "Physical 16 MiB dump (upper 8 MiB blank 0xFF); firmware actively boots VT369 SPU ($4162 $0D) and embeds custom SPU code."
     },
     {
@@ -336,13 +303,6 @@
       ],
       "homebrew_deploy": "sd_card",
       "evidence": "dump",
-      "dumps": [
-        {
-          "ref": "R18",
-          "part": "flash",
-          "sha1": "6c5e09fadb14e99e6db8c316026d124326a90557"
-        }
-      ],
       "notes": "QSPI flash plus SD-card loader staging into 0x800000; PCB marked 389 while firmware prints VT369 and drives VT369 SPU, VRAM DMA, SDHC and UART."
     },
     {
@@ -362,13 +322,6 @@
       ],
       "homebrew_deploy": "parallel_flash",
       "evidence": "dump",
-      "dumps": [
-        {
-          "ref": "R26",
-          "part": "flash",
-          "sha1": "9b272daccd8fe244c910f031466a4fedd83d5236"
-        }
-      ],
       "notes": "VT4FFX SoC (not VT369): $4FFx LCD/ctrl registers with D6/D7+D1/D2 opcode swap; no VT369 SPU, OneBus or VRAM DMA observed."
     },
     {
@@ -508,13 +461,6 @@
       ],
       "homebrew_deploy": "spi_flash",
       "evidence": "dump",
-      "dumps": [
-        {
-          "ref": "R24",
-          "part": "flash",
-          "sha1": "64b0c20592f38928b3a639fa42b468ff09664808"
-        }
-      ],
       "notes": "Minimal SPI VT369 multicart; ships with standard 4 KiB VT369 internal ROM."
     },
     {
@@ -595,13 +541,6 @@
       ],
       "homebrew_deploy": "spi_flash",
       "evidence": "dump",
-      "dumps": [
-        {
-          "ref": "R23",
-          "part": "flash",
-          "sha1": "36ff137068ea56b4679c2db386ac0067de0a9eaf"
-        }
-      ],
       "notes": "D5/D6 opcode-swapped VT369; ships with D5/D6-swapped boot ROM and unswapped 2 KiB SPU ROM."
     },
     {
@@ -1348,13 +1287,6 @@
       ],
       "homebrew_deploy": "parallel_flash",
       "evidence": "dump",
-      "dumps": [
-        {
-          "ref": "R21",
-          "part": "flash",
-          "sha1": "39ad63220ddd72c5a77f125614efa77501efe59f"
-        }
-      ],
       "notes": "PCB marked GB-NO13-Main-VT389-2; high-res interlaced menu; main dump confirms VT369 SPU ($4162/$28xx/$21xx), ALU ($413x), VRAM DMA, UART and LCDC (bundled MAME internal.bin is unverified)."
     },
     {
@@ -1599,13 +1531,6 @@
       ],
       "homebrew_deploy": "spi_flash",
       "evidence": "dump",
-      "dumps": [
-        {
-          "ref": "R25",
-          "part": "flash",
-          "sha1": "80b25e374a097d1b9380b7e64013d7ac0d5aa2ca"
-        }
-      ],
       "notes": "PCB marked GC31-369-20210702-V2; minimal SPI VT369 firmware matching hkb502 register profile."
     },
     {

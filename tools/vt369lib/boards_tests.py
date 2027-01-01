@@ -49,7 +49,7 @@ class BoardProfileTests(unittest.TestCase):
         dump = {"part": "on_die_rom", "sha1": full_sha1}
         dump["console"] = {"internal_rom": "vt369_otp"}
         with mock.patch.object(
-            boards.registry, "reference_dumps", return_value=(dump,)
+            boards.sources, "reference_dumps", return_value={"R9": dump}
         ):
             self.assertEqual(boards.identify_on_die_rom(synth), "vt369_otp")
 

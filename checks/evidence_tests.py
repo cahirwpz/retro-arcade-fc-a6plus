@@ -11,29 +11,27 @@ from unittest import mock
 
 import evidence as ev
 
-from vt369lib import registry
-from vt369lib.registry_tests import sample_entry, sample_registry
-
 PROOFS = {"observed": ("R29",), "dump": ("R16", "R19"), "emulator": ("R14",)}
 KNOWN = {"R3": "", "R14": "emulator", "R16": "dump", "R19": "dump", "R29": "observed"}
-PAGES = {
-    "references.md": "**R1.** a\n\n**R3.** b\n\n**R14.** c\n",
-    "runs.md": "| Ref |\n| --- |\n| R27 | x |\n",
-}
-
-
-def write_pages(root: Path) -> None:
-    """Write small source tables, as the evidence check reads them."""
-    (root / "docs").mkdir(exist_ok=True)
-    for name, text in PAGES.items():
-        (root / "docs" / name).write_text(text, encoding="utf-8")
-    dumps = [
-        {"ref": ref, "part": part, "sha1": ref[1:].rjust(40, "0")}
-        for ref, part in (("R16", "flash"), ("R19", "on_die_rom"))
-    ]
-    doc = sample_registry([sample_entry(dumps=dumps)])
-    path = root / "docs/consoles.json"
-    path.write_text(registry.format_registry(doc), encoding="utf-8")
+SOURCES = """\
+schema_version = 1
+[R3]
+kind = "document"
+cite = "a data sheet"
+[R14]
+kind = "emulator"
+cite = "an emulator"
+[R16]
+kind = "dump"
+console = "testboard"
+part = "flash"
+sha1 = "{0:040x}"
+[R27]
+kind = "run"
+date = 2026-12-31
+program = "`demo`"
+shows = "all"
+"""
 
 
 def claim(level: str, **kwargs: str) -> ev.Claim:
@@ -67,22 +65,6 @@ class LevelTests(unittest.TestCase):
         errors = ev.check_proof({"X": ev.Claim("dump", ("R16", "R99"))}, KNOWN)
         self.assertEqual(errors, ["X: proof cites unknown source R99"])
 
-    def test_sources_come_from_the_docs(self) -> None:
-        with tempfile.TemporaryDirectory() as td:
-            self.assertEqual(ev.sources(Path(td)), {})
-            write_pages(Path(td))
-            want = {"R1": "emulator", "R3": "", "R14": "emulator"}
-            want |= {"R16": "dump", "R19": "dump", "R27": "observed"}
-            self.assertEqual(ev.sources(Path(td)), want)
-
-    def test_repo_sources_use_each_number_once(self) -> None:
-        text = "".join(
-            (ev.REPO_ROOT / "docs" / name).read_text(encoding="utf-8")
-            for name in (*PAGES, "dumps.md")
-        )
-        refs = [*ev._SOURCE_RE.findall(text), *ev._ROW_RE.findall(text)]
-        self.assertEqual(len(refs), len(set(refs)))
-
     def test_text_may_not_admit_a_guess(self) -> None:
         for word in ("unconfirmed", "candidate"):
             text = f"volume ({word})"
@@ -112,7 +94,8 @@ class GitTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         (self.root / "hwref/regs").mkdir(parents=True)
-        write_pages(self.root)
+        path = self.root / "hwref/sources.toml"
+        path.write_text(SOURCES.format(0), encoding="utf-8")
         self.git("init", "-q")
 
     def git(self, *args: str) -> None:
@@ -182,6 +165,20 @@ class GitTests(unittest.TestCase):
         self.assertEqual(self.errors(), [])
         self.write('evidence = "observed"')
         self.assertIn("must cite", self.errors()[0])
+
+    def test_each_kind_of_source_proves_its_own_level(self) -> None:
+        proofs = {"emulator": "R14", "dump": "R16", "observed": "R27"}
+        for level in proofs:
+            for ref in ("R3", *proofs.values()):
+                with self.subTest(level=level, ref=ref):
+                    self.write(f'evidence = "{level}"\nproof = ["{ref}"]')
+                    good = ref == proofs[level]
+                    self.assertEqual(self.errors() == [], good)
+
+    def test_broken_sources_are_reported(self) -> None:
+        self.write(self.SEEN)
+        (self.root / "hwref/sources.toml").write_text("schema_version = 1\n[R27]\n")
+        self.assertIn("kind must be", "\n".join(self.errors()))
 
     def test_bits_may_not_outrank_their_register(self) -> None:
         self.write(self.DUMP, ', evidence = "observed", proof = ["R27"]')

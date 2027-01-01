@@ -4,7 +4,7 @@
 Usage: evidence.py [--base REV]
 
 Prints one line for each violation and exits 1 if any. A claim is one register, one
-of its bit fields, or one memory region. A violation is a claim that
+of its bit fields, one memory region or one SPU instruction. A violation is a claim that
   - cites no source of its level, or a source that docs/ does not list
   - admits a guess in its text, but has a stronger label than `unconfirmed`
   - is a bit with a stronger label than its register
@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from vt369lib import memmap, regdb  # noqa: E402
+from vt369lib import memmap, regdb, spuisa  # noqa: E402
 from vt369lib.levels import LEVELS, Claim  # noqa: E402
 
 Claims = dict[str, Claim]
@@ -164,12 +164,19 @@ def region_claims(memory: memmap.MemoryMap) -> Claims:
     }
 
 
+def instruction_claims(ops: tuple[spuisa.SpuOp, ...]) -> Claims:
+    """Evidence claims of all SPU instructions."""
+    return {f"instruction {op.name}": op.claim for op in ops}
+
+
 def load_claims(root: Path) -> tuple[Claims, list[str]]:
     """Read every claim below root/hwref, and what is wrong with reading them."""
     db, errors = regdb.load_all_with_errors(root / regdb.REGS_DIR)
     memory, memory_errors = memmap.load(root)
+    ops, op_errors = spuisa.load(root)
     claims, label_errors = register_claims(db)
-    return claims | region_claims(memory), errors + memory_errors + label_errors
+    claims |= region_claims(memory) | instruction_claims(ops)
+    return claims, errors + memory_errors + op_errors + label_errors
 
 
 def check(root: Path, base: str | None = None) -> list[str]:

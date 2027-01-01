@@ -25,7 +25,8 @@ When finished, update the owning page and delete the item here.
 
 ## SPU
 
-- [ ] Check SPU flash bank-end wrap (R14) vs. carry (R1), and test `$B7` (`spu_ldabank_aby`).
+- [ ] Check SPU flash bank-end wrap (R14) vs. carry (R1), and test `spu_ldabank_aby`.
+- [ ] Record the opcode line of test 8, so [spu_isa.toml](../hwref/spu_isa.toml) can cite a console run.
 - [ ] Map faster-than-6502 SPU instructions and test the `SPU_GPIO_B_*` Port B mirror (R14).
 - [ ] Verify 2× ADPCM volume scaling (test 9) and run the stock [SPU ROM](spu-rom.md) on hardware.
 - [ ] Test DAC byte order and main-CPU port `VT_SPU_2102`.

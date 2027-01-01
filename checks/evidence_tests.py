@@ -149,6 +149,22 @@ class GitTests(unittest.TestCase):
         self.write(self.SEEN, ', evidence = "unconfirmed"')
         self.assertIn("DEMO.DEMO_BIT: evidence fell", self.errors()[0])
 
+    def test_spu_instructions_are_claims_too(self) -> None:
+        def write_op(claim: str) -> None:
+            text = (
+                f"schema_version = 2\n[op.spu_x]\nopcode = 2\nmode = 'imp'\n{claim}\n"
+            )
+            path = self.root / "hwref/spu_isa.toml"
+            path.write_text(text + 'desc = "d"\n', encoding="utf-8")
+
+        self.write(self.SEEN)
+        write_op('evidence = "dump"')
+        self.assertIn("instruction spu_x: evidence 'dump' must cite", self.errors()[0])
+        write_op(self.SEEN)
+        self.commit()
+        write_op(self.DUMP)
+        self.assertIn("instruction spu_x: evidence fell", self.errors()[0])
+
     def test_rising_labels_need_only_proof(self) -> None:
         self.write(self.DUMP)
         self.commit()

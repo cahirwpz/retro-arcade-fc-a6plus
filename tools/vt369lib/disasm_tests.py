@@ -309,7 +309,7 @@ class DisasmMapTests(unittest.TestCase):
                 image, "spu", disasm_dir=root / "disasm", cwd=root, allow_unknown=True
             )
         self.assertNotRegex(listing, r"\.byte\s+\$C2")
-        for op, (_, macro) in opcodes.SPU_OPCODES.items():
+        for op, (_, macro) in opcodes.spu_opcodes().items():
             with self.subTest(opcode=hex(op)):
                 where = f"{0x4000 + 3 * op:04X} {op:02X}"
                 self.assertRegex(listing, rf"{macro}\b.*; {where}")

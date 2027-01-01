@@ -91,7 +91,7 @@ class WalkTests(unittest.TestCase):
         self.assertEqual([a.value for a in blocks[0].accesses], [1, 2])
 
     def test_spu_opcodes_keep_the_decoder_aligned(self) -> None:
-        phx = next(k for k, v in opcodes.SPU_OPCODES.items() if v[1] == "spu_phx")
+        phx = next(k for k, v in opcodes.spu_opcodes().items() if v[1] == "spu_phx")
         code = asm((0xA9, 0x98), (0x8D, ADPCM_HI)) + bytes([phx])
         code += asm((0xA9, 0x08), (0x8D, ADPCM_LO), (0x60,))
         (block,) = self.scan(code, ADPCM_HI, ADPCM_LO, spu=True)

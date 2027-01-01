@@ -363,7 +363,9 @@ def _restore_spu_opcodes(listing: str, swapped: dict[int, int]) -> str:
         # The macro name implies the addressing mode, so keep the address only.
         operand = re.sub(r"^a:|^\(|\),y$|,[xy]$", "", match["operand"])
         text = chr(opcode) if 0x20 < opcode < 0x7F else "."
-        head = f"{match['label']:<8}{opcodes.SPU_OPCODES[opcode][1]} {operand}".rstrip()
+        head = (
+            f"{match['label']:<8}{opcodes.spu_opcodes()[opcode][1]} {operand}".rstrip()
+        )
         lines[i] = (
             f"{head:<48}; {match['addr']} {opcode:02X}{match['rest']}{text}"
             f"{match['text'][1:]}"
@@ -540,7 +542,7 @@ class Disassembler:
         data, changed = _map_opcodes(
             self.data[start : start + segment.input_size],
             segment,
-            (lambda op: opcodes.SPU_OPCODES.get(op, (op,))[0])
+            (lambda op: opcodes.spu_opcodes().get(op, (op,))[0])
             if spu
             else (lambda op: opcodes.swap_opcode(op, swap)),
         )

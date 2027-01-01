@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable
 from dataclasses import dataclass
+
+from vt369lib import spuisa
 
 SWAPS: dict[str, tuple[tuple[int, int], ...]] = {
     "none": (),
@@ -87,29 +90,32 @@ OPCODES: dict[int, tuple[str, str]] = {
     for mode, code in (form.split(":") for form in forms)
 }
 
-# SPU opcode: (6502 stand-in with the same length and operand, macro name)
-SPU_OPCODES = {
-    0x34: (0xEA, "spu_plx"),
-    0x3C: (0xEA, "spu_ply"),
-    0x5A: (0xEA, "spu_setdbk"),
-    0x62: (0x6D, "spu_adcx"),
-    0x7A: (0xEA, "spu_getdbk"),
-    0x80: (0x50, "spu_bra"),
-    0xA7: (0xB1, "spu_ldabank_idy"),
-    0xB7: (0xB9, "spu_ldabank_aby"),
-    0xBF: (0xBD, "spu_ldabank_abx"),
-    0xC2: (0xEA, "spu_phx"),
-    0xD2: (0xEA, "spu_phy"),
-}
+# 6502 opcode with the length and operand of each SPU addressing mode, for da65
+_STAND_INS = {"imp": 0xEA, "rel": 0x50, "abs": 0x6D}
+_STAND_INS |= {"izy": 0xB1, "aby": 0xB9, "abx": 0xBD}
 
 # Register that each mnemonic overwrites; shifts only do so in accumulator mode.
 _SETS = {
     **dict.fromkeys(("lda", "adc", "sbc", "and", "ora", "eor", "pla"), "a"),
-    **dict.fromkeys(("txa", "tya", "spu_getdbk"), "a"),
-    **dict.fromkeys(("spu_ldabank_idy", "spu_ldabank_aby", "spu_ldabank_abx"), "a"),
-    **dict.fromkeys(("ldx", "tax", "tsx", "inx", "dex", "spu_plx", "spu_adcx"), "x"),
-    **dict.fromkeys(("ldy", "tay", "iny", "dey", "spu_ply"), "y"),
+    **dict.fromkeys(("txa", "tya"), "a"),
+    **dict.fromkeys(("ldx", "tax", "tsx", "inx", "dex"), "x"),
+    **dict.fromkeys(("ldy", "tay", "iny", "dey"), "y"),
 }
+
+
+@functools.cache
+def spu_ops() -> tuple[spuisa.SpuOp, ...]:
+    """Instructions of hwref/spu_isa.toml, read on first use."""
+    ops, errors = spuisa.load()
+    if errors:
+        raise ValueError("invalid SPU instructions:\n  " + "\n  ".join(errors))
+    return ops
+
+
+@functools.cache
+def spu_opcodes() -> dict[int, tuple[int, str]]:
+    """Map each SPU opcode to (6502 stand-in, macro name)."""
+    return {op.opcode: (_STAND_INS[op.mode], op.name) for op in spu_ops()}
 
 
 @dataclass(frozen=True)
@@ -126,6 +132,8 @@ class Instruction:
     @property
     def sets(self) -> str:
         """The register this instruction overwrites: "a", "x", "y" or nothing."""
+        if self.mnemonic.startswith("spu_"):
+            return next(op.sets for op in spu_ops() if op.name == self.mnemonic)
         return "a" if self.mode == "acc" else _SETS.get(self.mnemonic, "")
 
 
@@ -164,8 +172,7 @@ def decoder(
     if spu:
         if SWAPS[swap_name]:
             raise ValueError("SPU code is never opcode-swapped")
-        for op, (stand_in, macro) in SPU_OPCODES.items():
-            table[op] = (macro, OPCODES[stand_in][1])
+        table |= {op.opcode: (op.name, op.mode) for op in spu_ops()}
 
     def decode(data: bytes, offset: int) -> Instruction | None:
         form = table.get(data[offset]) if offset < len(data) else None

@@ -6,7 +6,7 @@ Reference dumps and physical measurements describe different specimens.
 
 ## Evidence
 
-Every register, bit and memory region in `hwref/` carries one of these labels.
+Every register, bit, memory region and SPU instruction in `hwref/` carries one of these labels.
 Its `proof` lists source numbers, such as `["R16", "R19"]`.
 
 **Table 1.** Evidence levels, strongest first

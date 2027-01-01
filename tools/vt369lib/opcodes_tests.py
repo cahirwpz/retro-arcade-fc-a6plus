@@ -53,9 +53,12 @@ class DecoderTests(unittest.TestCase):
 
     def test_spu_opcodes(self) -> None:
         decode = opcodes.decoder(spu=True)
-        for op, (stand_in, macro) in opcodes.SPU_OPCODES.items():
+        for op, (stand_in, macro) in opcodes.spu_opcodes().items():
             insn = decode(bytes([op, 1, 2]), 0)
             self.assertEqual(insn.mnemonic, macro)
             self.assertEqual(insn.end, opcodes.length(stand_in))
+            self.assertNotIn(op, opcodes.OPCODES)  # never hides a 6502 opcode
+        self.assertEqual(decode(b"\x34", 0).sets, "x")
+        self.assertEqual(decode(b"\xc2", 0).sets, "")
         with self.assertRaisesRegex(ValueError, "never opcode-swapped"):
             opcodes.decoder("d1_d4", spu=True)

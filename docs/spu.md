@@ -21,10 +21,10 @@ No SPU-to-main-CPU IRQ exists; both cores poll shared RAM.
 
 ## Toolchain and ISA extensions
 
-Assemble SPU code with `ca65 --cpu 6502` and the macros in [spu_hw.inc](../src/inc/spu_hw.inc).
+Assemble SPU code with `ca65 --cpu 6502` and the macros in [spu_hw.inc](../src/inc/spu_hw.inc), generated from [spu_isa.toml](../hwref/spu_isa.toml).
 Never pass `--cpu 65C02`: VT3xx remaps `phx`/`phy`/`plx`/`ply` and uses `$5A`/`$7A` for the data bank.
 
-Over 6502, the core adds `BRA`, stack X/Y ops, `vtadcx` and 24-bit flash reads.
+Over 6502, the core adds `BRA`, stack X/Y ops, `spu_adcx` and 24-bit flash reads.
 It also runs faster than a 6502 (7 cycles vs. 8 in a loop).
 
 ## Audio pipeline and timer IRQ

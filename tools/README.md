@@ -108,6 +108,7 @@ python3 tools/hwref.py decode VT_EXT_VID1 '$0F'
 
 `hwref.py` validates `hwref/`, regenerates `src/inc/` headers and decodes register bytes (`decode`).
 From `hwref/memory.toml` it also builds the memory headers and the tables in [memory-map](../docs/memory-map.md) (`vt369lib/memmap.py`).
+`hwref/spu_isa.toml` gives the SPU macros and the disassembler's opcodes.
 
 ## Tests
 

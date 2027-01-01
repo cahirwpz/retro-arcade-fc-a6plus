@@ -11,7 +11,7 @@ The console is an A6Plus; its findings describe the VT369 unless a board page sa
 | R28 | 2026-12-31 | `dumper` | GPIO and pin-mux during the I²C probe, full flash dump |
 | R29 | 2026-12-31 | `tester` test 2 | 3× CPU speed; no ROM in `VT_WRAM` with the setting tried |
 | R30 | 2026-12-31 | `tester` test 8 | SPU start, vectors, private and shared RAM |
-| R31 | 2026-12-31 | `tester` test 9 | SPU timer clock, summer and ADPCM decoder |
+| R31 | 2026-12-31 | `tester` test 9 | SPU timer clock, summer, ADPCM decoder and `spu_bra` |
 | R32 | 2026-12-30 | Stock firmware | Starts ROMs from `/GAMES` with code in the upper half of `VT_RAM` |
 
 Dates are those of the commits that recorded the results.

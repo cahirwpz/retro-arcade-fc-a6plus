@@ -1,0 +1,99 @@
+# Instructions that the VT369 sound CPU (vt3xx_spu) adds to the 6502.
+# tools/vt369lib/spuisa.py checks this file, generates the ca65 macros in
+# src/inc/spu_isa.inc and gives the disassembler its SPU opcodes.
+#
+# op: opcode, mode (operand form, which also sets the length), desc, note,
+#   sets (register that gets a new value: a, x or y),
+#   evidence, proof and downgrade as in checks/evidence.py.
+schema_version = 2
+
+[op.spu_bra]
+opcode = 0x80
+mode = "rel"
+evidence = "observed"
+proof = ["R17", "R31"]
+desc = "branch always"
+note = ["R1 and R14 decode $80 as a 2-byte NOP; the console branches."]
+
+[op.spu_phx]
+opcode = 0xC2
+mode = "imp"
+evidence = "dump"
+proof = ["R17"]
+desc = "push X onto stack"
+
+[op.spu_phy]
+opcode = 0xD2
+mode = "imp"
+evidence = "dump"
+proof = ["R17"]
+desc = "push Y onto stack"
+
+[op.spu_plx]
+opcode = 0x34
+mode = "imp"
+sets = "x"
+evidence = "dump"
+proof = ["R17"]
+desc = "pull X from stack"
+note = [
+  "R1 swaps $34 and $3C. R14 matches the stock ROM, whose IRQ handler pushes",
+  "A, $C2, $D2 and pulls $3C, $34, A, so $3C must undo $D2 (phy).",
+]
+
+[op.spu_ply]
+opcode = 0x3C
+mode = "imp"
+sets = "y"
+evidence = "dump"
+proof = ["R17"]
+desc = "pull Y from stack"
+
+[op.spu_setdbk]
+opcode = 0x5A
+mode = "imp"
+evidence = "dump"
+proof = ["R17"]
+desc = "databank = A (24-bit extdata bank)"
+
+[op.spu_getdbk]
+opcode = 0x7A
+mode = "imp"
+sets = "a"
+evidence = "dump"
+proof = ["R17"]
+desc = "A = databank"
+
+[op.spu_adcx]
+opcode = 0x62
+mode = "abs"
+sets = "x"
+evidence = "dump"
+proof = ["R17"]
+desc = "X = X + mem[addr] + C (N, V, Z, C)"
+
+[op.spu_ldabank_idy]
+opcode = 0xA7
+mode = "izy"
+sets = "a"
+evidence = "dump"
+proof = ["R17"]
+desc = "A = extdata[(databank<<16) | ((zp)+Y)]"
+
+[op.spu_ldabank_aby]
+opcode = 0xB7
+mode = "aby"
+sets = "a"
+evidence = "emulator"
+proof = ["R14"]
+desc = "A = extdata[((databank<<16) | addr) + Y]"
+note = ["R14 only: a plain 6502 opcode in R1."]
+
+[op.spu_ldabank_abx]
+opcode = 0xBF
+mode = "abx"
+sets = "a"
+evidence = "emulator"
+proof = ["R1", "R14"]
+desc = "A = extdata[((databank<<16) | addr) + X]"
+note = ["Past a 64 KiB bank end, R1 carries into the next bank and R14 wraps ($B7/$BF)."]

@@ -2,14 +2,14 @@
 
   src/inc/regs/*.inc  register addresses for da65 and ca65, and cpu_all.inc
   src/inc/*.inc       ca65 headers with bits, values and presets
-memmap.py renders the outputs of hwref/memory.toml.
+memmap.py renders the outputs of hwref/memory.toml, and spuisa.py the SPU macros.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from vt369lib import REPO_ROOT, memmap, regdb
+from vt369lib import REPO_ROOT, memmap, regdb, spuisa
 
 INC_DIR = Path("src/inc")  # below the repository root
 GENERATED_PREFIX = "; Generated from hwref/"
@@ -138,7 +138,11 @@ def expected_outputs(root: Path) -> tuple[dict[Path, str], list[str]]:
     if errors:
         return {}, errors
     memory, errors = _memory_outputs(db, root)
-    return _register_outputs(db, root / INC_DIR) | memory, errors
+    ops, op_errors = spuisa.load(root)
+    macros = spuisa.render(ops, GENERATED_PREFIX)
+    outputs = _register_outputs(db, root / INC_DIR) | memory
+    outputs |= {root / INC_DIR / name: text for name, text in macros.items()}
+    return outputs, errors + op_errors
 
 
 def _is_generated_file(path: Path) -> bool:

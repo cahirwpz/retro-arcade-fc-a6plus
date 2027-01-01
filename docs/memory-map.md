@@ -3,11 +3,12 @@
 Logical address spaces of the VT369 and the physical memories or flash backing each window.
 [memory.toml](../hwref/memory.toml) is the authoritative table of region bounds and [evidence](references.md#evidence).
 
-## Main CPU logical space (`$0000–$FFFF`)
+## Main CPU
 
 The NES layout stays; VT369 fills its gaps with SRAM, on-die ROM, MMIO and direct windows:
 
 ```text
+Main CPU logical space ($0000-$FFFF, 64 KiB)
 Logical range    Size    Region                   Backing physical / system resource
 $0000-$0FFF   +----------------------------------+
               |  4 KiB   VT_RAM                  | Internal 4 KiB SRAM (NES = $0000-$07FF)
@@ -51,9 +52,10 @@ $8000-$FFFF   +----------------------------------+
 
 See [vram](vram.md) for direct windows and DMA, [banking](banking.md) for `VT_WRAM`/`PRG_ROM` mapping, and [sd-dma](sd-dma.md) for storage MMIO.
 
-## PPU logical space (`$0000–$5FFF`)
+## PPU
 
 ```text
+PPU logical space ($0000-$5FFF)
 Logical range    Size    Region                   Backing physical / system resource
 $0000-$1FFF   +----------------------------------+
               |  8 KiB   PPU_PATTERN             | Banked external SPI NOR (2bpp planes 0-1)
@@ -73,11 +75,12 @@ $4000-$5FFF   +----------------------------------+
 
 Extended packed 4bpp/8bpp tiles fetch directly from external flash via `VT_TILE_BASE0–3`; see [video](video.md).
 
-## SPU logical space (`$0000–$FFFF`) and `extdata`
+## SPU
 
 The SPU has an isolated 64 KiB address space separated from main RAM, PPU and storage:
 
 ```text
+SPU logical space ($0000-$FFFF, 64 KiB)
 Logical range    Size    Region                   Backing physical / system resource
 $0000-$17FF   +----------------------------------+
               |  6 KiB   SPU_PRIV_RAM            | 6 KiB SPU-private SRAM (ZP, stack, buffers)

@@ -52,6 +52,8 @@ def chr_flash_addr(ppu_addr, inner_1k):  # inner_1k from VT_CHR_BANK0..5
 - **Separate CHR ROM:** Write `$00` to `VT_CHR_OUTER` and `$24` to `VT_CHR_MASK` for 32+32 KiB.
   Here `$24` selects a 32 KiB window (`VT_CHR_32K`) starting at 1 KiB bank `$20`.
 - **Unified ROM (zero CHR):** Leave CHR size at 0 to fetch tiles from PRG bank 0.
+- **No dedicated CHR-RAM:** Tiles live in SPI NOR flash and are bank-switched.
+  The only dump-confirmed writable tile path is NTRAM 4bpp [sprites](sprites.md).
 - **Extended tile modes:** Packed 4bpp/8bpp modes use `VT_TILE_BASE0–3` instead; see [video](video.md).
 
 ## `$6000` WRAM and ROM slot

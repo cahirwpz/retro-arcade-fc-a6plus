@@ -7,6 +7,7 @@ See [video](video.md) for mode selection, RGB555 palettes and `pack_4bpp`/`pack_
 
 With `VT_VID2_TILEBASE` set, `VT_TILE_BASE0` and `VT_TILE_BASE1` pick the BG base in **8 KiB banks**.
 Clearing `VT_VID2_TILEBASE` falls back to `VT_CHR_BANK0` / `VT_CHR_BANK2`.
+BG tiles are read-only in SPI NOR flash (no confirmed CHR-RAM; see [banking](banking.md)).
 
 - **2bpp NES (`8×8` = 16 B):** Standard planar CHR banks ([banking](banking.md)).
 - **Packed 4bpp (`8×8`, 32 B):** 256 tiles per 8 KiB bank; attributes select four subpalettes.

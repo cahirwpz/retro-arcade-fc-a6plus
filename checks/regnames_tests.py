@@ -6,7 +6,7 @@ from pathlib import Path
 
 import regnames
 
-from vt369lib import memmap, regdb
+from vt369lib import memmap, paths, regdb
 
 OTHER = {
     (0x2000, 0x2000): "PPUCTRL",
@@ -74,7 +74,7 @@ class RegnamesTests(unittest.TestCase):
 
     def test_names_come_from_regs(self) -> None:
         db = regdb.load_all()
-        memory, errors = memmap.load(regnames.REPO_ROOT)
+        memory, errors = memmap.load(paths.REPO_ROOT)
         self.assertEqual(errors, [])
         ppu, other = regnames.address_names(db, memory)
         reg = db.by_name["VT_CPU_CTRL"]

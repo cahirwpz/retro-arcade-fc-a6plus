@@ -11,6 +11,8 @@ from unittest import mock
 
 import evidence as ev
 
+from vt369lib import paths
+
 PROOFS = {"observed": ("R29",), "dump": ("R16", "R19"), "emulator": ("R14",)}
 KNOWN = {"R3": "", "R14": "emulator", "R16": "dump", "R19": "dump", "R29": "observed"}
 SOURCES = """\
@@ -40,7 +42,7 @@ def claim(level: str, **kwargs: str) -> ev.Claim:
 
 class LevelTests(unittest.TestCase):
     def test_order_matches_the_documented_table(self) -> None:
-        page = (ev.REPO_ROOT / "docs/references.md").read_text(encoding="utf-8")
+        page = (paths.REPO_ROOT / "docs/references.md").read_text(encoding="utf-8")
         rows = [
             line.split("`")[1] for line in page.splitlines() if line.startswith("| `")
         ]

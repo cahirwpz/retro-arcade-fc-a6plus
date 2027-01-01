@@ -11,7 +11,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from vt369lib import REPO_ROOT
+from vt369lib import paths
 from vt369lib.levels import LEVELS, Claim
 
 SCHEMA_VERSION = 2
@@ -85,9 +85,9 @@ def _op(name: str, raw: dict, errors: list[str]) -> SpuOp | None:
     return op if len(errors) == bad else None
 
 
-def load(root: Path = REPO_ROOT) -> tuple[tuple[SpuOp, ...], list[str]]:
+def load(root: Path = paths.REPO_ROOT) -> tuple[tuple[SpuOp, ...], list[str]]:
     """Parse root/hwref/spu_isa.toml; without the file there are no instructions."""
-    path = root / "hwref" / SOURCE
+    path = root / paths.HWREF / SOURCE
     if not path.is_file():
         return (), []
     try:

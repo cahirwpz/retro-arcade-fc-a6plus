@@ -13,11 +13,10 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from vt369lib import REPO_ROOT
+from vt369lib import paths
 from vt369lib.levels import LEVELS, Claim
 
-REGS_DIR = Path("hwref/regs")  # below the repository root
-DEFAULT_REGS_DIR = REPO_ROOT / REGS_DIR
+DEFAULT_REGS_DIR = paths.REPO_ROOT / paths.REGS
 # 2: evidence needs proof, and fields may carry their own evidence.
 SCHEMA_VERSION = 2
 

@@ -20,17 +20,17 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from vt369lib import REPO_ROOT, boards, fat, opcodes, registry
+from vt369lib import boards, fat, opcodes, paths, registry
 
-DISASM_DIR = REPO_ROOT / "disasm"
+DISASM_DIR = paths.REPO_ROOT / paths.DISASM
 VT369_DISASM_DIR = DISASM_DIR / "vt369"
 
 SPU_CPU = "vt3xx_spu"
 # Main-CPU code in plain opcodes, whatever the board's opcode_swap says.
 PLAIN_CPU = "6502_plain"
 DEFAULT_ASMINCS = {
-    "6502": "src/inc/regs/cpu_all.inc",
-    SPU_CPU: "src/inc/regs/spu.inc",
+    "6502": f"{paths.INC}/regs/cpu_all.inc",
+    SPU_CPU: f"{paths.INC}/regs/spu.inc",
 }
 
 _TOKEN_RE = re.compile(
@@ -292,7 +292,7 @@ def list_segments(
 
 
 def find_da65() -> Path:
-    venv_bin = REPO_ROOT / ".venv" / "bin" / "da65"
+    venv_bin = paths.REPO_ROOT / ".venv" / "bin" / "da65"
     if venv_bin.is_file():
         return venv_bin
     found = shutil.which("da65")
@@ -480,7 +480,7 @@ class Disassembler:
         swap: str | None = None,
         allow_unknown: bool = False,
         disasm_dir: Path | None = None,
-        cwd: Path = REPO_ROOT,
+        cwd: Path = paths.REPO_ROOT,
     ) -> None:
         self.image = image.resolve()
         self.data = fat.read_regular(self.image)

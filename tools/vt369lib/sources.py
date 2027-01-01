@@ -13,7 +13,7 @@ import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
-from vt369lib import REPO_ROOT, doctable, registry
+from vt369lib import doctable, paths, registry
 
 SCHEMA_VERSION = 1
 SOURCE = "sources.toml"
@@ -64,9 +64,9 @@ def _check(ref: str, raw: object) -> list[str]:
     ]
 
 
-def load(root: Path = REPO_ROOT) -> tuple[Sources, list[str]]:
+def load(root: Path = paths.REPO_ROOT) -> tuple[Sources, list[str]]:
     """Parse root/hwref/sources.toml by number; without the file there are none."""
-    path = root / "hwref" / SOURCE
+    path = root / paths.HWREF / SOURCE
     if not path.is_file():
         return {}, []
     try:
@@ -95,7 +95,7 @@ def _with_consoles(found: Sources, root: Path) -> tuple[Sources, list[str]]:
     dumps = {ref: raw for ref, raw in found.items() if raw["kind"] == "dump"}
     if not dumps:
         return {}, []
-    path = root / "docs" / registry.DEFAULT_REGISTRY.name
+    path = root / paths.DOCS / registry.DEFAULT_REGISTRY.name
     try:
         consoles = {c["id"]: c for c in registry.load_valid_registry(path)["consoles"]}
     except (OSError, ValueError) as exc:
@@ -114,7 +114,7 @@ def _with_consoles(found: Sources, root: Path) -> tuple[Sources, list[str]]:
     return out, errors
 
 
-def reference_dumps(root: Path = REPO_ROOT) -> Sources:
+def reference_dumps(root: Path = paths.REPO_ROOT) -> Sources:
     """The dumps by number; raise ValueError if the file is invalid."""
     found, errors = load(root)
     dumps, more = _with_consoles(found, root)
@@ -134,13 +134,15 @@ def render(root: Path) -> tuple[dict[Path, str], list[str]]:
     if errors or not found:
         return {}, errors
     errors = _with_consoles(found, root)[1]
-    page = root / "docs" / PAGE
+    page = root / paths.DOCS / PAGE
     if errors or not page.is_file():
         return {}, errors
     documents = [_document(ref, raw) for ref, raw in found.items() if "cite" in raw]
     text, block = page.read_text(encoding="utf-8"), "\n\n".join(documents)
     try:
-        text = doctable.replace(text, PAGE, f"hwref/{SOURCE}", "documents", block)
+        text = doctable.replace(
+            text, PAGE, f"{paths.HWREF / SOURCE}", "documents", block
+        )
     except ValueError as exc:
         return {}, [str(exc)]
     return {page: text}, []

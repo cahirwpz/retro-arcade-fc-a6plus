@@ -10,9 +10,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from vt369lib import REPO_ROOT, memmap, regdb, sources, spuisa
+from vt369lib import memmap, paths, regdb, sources, spuisa
 
-INC_DIR = Path("src/inc")  # below the repository root
 GENERATED_PREFIX = "; Generated from hwref/"
 
 
@@ -123,8 +122,8 @@ def _memory_outputs(
     if errors or not memory.regions:
         return {}, errors
     headers = memmap.render_headers(memory, GENERATED_PREFIX)
-    outputs = {root / INC_DIR / name: text for name, text in headers.items()}
-    page = root / "docs" / "memory-map.md"
+    outputs = {root / paths.INC / name: text for name, text in headers.items()}
+    page = root / paths.DOCS / "memory-map.md"
     if page.is_file():
         try:
             outputs[page] = memmap.render_doc(memory, page.read_text(encoding="utf-8"))
@@ -135,14 +134,14 @@ def _memory_outputs(
 
 def expected_outputs(root: Path) -> tuple[dict[Path, str], list[str]]:
     """Validate root/hwref and render it; return ({path: text}, errors)."""
-    db, errors = regdb.load_all_with_errors(root / regdb.REGS_DIR)
+    db, errors = regdb.load_all_with_errors(root / paths.REGS)
     if errors:
         return {}, errors
     memory, errors = _memory_outputs(db, root)
     ops, op_errors = spuisa.load(root)
     macros = spuisa.render(ops, GENERATED_PREFIX)
-    outputs = _register_outputs(db, root / INC_DIR) | memory
-    outputs |= {root / INC_DIR / name: text for name, text in macros.items()}
+    outputs = _register_outputs(db, root / paths.INC) | memory
+    outputs |= {root / paths.INC / name: text for name, text in macros.items()}
     pages, page_errors = sources.render(root)
     return outputs | pages, errors + op_errors + page_errors
 
@@ -155,7 +154,7 @@ def _is_generated_file(path: Path) -> bool:
         return False
 
 
-def check_outputs(root: Path = REPO_ROOT) -> list[str]:
+def check_outputs(root: Path = paths.REPO_ROOT) -> list[str]:
     """Validate hwref/, and that generated files match the disk."""
     expected, problems = expected_outputs(root)
     if problems:
@@ -167,14 +166,14 @@ def check_outputs(root: Path = REPO_ROOT) -> list[str]:
             problems.append(
                 f"stale generated file: {path} (run: python3 tools/hwref.py generate)"
             )
-    inc_dir = root / INC_DIR
+    inc_dir = root / paths.INC
     for existing in sorted([*inc_dir.glob("*.inc"), *inc_dir.glob("regs/*.inc")]):
         if existing not in expected and _is_generated_file(existing):
             problems.append(f"orphaned generated file: {existing}")
     return problems
 
 
-def generate_outputs(root: Path = REPO_ROOT) -> tuple[int, list[Path]]:
+def generate_outputs(root: Path = paths.REPO_ROOT) -> tuple[int, list[Path]]:
     """Validate hwref/ and write all generated files."""
     expected, errors = expected_outputs(root)
     if errors:

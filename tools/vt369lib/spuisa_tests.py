@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vt369lib import hwgen, spuisa
+from vt369lib import hwgen, paths, spuisa
 from vt369lib.regdb_tests import write_samples
 
 GOOD = {"opcode": "0xC2", "mode": '"imp"', "desc": '"d"', "evidence": '"nes"'}
@@ -53,7 +53,7 @@ class SpuIsaTests(unittest.TestCase):
     def test_generator_writes_the_header(self) -> None:
         self.load(op())
         hwgen.generate_outputs(self.root)
-        header = self.root / hwgen.INC_DIR / spuisa.HEADER
+        header = self.root / paths.INC / spuisa.HEADER
         header.write_text(header.read_text().replace("$C2", "$C3"))
         self.assertIn("stale generated file", hwgen.check_outputs(self.root)[0])
 

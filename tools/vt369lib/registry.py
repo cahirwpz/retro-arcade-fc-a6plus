@@ -7,10 +7,10 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
-from vt369lib import REPO_ROOT, opcodes
+from vt369lib import opcodes, paths
 from vt369lib.levels import LEVELS
 
-DEFAULT_REGISTRY = REPO_ROOT / "docs" / "consoles.json"
+DEFAULT_REGISTRY = paths.REPO_ROOT / paths.DOCS / "consoles.json"
 SCHEMA_VERSION = 2
 
 VALID_SOCS = frozenset(

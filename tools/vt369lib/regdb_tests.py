@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vt369lib import regdb
+from vt369lib import paths, regdb
 
 SAMPLE_CPU_TOML = """\
 schema_version = 2
@@ -109,7 +109,7 @@ fields = [
 
 def write_samples(root: Path) -> None:
     """Write one register file per kind: main CPU, without addresses, and SPU."""
-    rdir = root / regdb.REGS_DIR
+    rdir = root / paths.REGS
     rdir.mkdir(parents=True)
     (rdir / "demo_vid.toml").write_text(SAMPLE_CPU_TOML, encoding="utf-8")
     (rdir / "demo_map.toml").write_text(SAMPLE_NO_REGS_TOML, encoding="utf-8")
@@ -122,7 +122,7 @@ class RegdbTests(unittest.TestCase):
             write_samples(Path(tmp))
 
             # Bitmask decoding across buses, shared fields, whole-byte modes & unknown
-            db = regdb.load_all(Path(tmp) / regdb.REGS_DIR)
+            db = regdb.load_all(Path(tmp) / paths.REGS)
             self.assertEqual(
                 regdb.decode_value(db, "cpu", 0x2010, 0x95),
                 "DEMO_EN | DEMO_MODE_1 | DEMO_PAGE_MSK=$05",

@@ -13,7 +13,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from vt369lib import REPO_ROOT, hwgen, regdb
+from vt369lib import hwgen, paths, regdb
 
 
 def _parse_byte(text: str) -> int:
@@ -33,7 +33,9 @@ def _parse_byte(text: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=REPO_ROOT, help="repository root")
+    parser.add_argument(
+        "--root", type=Path, default=paths.REPO_ROOT, help="repository root"
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("generate", help="Generate headers and tables from hwref/")
     sub.add_parser("check", help="Validate hwref/ and check freshness")
@@ -54,13 +56,13 @@ def main(argv: list[str] | None = None) -> int:
                 for item in problems:
                     print(f"hwref: {item}", file=sys.stderr)
                 return 1
-            db = regdb.load_all(args.root / regdb.REGS_DIR)
+            db = regdb.load_all(args.root / paths.REGS)
             print(
                 f"OK: {len(db.modules)} register modules ({len(db.by_name)} registers) "
                 "validated and up to date"
             )
             return 0
-        db = regdb.load_all(args.root / regdb.REGS_DIR)
+        db = regdb.load_all(args.root / paths.REGS)
         reg = regdb.resolve_reg(db, args.reg, bus=args.bus)
         val = _parse_byte(args.value)
         decoded = regdb.decode_value(db, reg.bus, reg.addr, val)

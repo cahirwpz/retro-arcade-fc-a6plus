@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vt369lib import hwgen
+from vt369lib import hwgen, paths
 from vt369lib.regdb_tests import write_samples
 
 
@@ -14,7 +14,7 @@ class HwgenTests(unittest.TestCase):
     def test_generate_and_check(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            idir = root / hwgen.INC_DIR
+            idir = root / paths.INC
             write_samples(root)
             total, written = hwgen.generate_outputs(root)
             self.assertEqual(total, len(written))

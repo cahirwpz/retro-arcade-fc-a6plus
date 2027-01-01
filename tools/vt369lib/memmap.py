@@ -17,7 +17,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from vt369lib import disasm, doctable
+from vt369lib import disasm, doctable, paths
 from vt369lib.levels import LEVELS
 
 SCHEMA_VERSION = 2
@@ -175,7 +175,7 @@ def _entry_symbols(raw: dict, spu_rom: Path, errors: list[str]) -> list[Symbol]:
 
 def load(root: Path) -> tuple[MemoryMap, list[str]]:
     """Parse root/hwref/memory.toml; without the file the map is empty."""
-    path = root / "hwref" / SOURCE
+    path = root / paths.HWREF / SOURCE
     if not path.is_file():
         return MemoryMap(), []
     try:
@@ -188,7 +188,7 @@ def load(root: Path) -> tuple[MemoryMap, list[str]]:
     parsed = [_region(n, raw, errors) for n, raw in doc.get("region", {}).items()]
     regions = {r.name: r for r in parsed if r is not None}
     _check_layout(regions, errors)
-    vt369 = root / "disasm" / "vt369"
+    vt369 = root / paths.DISASM / "vt369"
     hosts = _host_symbols(doc.get("host", {}), regions, vt369 / "spu_ram.inc", errors)
     entries = _entry_symbols(doc.get("entry", {}), vt369 / "spu_rom.info", errors)
     return MemoryMap(tuple(regions.values()), tuple(hosts), tuple(entries)), errors
@@ -281,5 +281,7 @@ def render_doc(memory: MemoryMap, text: str) -> str:
     """Replace the generated tables of docs/memory-map.md."""
     for number, bus in enumerate(BUSES, 1):
         table = _table(memory, bus, number)
-        text = doctable.replace(text, "memory-map.md", f"hwref/{SOURCE}", bus, table)
+        text = doctable.replace(
+            text, "memory-map.md", f"{paths.HWREF / SOURCE}", bus, table
+        )
     return text

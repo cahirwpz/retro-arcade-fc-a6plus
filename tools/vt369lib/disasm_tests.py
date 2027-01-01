@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vt369lib import boards, disasm, firmware, opcodes
+from vt369lib import boards, disasm, firmware, opcodes, paths
 
 
 def render(image: Path, name: str, **options) -> str:
@@ -27,11 +27,11 @@ def lint(image: Path, names: list[str] | None, **options) -> list[dict]:
 class DisasmMapTests(unittest.TestCase):
     def test_tracked_inc_files_have_inline_comments(self):
         inc_files = sorted(disasm.DISASM_DIR.rglob("*.inc")) + sorted(
-            (disasm.REPO_ROOT / "src" / "inc" / "regs").glob("*.inc")
+            (paths.REPO_ROOT / "src" / "inc" / "regs").glob("*.inc")
         )
         self.assertGreaterEqual(len(inc_files), 7)
         for inc in inc_files:
-            with self.subTest(inc=str(inc.relative_to(disasm.REPO_ROOT))):
+            with self.subTest(inc=str(inc.relative_to(paths.REPO_ROOT))):
                 disasm.validate_inc(inc)
 
     def test_tracked_info_files_run_cleanly_on_synthetic_image(self):

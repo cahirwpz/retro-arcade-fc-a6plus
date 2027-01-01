@@ -24,7 +24,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from vt369lib import REPO_ROOT, memmap, regdb, sources, spuisa
+from vt369lib import memmap, paths, regdb, sources, spuisa
 from vt369lib.levels import LEVELS, Claim
 
 Claims = dict[str, Claim]
@@ -102,7 +102,7 @@ def checkout_hwref(root: Path, ref: str, schema_version: int, dest: Path) -> boo
 
     Files with another schema_version are left out: their labels followed other rules.
     """
-    names = _git(root, "ls-tree", "-r", "--name-only", ref, "./hwref/")
+    names = _git(root, "ls-tree", "-r", "--name-only", ref, f"./{paths.HWREF}/")
     if names is None:
         return False
     version = re.compile(rf"^schema_version = {schema_version}$", re.MULTILINE)
@@ -156,7 +156,7 @@ def instruction_claims(ops: tuple[spuisa.SpuOp, ...]) -> Claims:
 
 def load_claims(root: Path) -> tuple[Claims, list[str]]:
     """Read every claim below root/hwref, and what is wrong with reading them."""
-    db, errors = regdb.load_all_with_errors(root / regdb.REGS_DIR)
+    db, errors = regdb.load_all_with_errors(root / paths.REGS)
     memory, memory_errors = memmap.load(root)
     ops, op_errors = spuisa.load(root)
     claims, label_errors = register_claims(db)
@@ -185,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", metavar="REV", help="revision to compare with")
     args = parser.parse_args(argv)
-    errors = check(REPO_ROOT, args.base)
+    errors = check(paths.REPO_ROOT, args.base)
     for error in errors:
         print(error, file=sys.stderr)
     return 1 if errors else 0

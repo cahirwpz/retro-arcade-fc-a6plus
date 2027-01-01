@@ -1,4 +1,4 @@
-schema_version = 1
+schema_version = 2
 module = "vt_alu"
 bus = "cpu"
 header = [
@@ -9,62 +9,71 @@ header = [
 [reg.VT_ALU_OP0]
 addr = 0x4130
 access = "RW"
-evidence = "observed"
+evidence = "dump"
+proof = ["R19", "R21"]
 groups = ["alu"]
 desc = "VT369 ALU multiplicand/dividend byte 0 (W), result byte 0 (R) (R1, R14)"
 
 [reg.VT_ALU_OP1]
 addr = 0x4131
 access = "RW"
-evidence = "observed"
+evidence = "dump"
+proof = ["R19", "R21"]
 groups = ["alu"]
 desc = "VT369 ALU multiplicand/dividend byte 1 (W), result byte 1 (R) (R1, R14)"
 
 [reg.VT_ALU_OP2]
 addr = 0x4132
 access = "RW"
-evidence = "observed"
+evidence = "dump"
+proof = ["R19", "R21"]
 groups = ["alu"]
 desc = "VT369 ALU dividend byte 2 (W; ignored by mul), result byte 2 (R) (R1, R14)"
 
 [reg.VT_ALU_OP3]
 addr = 0x4133
 access = "RW"
-evidence = "observed"
+evidence = "dump"
+proof = ["R19", "R21"]
 groups = ["alu"]
 desc = "VT369 ALU dividend byte 3 (W; ignored by mul), result byte 3 (R) (R1, R14)"
 
 [reg.VT_ALU_MUL_LO]
 addr = 0x4134
 access = "RW"
-evidence = "observed"
+evidence = "dump"
+proof = ["R19", "R21"]
 groups = ["alu"]
 desc = "VT369 ALU 16-bit multiplier low / remainder low (R1, R14)"
 
 [reg.VT_ALU_MUL_HI]
 addr = 0x4135
 access = "RW"
-evidence = "observed"
+evidence = "dump"
+proof = ["R19"]
 groups = ["alu"]
 desc = "VT369 ALU 16-bit multiplier hi (W triggers 16x16 mul) / rem hi (R1, R14)"
 
 [reg.VT_ALU_DIV_LO]
 addr = 0x4136
 access = "RW"
-evidence = "observed"
+evidence = "dump"
+proof = ["R19", "R21"]
 groups = ["alu"]
 desc = "VT369 ALU 16-bit divisor low (W) / nonzero while busy (R; R14, always 0 in R1)"
 
 [reg.VT_ALU_DIV_HI]
 addr = 0x4137
 access = "W_TRIG"
-evidence = "observed"
+evidence = "dump"
+proof = ["R19", "R21"]
 groups = ["alu"]
 desc = "VT369 ALU 16-bit divisor hi (W triggers 32/16 div; no-op if divisor is 0) (R1, R14)"
 
 [reg.VT_ALU_RESULT]
 addr = 0x4138
 access = "R"
-evidence = "observed"
+evidence = "dump"
+proof = ["R19"]
 groups = ["alu"]
 desc = "read mirror of $4130-$4135, 6 bytes (R1, R14)"

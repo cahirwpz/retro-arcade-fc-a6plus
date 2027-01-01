@@ -1,5 +1,5 @@
 ; Generated from regs/spu.toml by tools/regs.py — do not edit.
-; VT369 sound CPU (vt3xx_spu) memory map, MMIO bits, and ADPCM slot offsets.
+; VT369 sound CPU (vt3xx_spu) MMIO bits and ADPCM slot offsets.
 ; Included via spu_hw.inc, which adds the SPU custom instruction macros.
 ; Facts citing only R1/R14 are emulator models, unconfirmed on the console.
 
@@ -18,19 +18,6 @@ SPU_TMR_IRQ_EN = %00000010 ; $2102 bit 1: assert SPU 6502 IRQ on expiry
 ; Bits 6-5 are unknown (SROM_SYN_PAGE is ORed into $2400). R1/R14 mask with &$1FFF.
 SPU_ADPCM_DEC_EN   = %10000000 ; bit 7: 1 = ADPCM decoder ($98), 0 = synth path ($18)
 SPU_ADPCM_PAGE_MSK = %00011111 ; bits 4-0: 256-byte SPU RAM page ($00-$1F)
-
-; --- SPU memory regions & vector window (10.74 MHz: console, R14) ---
-; Test 9 counted 7 cycles for `inc zp` + taken `bne`; a 6502 needs 8.
-; Isolated from main-CPU RAM, WRAM, PPU, NES APU, UART, and SD/SPI.
-SPU_PRIV_RAM     = $0000 ; private SPU RAM start (6 KiB: console, R1, R14)
-SPU_PRIV_RAM_END = $17FF ; private SPU RAM end (console, R1, R14; $07FF in R3)
-SPU_SHARED_RAM   = $1800 ; 2 KiB shared RAM start (<-> main CPU $4800)
-SPU_SHARED_END   = $1FFF ; 2 KiB shared RAM end (<-> main CPU $4FFF)
-SPU_ROM_BASE     = $4000 ; 2 KiB on-die SPU ROM start (live dump)
-SPU_ROM_END      = $47FF ; 2 KiB on-die SPU ROM end (live dump)
-SPU_VEC_NMI      = $FFFA ; NMI vector (reads shared RAM $1FFA-$1FFB, R1)
-SPU_VEC_RESET    = $FFFC ; RESET vector (reads shared RAM $1FFC-$1FFD, R1)
-SPU_VEC_IRQ      = $FFFE ; timer IRQ vector (reads shared RAM $1FF8-$1FF9, R1)
 
 ; --- ADPCM decoder 8-byte RAM slot offsets (R14) ---
 ; A frame is one lead byte and 24 data bytes (48 nibbles, low first); lead $FF ends a sample.

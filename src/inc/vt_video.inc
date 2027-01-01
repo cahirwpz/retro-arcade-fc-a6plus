@@ -11,10 +11,10 @@ __VT_VIDEO_INC__ = 1
 VT_PPU_COLCOMP = %10000000 ; extended palette enable (RGB555 on VT369)
 VT_PPU_V16BEN  = %01000000 ; 16-bit CHR data bus (VT16+, R3/R13 unconfirmed)
 VT_PPU_SPOPEN  = %00100000 ; per-sprite 16-color/16-px select (R3/R13 unconfirmed)
-VT_PPU_BKEXTEN = %00010000 ; background address extension (R3/R13 unconfirmed)
-VT_PPU_SPEXTEN = %00001000 ; sprite address extension (R3/R13 unconfirmed)
-VT_PPU_SP16EN  = %00000100 ; 4bpp sprites (R3/R13 unconfirmed)
-VT_PPU_BK16EN  = %00000010 ; 4bpp background (R3/R13 unconfirmed)
+VT_PPU_BKEXTEN = %00010000 ; background address extension (R3/R13); not needed with $201E b3 (R20)
+VT_PPU_SPEXTEN = %00001000 ; sprite address extension (R3/R13); not needed with $201E b3 (R20)
+VT_PPU_SP16EN  = %00000100 ; 4bpp sprites (R3/R13); not needed with $201E b3 (R20)
+VT_PPU_BK16EN  = %00000010 ; 4bpp background (R3/R13); not needed with $201E b3 (R20)
 VT_PPU_PIX16EN = %00000001 ; 16-pixel wide sprites (R3/R13 unconfirmed)
 
 ; --- VT_PPU_MODE2 ($2011) ---
@@ -48,34 +48,30 @@ VT_CHR_HIGH_MSK = %11111000 ; fixed bank bits above the window (bits 7-3)
 ; --- VT_EXT_VID0 ($201C) ---
 ; Used only while $201E b3 = 1. Depth also scales the $2012/$2016 tile base unit.
 VT_VID0_BG_4BPP  = %00000001                      ; bits 1-0 = 01: packed 4bpp BG, 32-byte tiles
-VT_VID0_BG_8BPP  = %00000010                      ; bits 1-0 = 10: packed 8bpp BG, 64-byte tiles
+VT_VID0_BG_8BPP  = %00000010                      ; bits 1-0 = 10: packed 8bpp BG, 64-byte tiles (R19, R20)
 VT_VID0_HIRES    = %00000100                      ; bit 2: high-resolution mode (R1, R14)
-VT_VID0_BG_1K    = %00001000                      ; bit 3: 1 KiB BG base unit (0 = 8 KiB), 8-bit tile numbers
+VT_VID0_BG_1K    = %00001000                      ; bit 3: 8-bit BG tiles, 1 KiB unit; 0 = attributes give tile bits 9-8 (R19)
 VT_VID0_SPR_4BPP = %00010000                      ; bits 5-4 = 01: 4bpp sprites (R1, R14)
 VT_VID0_SPR_8BPP = %00100000                      ; bits 5-4 = 10: 8bpp sprites (R1, R14; 11 is 8bpp in R14)
+VT_VID0_BIT6     = %01000000                      ; bit 6: set in one hi-res 8bpp mode, $E6 (R19; role unknown)
 VT_VID0_SPR_1K   = %10000000                      ; bit 7: 1 KiB sprite base unit (0 = 8 KiB), 8-bit tiles
 VT_VID0_NES      = VT_VID0_BG_1K | VT_VID0_SPR_1K ; $88: set by the launcher for NES games
 
 ; --- VT_EXT_VID1 ($201D) ---
 VT_VID1_SPR_128 = %00000001 ; bit 0: 128 sprites and $2008 OAM page select
-VT_VID1_SPR_W16 = %00000010 ; bit 1: 16-pixel-wide sprites (4bpp in R14; 8bpp $0F in rtvgc300)
-VT_VID1_SPR_H16 = %00000100 ; bit 2: 16-line sprites (128B 4bpp/8x16; 16x16 8bpp open)
-VT_VID1_SPR_NEG = %00001000 ; bit 3: attr b7-6 are Y/X sign, not flips; b5 is palette b2 (R1, R14)
+VT_VID1_SPR_W16 = %00000010 ; bit 1: 16-pixel-wide sprites (4bpp in R14; 8bpp in R21)
+VT_VID1_SPR_H16 = %00000100 ; bit 2: 16-line sprites; b2-1 act as one size field 0-3 (R21)
+VT_VID1_SPR_NEG = %00001000 ; bit 3: attr b7/b6 are Y/X bit 8, not flips (R20, R21); b5 is palette b2 (R1, R14)
 
 ; --- VT_EXT_VID2 ($201E) ---
-VT_VID2_TILEBASE = %00000001 ; bit 0: tile bases from $2020-$2023, else $2016/$2012 (R14)
-VT_VID2_BIT1     = %00000010 ; bit 1: set in stock extended modes (role unknown)
-VT_VID2_NEW_SPR  = %00000100 ; bit 2: planar 512-byte sprite table (R1, R14)
-VT_VID2_EXT      = %00001000 ; bit 3: packed tiles + linear RGB555 palette (R14)
-VT_VID2_BIT4     = %00010000 ; bit 4: launcher sets it for SD games; mutes the APU in R14
+VT_VID2_TILEBASE = %00000001 ; bit 0: tile bases from $2020-$2023, else $2016/$2012 (R14, R19)
+VT_VID2_BIT1     = %00000010 ; bit 1: usually set with b0; $18 (R19) and $0A (R16) differ (role unknown)
+VT_VID2_NEW_SPR  = %00000100 ; bit 2: planar 512-byte sprite table (R1, R14, R19-R21)
+VT_VID2_EXT      = %00001000 ; bit 3: packed tiles + linear RGB555 palette (R14, R19, R20)
+VT_VID2_BIT4     = %00010000 ; bit 4: set with SPU audio (R19) and by launchers; mutes the APU in R14
 
 ; --- Extended sprite OAM attribute bits ---
-VT_SPR_TILE_HI = %00011100 ; sprite attr b4-2: tile number bits 10-8 (R1, R14)
-
-; --- Direct CPU windows into PPU memory ---
-VT_WIN_NTRAM = $3000 ; $3000-$3FFF: PPU $2000-$2FFF (dump, R1, R14)
-VT_WIN_CGRAM = $5000 ; $5000-$53FF: PPU $3C00-$3FFF palette (dump, R3, R14)
-VT_WIN_OAM   = $5800 ; $5800-$59FF: 512-byte OAM, write-only (R14 unconfirmed)
+VT_SPR_TILE_HI = %00011100 ; sprite attr b4-2: tile number bits 10-8 (R1, R14, R20, R21)
 
 ; --- VT_PPU_SYNC ($2030) scanline-sync bounds (observed in bank_3d / ram_0800) ---
 VT_PPU_SYNC_LO = $39 ; safe-kick lower bound

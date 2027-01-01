@@ -3,6 +3,9 @@
 The CLI uses Python 3 and the standard library only.
 Input and output files stay outside Git.
 
+Scripts that only judge the repository belong in `checks/`.
+Checks may import tools, never the reverse.
+
 After `source ./activate`, run it as `vt369` from any directory.
 Without the virtual environment, invoke `python3 tools/vt369.py` from
 the repository root.
@@ -15,7 +18,7 @@ python3 tools/vt369.py flash roms/a6plus/w25q64jv.u3
 python3 tools/vt369.py flash roms/gb50_150/w25q128jvsiq.bin
 ```
 
-`boards` lists registered board profiles (`a6plus`, `gb50_150`).
+`boards` lists the registered board profiles.
 `flash` reports size, checksums, detected board and on-die ROM class ([A6Plus reference](../docs/boards/a6plus/firmware.md)).
 
 ## LCD initialization
@@ -79,6 +82,7 @@ python3 tools/consoles.py validate
 python3 tools/consoles.py scan roms/ --update
 python3 tools/consoles.py summary --soc vt369
 python3 tools/consoles.py regs roms/ --group video
+python3 tools/consoles.py regs roms/ --group dma --view sequence
 ```
 
 `mkcard.py` builds MBR + FAT16 card images with content-hashed `/GAMES/*.NES` names.
@@ -102,6 +106,7 @@ python3 tools/regs.py decode VT_EXT_VID1 '$0F'
 ```
 
 `regs.py` validates `regs/*.toml`, regenerates `src/inc/` headers and decodes register bytes (`decode`).
+From `regs/memory.toml` it also builds the memory headers and the tables in [memory-map](../docs/memory-map.md) (`memmap.py`).
 
 ## Tests
 

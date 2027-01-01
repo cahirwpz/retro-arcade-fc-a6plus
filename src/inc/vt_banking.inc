@@ -28,7 +28,7 @@ VT_PRG_32K       = %00000100 ; 32 KiB window (MMC3 staging mode)
 VT_PRG_16K       = %00000101 ; 16 KiB window
 VT_PRG_8K        = %00000110 ; 8 KiB window (R14)
 VT_PRG_2M        = %00000111 ; 2 MiB window (R14)
-VT_PRG_XRWB      = %00001000 ; bit 3: 0=MMC3 write fwd on, 1=XRWB writes
+VT_PRG_XRWB      = %00001000 ; bit 3: 0=MMC3 write fwd on, 1=XRWB writes (1 for $6000 ROM in R19-R22)
 VT_PRG_TRISTATE  = %00010000 ; bit 4: tri-state external bus
 VT_PRG_RS232_EN  = %00100000 ; bit 5: legacy RS232 enable
 VT_PRG_PQ2EN     = %01000000 ; bit 6: enable $4109 (PQ2) register

@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import regs
 
 SAMPLE_CPU_TOML = """\
-schema_version = 1
+schema_version = 2
 module = "demo_vid"
 bus = "cpu"
 header = ["Demo video definitions."]
@@ -29,6 +29,7 @@ fields = [
 addr = 0x2010
 access = "W"
 evidence = "observed"
+proof = ["R27"]
 groups = ["video"]
 desc = "demo video control"
 fields = [
@@ -47,7 +48,8 @@ presets = [
 [reg.DEMO_PORT0]
 addr = 0x2011
 access = "RW"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 context_groups = ["video"]
 use_fields = ["port_bits"]
 desc = "demo shared port 0"
@@ -56,6 +58,7 @@ desc = "demo shared port 0"
 addr = 0x2012
 access = "W"
 evidence = "observed"
+proof = ["R27"]
 desc = "whole-byte mode register"
 fields = [
   { mask = 0xFF, format = "hex8", values = [
@@ -74,7 +77,7 @@ consts = [
 """
 
 SAMPLE_NO_REGS_TOML = """\
-schema_version = 1
+schema_version = 2
 module = "demo_map"
 bus = "cpu"
 emit_regs_inc = false
@@ -91,7 +94,7 @@ fields = [
 """
 
 SAMPLE_SPU_TOML = """\
-schema_version = 1
+schema_version = 2
 module = "demo_spu"
 bus = "spu"
 inc_name = "demo_spu_defs"
@@ -101,6 +104,7 @@ header = ["Demo SPU definitions."]
 addr = 0x2010
 access = "W"
 evidence = "observed"
+proof = ["R27"]
 groups = ["spu"]
 desc = "same $2010 addr on isolated SPU bus"
 fields = [
@@ -218,7 +222,7 @@ class RegsToolTests(unittest.TestCase):
             evidence: str = "nes",
         ) -> str:
             return (
-                f'schema_version = 1\nmodule = "{mod}"\n'
+                f'schema_version = 2\nmodule = "{mod}"\n'
                 f"[reg.{name}]\naddr = {addr:#x}\n"
                 f'access = "{access}"\nevidence = "{evidence}"\ndesc = "r"\n'
                 f"{extra}"

@@ -36,23 +36,15 @@ STATUS_VBLANK   = %10000000 ; vblank active (cleared on read)
 STATUS_SPR0     = %01000000 ; sprite 0 hit
 STATUS_OVERFLOW = %00100000 ; sprite overflow
 
-; --- PPU memory map constants ---
-PATTERN_0      = $0000               ; pattern table 0 ($0000-$0FFF)
-PATTERN_1      = $1000               ; pattern table 1 ($1000-$1FFF)
+; --- PPU table sizes (addresses: memory.inc) ---
 PATTERN_SIZE   = $1000               ; 4 KiB per pattern table
 TILE_SIZE      = 8                   ; pixels per tile side
-NAMETABLE_0    = $2000               ; nametable 0 ($2000-$23FF)
-NAMETABLE_1    = $2400               ; nametable 1 ($2400-$27FF)
-NAMETABLE_2    = $2800               ; nametable 2 ($2800-$2BFF)
-NAMETABLE_3    = $2C00               ; nametable 3 ($2C00-$2FFF)
 NAMETABLE_SIZE = $0400               ; 960 tiles + 64 attribute bytes
 ATTRIBUTES     = $03C0               ; attribute table offset from nametable base
 ATTR_TILES     = 4                   ; tiles an attribute byte covers each way
 NT_COLUMNS     = 32                  ; tiles per nametable row
 NT_ROWS        = 30                  ; tile rows per nametable
 PICTURE_LINES  = NT_ROWS * TILE_SIZE ; visible scanlines (240)
-PALETTE_BG     = $3F00               ; 4 background palettes (16 bytes)
-PALETTE_SPR    = $3F10               ; 4 sprite palettes (16 bytes)
 
 ; --- 2C02 palette byte fields: luma (bits 5-4) | hue (bits 3-0) ---
 COLOR_BLACK    = $0F ; canonical black ($0D upsets some TVs)

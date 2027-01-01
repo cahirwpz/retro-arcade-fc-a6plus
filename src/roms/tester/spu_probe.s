@@ -67,7 +67,7 @@ spu_reset:
     ; 3. Read first 4 bytes of on-die 2 KiB SPU ROM ($4000-$4003).
     ldx #0
 @rd_rom:
-    lda SPU_ROM_BASE,x
+    lda SPU_ROM,x
     sta MB_SROM,x
     inx
     cpx #4

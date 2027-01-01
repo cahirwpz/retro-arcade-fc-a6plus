@@ -7,8 +7,10 @@ __VT_SPI_INC__ = 1
 .include "regs/vt_spi.inc"
 
 ; --- VT_SPI_XIP_MODE ($4300) ---
-VT_XIP_STD  = $26 ; standard XIP mode
-VT_XIP_QUAD = $2A ; quad SPI XIP mode
+VT_XIP_CMD_LOW  = $1E ; manual mode, CS# low; follows $2E before each opcode
+VT_XIP_CMD_HIGH = $2E ; manual mode, CS# high; ends the previous command
+VT_XIP_STD      = $26 ; standard XIP mode
+VT_XIP_QUAD     = $2A ; quad SPI XIP mode
 
 ; --- VT_SPI_XIP_STAT ($4303) ---
 VT_XIP_BUSY = %00000001 ; manual XIP SPI transfer busy

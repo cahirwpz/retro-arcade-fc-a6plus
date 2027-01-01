@@ -135,9 +135,9 @@
     asl a
     tax
     lda m1_bg_colors,x
-    sta $5000
+    sta VT_WIN_CGRAM
     lda m1_bg_colors+1,x
-    sta $5001
+    sta VT_WIN_CGRAM+1
 
     ; Build 512-byte planar OAM in OAM_BUF ($0200-$03FF):
     ; +$000: Y, +$080: tile, +$100: attr/pal, +$180: X

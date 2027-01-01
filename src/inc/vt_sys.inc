@@ -13,10 +13,10 @@ VT_REGION_50HZ = %00010000 ; bit 4 XF5OR6 (0=60 Hz, 1=50 Hz)
 
 ; --- VT_CPU_CTRL ($411C) ---
 VT_CPU_5MHZ    = %10000000                                    ; bit 7: 5.37 MHz CPU (3x on the console) + new DMA (R1, R13; set on boot/SD)
-VT_CPU_ROM6000 = %01000000                                    ; bit 6: map $4112 ROM at $6000-$7FFF (R1, R14; no effect in test 2 on the console)
-VT_CPU_EXT2421 = %00100000                                    ; bit 5: EXT2421EN OA24-OA21 / ext I/O (R13; delays scanline IRQs by 24 cycles in R14)
+VT_CPU_ROM6000 = %01000000                                    ; bit 6: map $4112 ROM at $6000-$7FFF (R1, R14, R19-R22; no effect in test 2)
+VT_CPU_EXT2421 = %00100000                                    ; bit 5: EXT2421EN OA24-OA21 / ext I/O (R13); 0 for $6000 ROM (R19-R22); IRQ delay in R14
 VT_CPU_SLEEP   = %00001000                                    ; bit 3: whole-chip sleep mode (R13 unconfirmed)
-VT_CPU_POWOFF  = %00000100                                    ; bit 2: power off (R13 unconfirmed)
+VT_CPU_POWOFF  = %00000100                                    ; bit 2: power control (R13); cleared to switch off in R21
 VT_CPU_EXT_EN  = %00000001                                    ; bit 0: set in $A1/$21 on VT369 (IRQVS on VT18)
 VT_CPU_FULL    = VT_CPU_5MHZ | VT_CPU_EXT2421 | VT_CPU_EXT_EN ; $A1
 VT_CPU_NES     = VT_CPU_EXT2421 | VT_CPU_EXT_EN               ; $21

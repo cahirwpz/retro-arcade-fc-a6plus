@@ -55,7 +55,7 @@ mir_cg_ok:      .res 1
 
     ldx #0
 @r_cpu:
-    lda $3800,x
+    lda VT_WIN_NTRAM+$800,x
     sta mir_p2c,x
     inx
     cpx #4
@@ -65,14 +65,14 @@ mir_cg_ok:      .res 1
     ldx #0
 @w_cpu:
     lda pat_c2p,x
-    sta $3800,x
+    sta VT_WIN_NTRAM+$800,x
     inx
     cpx #4
     bne @w_cpu
 
-    lda $3400
+    lda VT_WIN_NTRAM+$400
     sta mir_nt_alias+0
-    lda $3C00
+    lda VT_WIN_NTRAM+$C00
     sta mir_nt_alias+1
 
     bit PPUSTATUS
@@ -130,18 +130,18 @@ mir_cg_ok:      .res 1
     ldx #0
 @w_cg:
     lda pat_cg50,x
-    sta $5000,x
+    sta VT_WIN_CGRAM_BG,x
     lda pat_cg52,x
-    sta $5200,x
+    sta VT_WIN_CGRAM_SPR,x
     inx
     cpx #4
     bne @w_cg
 
     ldx #0
 @r_cg:
-    lda $5000,x
+    lda VT_WIN_CGRAM_BG,x
     sta mir_cg_5000,x
-    lda $5200,x
+    lda VT_WIN_CGRAM_SPR,x
     sta mir_cg_5200,x
     inx
     cpx #4

@@ -1,4 +1,4 @@
-schema_version = 1
+schema_version = 2
 module = "apu"
 bus = "cpu"
 header = [
@@ -41,7 +41,8 @@ fields = [
 [reg.APU_SQ1_VOL]
 addr = 0x4000
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 use_fields = ["sq_vol"]
 desc = "APU pulse 1 duty/halt/volume (observed in flash games)"
@@ -49,7 +50,8 @@ desc = "APU pulse 1 duty/halt/volume (observed in flash games)"
 [reg.APU_SQ1_SWEEP]
 addr = 0x4001
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 use_fields = ["sq_sweep"]
 desc = "APU pulse 1 sweep (observed in flash games)"
@@ -57,14 +59,16 @@ desc = "APU pulse 1 sweep (observed in flash games)"
 [reg.APU_SQ1_LO]
 addr = 0x4002
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 desc = "APU pulse 1 timer low (observed in flash games)"
 
 [reg.APU_SQ1_HI]
 addr = 0x4003
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 use_fields = ["timer_hi"]
 desc = "APU pulse 1 timer high / length (observed in flash games)"
@@ -103,7 +107,8 @@ desc = "APU pulse 2 timer high / length"
 [reg.APU_TRI_LINEAR]
 addr = 0x4008
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 desc = "APU triangle linear counter (observed in flash games)"
 fields = [
@@ -114,14 +119,16 @@ fields = [
 [reg.APU_TRI_LO]
 addr = 0x400A
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 desc = "APU triangle timer low (observed in flash games)"
 
 [reg.APU_TRI_HI]
 addr = 0x400B
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 use_fields = ["timer_hi"]
 desc = "APU triangle timer high / length (observed in flash games)"
@@ -129,7 +136,8 @@ desc = "APU triangle timer high / length (observed in flash games)"
 [reg.APU_NOISE_VOL]
 addr = 0x400C
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 use_fields = ["sq_vol"]
 desc = "APU noise halt/volume (observed in flash games)"
@@ -137,7 +145,8 @@ desc = "APU noise halt/volume (observed in flash games)"
 [reg.APU_NOISE_LO]
 addr = 0x400E
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 desc = "APU noise mode/period (observed in flash games)"
 fields = [
@@ -148,7 +157,8 @@ fields = [
 [reg.APU_NOISE_HI]
 addr = 0x400F
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 use_fields = ["timer_hi"]
 desc = "APU noise length counter (observed in flash games)"
@@ -168,7 +178,8 @@ fields = [
 [reg.APU_DMC_RAW]
 addr = 0x4011
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 desc = "APU DMC 7-bit direct load (observed in flash games)"
 fields = [
@@ -178,14 +189,16 @@ fields = [
 [reg.APU_DMC_ADDR]
 addr = 0x4012
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 desc = "APU DMC sample address ($C000 + $40*n; flash games)"
 
 [reg.APU_DMC_LEN]
 addr = 0x4013
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16"]
 groups = ["apu"]
 desc = "APU DMC sample length ($10*n + 1; flash games)"
 

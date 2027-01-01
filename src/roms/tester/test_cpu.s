@@ -61,17 +61,17 @@ cpu_6000_ok:    .res 1
 
     ldx #0
 @save_wram:
-    lda $6000,x
+    lda VT_WRAM,x
     sta cpu_wram_save,x
     lda sig_wram,x
-    sta $6000,x
+    sta VT_WRAM,x
     inx
     cpx #4
     bne @save_wram
 
     ldx #0
 @rd_pre:
-    lda $6000,x
+    lda VT_WRAM,x
     sta cpu_wram_pre,x
     inx
     cpx #4
@@ -111,10 +111,10 @@ cpu_6000_ok:    .res 1
     ; Verify WRAM is back and restore original bytes.
     ldx #0
 @rd_post:
-    lda $6000,x
+    lda VT_WRAM,x
     sta cpu_wram_post,x
     lda cpu_wram_save,x
-    sta $6000,x
+    sta VT_WRAM,x
     inx
     cpx #4
     bne @rd_post
@@ -211,7 +211,7 @@ bank6000_stub:
     sta VT_CPU_CTRL
     ldx #0
 @rd:
-    lda $6000,x
+    lda VT_WRAM,x
     sta RAM_STUB+$40,x
     inx
     cpx #4

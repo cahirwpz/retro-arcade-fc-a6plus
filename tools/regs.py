@@ -3,7 +3,7 @@
 
 Subcommands:
   generate  Render src/inc/regs/*.inc, src/inc/regs/cpu_all.inc, and src/inc/*.inc
-            from regs/*.toml.
+            from regs/*.toml, and the memory map from regs/memory.toml (memmap.py).
   check     Validate regs/*.toml and verify all generated .inc files are up to date.
   decode    Decode an 8-bit register value using bitmasks from regs/*.toml.
 """
@@ -19,15 +19,18 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+import memmap
+from levels import LEVELS, Claim
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_REGS_DIR = REPO_ROOT / "regs"
 DEFAULT_INC_DIR = REPO_ROOT / "src" / "inc"
-SCHEMA_VERSION = 1
+# 2: evidence needs proof, and fields may carry their own evidence.
+SCHEMA_VERSION = 2
 GENERATED_PREFIX = "; Generated from regs/"
 
 VALID_BUSES = frozenset({"cpu", "spu"})
 VALID_ACCESS = frozenset({"R", "W", "RW", "W1C", "W_TRIG"})
-VALID_EVIDENCE = frozenset({"nes", "observed", "emulator", "unconfirmed"})
 VALID_FIELD_FORMATS = frozenset({"bin8", "hex8"})
 VALID_CONST_FORMATS = frozenset({"bin8", "hex8", "hex16", "dec"})
 
@@ -50,6 +53,8 @@ REG_KEYS = frozenset(
         "addr",
         "access",
         "evidence",
+        "proof",
+        "downgrade",
         "desc",
         "note",
         "groups",
@@ -60,6 +65,7 @@ REG_KEYS = frozenset(
     }
 )
 FIELD_KEYS = frozenset({"mask", "name", "mask_name", "desc", "format", "values"})
+CLAIM_KEYS = frozenset({"evidence", "proof", "downgrade"})
 VALUE_KEYS = frozenset({"name", "value", "desc"})
 PRESET_KEYS = frozenset({"name", "expr", "desc"})
 SHARED_KEYS = frozenset({"title", "note", "fields", "presets"})
@@ -83,6 +89,7 @@ class FieldSpec:
     desc: str = ""
     fmt: str = ""
     values: tuple[tuple[str, int, str], ...] = ()  # (name, val, desc)
+    claim: Claim | None = None  # None: the label of the register applies
 
 
 @dataclass(frozen=True)
@@ -100,7 +107,7 @@ class RegisterSpec:
     bus: str
     addr: int
     access: str
-    evidence: str
+    claim: Claim
     desc: str
     note: tuple[str, ...]
     groups: tuple[str, ...]
@@ -108,6 +115,10 @@ class RegisterSpec:
     use_fields: tuple[str, ...]
     fields: tuple[FieldSpec, ...]
     presets: tuple[tuple[str, str, str], ...]  # (name, expr, desc)
+
+    @property
+    def evidence(self) -> str:
+        return self.claim.evidence
 
 
 @dataclass(frozen=True)
@@ -248,12 +259,26 @@ class _Parser:
             if tbl is not None:
                 yield f"{ctx}[{idx}]", tbl
 
+    def _claim(self, tbl: dict, ctx: str, desc: str) -> Claim | None:
+        """Parse evidence, proof and downgrade; None without an evidence label."""
+        proof = self._str_list(tbl.get("proof"), f"{ctx}.proof")
+        downgrade = self._str(tbl.get("downgrade", ""), f"{ctx}.downgrade")
+        level = tbl.get("evidence")
+        if level is None and (proof or downgrade):
+            self._err(ctx, "proof and downgrade need an evidence label")
+        if level is None:
+            return None
+        if level not in LEVELS:
+            self._err(ctx, f"invalid evidence {level!r}")
+            level = "unconfirmed"
+        return Claim(level, proof, downgrade, desc)
+
     def _parse_fields(
         self, raw: object, ctx: str, *, check_overlap: bool = True
     ) -> tuple[FieldSpec, ...]:
         out: list[FieldSpec] = []
         used = 0
-        for fctx, tbl in self._items(raw, FIELD_KEYS, f"{ctx}.fields"):
+        for fctx, tbl in self._items(raw, FIELD_KEYS | CLAIM_KEYS, f"{ctx}.fields"):
             mask = tbl.get("mask")
             if not _is_int(mask) or not 1 <= mask <= 0xFF:
                 self._err(fctx, f"mask must be integer 0x01..0xFF, got {mask!r}")
@@ -274,7 +299,8 @@ class _Parser:
                 self._err(fctx, "field must define name, mask_name, or values")
             self._add_sym(name, fctx)
             self._add_sym(mask_name, fctx)
-            out.append(FieldSpec(mask, name, mask_name, desc, fmt, vals))
+            claim = self._claim(tbl, fctx, desc)
+            out.append(FieldSpec(mask, name, mask_name, desc, fmt, vals, claim))
         return tuple(out)
 
     def _parse_values(
@@ -440,13 +466,13 @@ class _Parser:
             if access not in VALID_ACCESS:
                 self._err(rctx, f"invalid access {access!r}")
                 access = "RW"
-            evidence = tbl.get("evidence")
-            if evidence not in VALID_EVIDENCE:
-                self._err(rctx, f"invalid evidence {evidence!r}")
-                evidence = "unconfirmed"
             desc = self._str(
                 tbl.get("desc", ""), f"{rctx}.desc", required=emit_regs_inc
             )
+            claim = self._claim(tbl, rctx, desc)
+            if claim is None:
+                self._err(rctx, "missing evidence")
+                claim = Claim("unconfirmed")
             note = self._lines(tbl.get("note"), f"{rctx}.note")
             groups = self._str_list(tbl.get("groups"), f"{rctx}.groups")
             ctx_groups = self._str_list(
@@ -466,7 +492,7 @@ class _Parser:
                     bus=bus,
                     addr=addr,
                     access=access,
-                    evidence=evidence,
+                    claim=claim,
                     desc=desc,
                     note=note,
                     groups=groups,
@@ -530,7 +556,7 @@ def load_all_with_errors(
             f"register directory not found: {regs_dir}"
         ]
 
-    toml_files = sorted(regs_dir.glob("*.toml"))
+    toml_files = sorted(p for p in regs_dir.glob("*.toml") if p.name != memmap.SOURCE)
     if not toml_files:
         errors.append(f"no .toml files found in {regs_dir}")
 
@@ -695,6 +721,30 @@ def expected_outputs(
     return outputs
 
 
+def _memory_outputs(
+    db: RegDatabase, regs_dir: Path, inc_dir: Path
+) -> tuple[dict[Path, str], list[str]]:
+    """Render the memory map, checked against the registers; return (files, errors)."""
+    root = regs_dir.parent
+    memory, errors = memmap.load(root)
+    regs = [r for m in db.modules if m.emit_regs_inc for r in m.regs]
+    errors += memmap.check_registers(memory, [(r.name, r.bus, r.addr) for r in regs])
+    for mod in db.modules:
+        for sym in sorted(mod.symbols & memory.symbols(mod.bus)):
+            errors.append(f"duplicate symbol {sym!r}: {mod.name}.toml, memory.toml")
+    if errors or not memory.regions:
+        return {}, errors
+    headers = memmap.render_headers(memory, GENERATED_PREFIX)
+    outputs = {inc_dir / name: text for name, text in headers.items()}
+    page = root / "docs" / "memory-map.md"
+    if page.is_file():
+        try:
+            outputs[page] = memmap.render_doc(memory, page.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            errors.append(str(exc))
+    return outputs, errors
+
+
 def _is_generated_file(path: Path) -> bool:
     try:
         with path.open("r", encoding="utf-8") as fh:
@@ -707,12 +757,15 @@ def check_outputs(
     regs_dir: Path = DEFAULT_REGS_DIR,
     inc_dir: Path = DEFAULT_INC_DIR,
 ) -> list[str]:
-    """Validate regs/*.toml and verify generated files match disk with no orphans."""
+    """Validate regs/*.toml, and that generated files match disk."""
     db, errors = load_all_with_errors(regs_dir)
     if errors:
         return errors
     expected = expected_outputs(db, inc_dir)
-    problems: list[str] = []
+    memory, problems = _memory_outputs(db, regs_dir, inc_dir)
+    if problems:
+        return problems
+    expected |= memory
     for path, content in sorted(expected.items()):
         if not path.is_file():
             problems.append(f"missing generated file: {path}")
@@ -732,8 +785,13 @@ def generate_outputs(
     regs_dir: Path = DEFAULT_REGS_DIR,
     inc_dir: Path = DEFAULT_INC_DIR,
 ) -> tuple[int, list[Path]]:
-    """Validate regs/*.toml and write all generated .inc files."""
-    expected = expected_outputs(load_all(regs_dir), inc_dir)
+    """Validate regs/*.toml and write all generated files."""
+    db = load_all(regs_dir)
+    expected = expected_outputs(db, inc_dir)
+    memory, errors = _memory_outputs(db, regs_dir, inc_dir)
+    if errors:
+        raise ValueError("invalid memory map:\n  " + "\n  ".join(errors))
+    expected |= memory
     written: list[Path] = []
     for path, content in sorted(expected.items()):
         path.parent.mkdir(parents=True, exist_ok=True)

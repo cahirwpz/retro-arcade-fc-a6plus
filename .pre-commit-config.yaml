@@ -46,6 +46,13 @@ repos:
         language: system
         types: [markdown]
 
+      - id: evidence
+        name: evidence
+        entry: .venv/bin/python3 checks/evidence.py
+        language: system
+        files: ^(regs/.*\.toml|checks/evidence\.py|tools/(regs|memmap|levels)\.py|docs/(dumps|runs|references)\.md)$
+        pass_filenames: false
+
       - id: pins
         name: pins
         entry: .venv/bin/python3 checks/pins.py
@@ -57,14 +64,14 @@ repos:
         name: regs-check
         entry: .venv/bin/python3 tools/regs.py check
         language: system
-        files: ^(regs/.*\.toml|src/inc/.*|tools/regs\.py)$
+        files: ^(regs/.*\.toml|src/inc/.*|tools/(regs|memmap|levels)\.py|docs/memory-map\.md|disasm/vt369/.*)$
         pass_filenames: false
 
       - id: checks-unittest
         name: checks unittest
         entry: .venv/bin/python3 -m unittest discover -s checks -p '*_tests.py'
         language: system
-        files: ^checks/.*\.py$
+        files: ^(checks|tools)/.*\.py$
         pass_filenames: false
 
       - id: tools-unittest

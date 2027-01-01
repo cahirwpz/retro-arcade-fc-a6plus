@@ -1,4 +1,4 @@
-schema_version = 1
+schema_version = 2
 module = "ppu"
 bus = "cpu"
 header = [
@@ -109,24 +109,16 @@ groups = ["ppu", "dma"]
 desc = "OAM DMA page trigger ($xx00-$xxFF -> OAM)"
 
 [[sections]]
-title = "PPU memory map constants"
+title = "PPU table sizes (addresses: memory.inc)"
 consts = [
-  { name = "PATTERN_0", value = 0x0000, format = "hex16", desc = "pattern table 0 ($0000-$0FFF)" },
-  { name = "PATTERN_1", value = 0x1000, format = "hex16", desc = "pattern table 1 ($1000-$1FFF)" },
   { name = "PATTERN_SIZE", value = 0x1000, format = "hex16", desc = "4 KiB per pattern table" },
   { name = "TILE_SIZE", value = 8, format = "dec", desc = "pixels per tile side" },
-  { name = "NAMETABLE_0", value = 0x2000, format = "hex16", desc = "nametable 0 ($2000-$23FF)" },
-  { name = "NAMETABLE_1", value = 0x2400, format = "hex16", desc = "nametable 1 ($2400-$27FF)" },
-  { name = "NAMETABLE_2", value = 0x2800, format = "hex16", desc = "nametable 2 ($2800-$2BFF)" },
-  { name = "NAMETABLE_3", value = 0x2C00, format = "hex16", desc = "nametable 3 ($2C00-$2FFF)" },
   { name = "NAMETABLE_SIZE", value = 0x0400, format = "hex16", desc = "960 tiles + 64 attribute bytes" },
   { name = "ATTRIBUTES", value = 0x03C0, format = "hex16", desc = "attribute table offset from nametable base" },
   { name = "ATTR_TILES", value = 4, format = "dec", desc = "tiles an attribute byte covers each way" },
   { name = "NT_COLUMNS", value = 32, format = "dec", desc = "tiles per nametable row" },
   { name = "NT_ROWS", value = 30, format = "dec", desc = "tile rows per nametable" },
   { name = "PICTURE_LINES", expr = "NT_ROWS * TILE_SIZE", desc = "visible scanlines (240)" },
-  { name = "PALETTE_BG", value = 0x3F00, format = "hex16", desc = "4 background palettes (16 bytes)" },
-  { name = "PALETTE_SPR", value = 0x3F10, format = "hex16", desc = "4 sprite palettes (16 bytes)" },
 ]
 
 [[sections]]

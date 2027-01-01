@@ -6,10 +6,26 @@ Reference dumps and physical measurements describe different specimens.
 
 ## Evidence
 
-- **Observed / measured**: a local reading, marking or checked file.
-- **Strong inference**: several matching clues, without physical confirmation.
-- **Candidate / reference**: outside documentation that still needs testing.
-- **Unknown**: not yet measured or decoded.
+Every register, bit and memory region in `regs/*.toml` carries one of these labels.
+Its `proof` lists source numbers, such as `["R16", "R19"]`.
+
+**Table 1.** Evidence levels, strongest first
+
+| Label | Meaning | Proof it needs |
+| --- | --- | --- |
+| `observed` | Seen on the owner's console | A [console run](runs.md) |
+| `dump` | Shown by code or data, never run here | A [reference dump](dumps.md) |
+| `nes` | Standard NES behavior, assumed to carry over | None |
+| `emulator` | Modeled by an emulator only | R1 or R14 |
+| `unconfirmed` | A guess or an old datasheet | None |
+
+- The stronger label wins a conflict, and a mixed entry takes its weakest label.
+- A bit takes its register's label unless it carries a weaker one.
+- A label may rise when its proof exists.
+- It may fall only with a new `downgrade` reason, because a label can be wrong.
+
+`checks/evidence.py` enforces this against the last commit, or `--base REV`.
+Elsewhere, **strong inference** means several matching clues without confirmation.
 
 ## Sources
 
@@ -73,3 +89,7 @@ An independent second opinion to R1, not a hardware guarantee.
 Read 2026-12-31 at commit `568b49d4` and older revisions.
 
 Its history dates the loader's [C runtime](boards/a6plus/firmware.md#loader-toolchain).
+
+**R16–R26.** [Reference dumps](dumps.md), with SHA-1 hashes.
+
+**R27–R32.** [Console runs](runs.md), with dates.

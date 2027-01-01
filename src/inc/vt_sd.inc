@@ -11,6 +11,15 @@ __VT_SD_INC__ = 1
 VT_SD_CLK_INIT = $81 ; slow init clock (~400 kHz)
 VT_SD_CLK_HS   = $5A ; high-speed data clock
 
+; --- VT_SD_CMD ($4314) ---
+; Bit roles are inferred from nine working init commands; bits 2 and 7-5 are unknown.
+VT_SD_RESP_NONE   = %00000000 ; no response (CMD0)
+VT_SD_RESP_136    = %00000001 ; 136-bit R2 (CMD2)
+VT_SD_RESP_48     = %00000010 ; 48-bit R1/R3/R6/R7
+VT_SD_RESP_MASK   = %00000011 ; bits 1-0: response length
+VT_SD_CHECK_CRC   = %00001000 ; bit 3: check the response CRC (clear for ACMD41)
+VT_SD_CHECK_INDEX = %00010000 ; bit 4: check the response command index
+
 ; --- VT_SD_STAT ($4316) ---
 VT_SD_BUSY = %00000001 ; $4316 bit 0: SD controller busy
 

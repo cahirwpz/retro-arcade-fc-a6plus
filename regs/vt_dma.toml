@@ -1,4 +1,4 @@
-schema_version = 1
+schema_version = 2
 module = "vt_dma"
 bus = "cpu"
 header = [
@@ -12,17 +12,22 @@ regs_header = [
 [reg.VT_DMA_SRC_LO]
 addr = 0x4024
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16", "R19", "R20", "R21"]
 groups = ["dma"]
 desc = "VT36x DMA source low byte (write after $4034, which reloads it; R1, R14)"
 
 [reg.VT_DMA_CTRL]
 addr = 0x4034
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16", "R18", "R19", "R20", "R21"]
 groups = ["dma"]
 desc = "VT02+/VT36x DMA target (b0), length (b3-1), source b7-4 (dump, R1, R3, R13, R14)"
-note = "VRAM DMA writes from the last $2006 address and steps it by 1 or 32 (PPUCTRL b2)."
+note = [
+  "VRAM DMA writes from the last $2006 address and steps it by 1 or 32 (PPUCTRL b2).",
+  "Later $4014 writes continue at the next VRAM or OAM address (R19-R21).",
+]
 fields = [
   { mask = 0b0000_0001, values = [
     { name = "VT_DMA_OAM", value = 0b0000_0000, desc = "OAM DMA mode ($2004, paired with $4024/$4014)" },
@@ -38,19 +43,21 @@ fields = [
     { name = "VT_DMA_LEN_64", value = 0b0000_1100, desc = "64-byte transfer (bits 3-1 = 110)" },
     { name = "VT_DMA_LEN_128", value = 0b0000_1110, desc = "128-byte transfer (bits 3-1 = 111)" },
   ] },
-  { mask = 0b1111_0000, mask_name = "VT_DMA_SRC_MASK", desc = "bits 7-4: source address bits 7-4 (bank_3f, R1, R14)" },
+  { mask = 0b1111_0000, mask_name = "VT_DMA_SRC_MASK", desc = "bits 7-4: source address bits 7-4 (bank_3f, R1, R14)", evidence = "dump", proof = ["R16"] },
 ]
 
 [reg.VT_DMA_EXT]
 addr = 0x412D
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16", "R19", "R20", "R21"]
 groups = ["dma"]
-desc = "VT36x DMA extension control ($02 VRAM DMA; $00 zeroes $4024 in R14; dump)"
-note = "Observed in dump; bit roles unknown."
+desc = "VT36x DMA extension control ($03 R19-R21, $02 R16, $00 off; $00 zeroes $4024 in R14)"
+note = "R19-R21 set $03 for VRAM and OAM DMA. R16 and R18 set $02 for VRAM DMA only."
 fields = [
   { mask = 0xFF, format = "hex8", values = [
     { name = "VT_DMA_EXT_VRAM", value = 0x02, desc = "written by bank_3f before $4034/$4024 VRAM DMA" },
+    { name = "VT_DMA_EXT_GAME", value = 0x03, desc = "set once for VRAM and OAM DMA (R19-R21)" },
     { name = "VT_DMA_EXT_OFF", value = 0x00, desc = "written by the stock menu before a game launch" },
   ] },
 ]
@@ -58,6 +65,7 @@ fields = [
 [reg.VT_SPR_DMA_HI]
 addr = 0x4201
 access = "W_TRIG"
-evidence = "observed"
+evidence = "emulator"
+proof = ["R1", "R14"]
 groups = ["dma"]
-desc = "VT369 512-byte OAM DMA page; also selects 8-byte hi-res sprites in R14 (R1)"
+desc = "VT369 512-byte OAM DMA page (R1, R14); source high byte on a VT389 (vt389, R21)"

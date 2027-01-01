@@ -29,12 +29,12 @@ The [stock loader](../docs/boards/a6plus/sd-card.md#running-homebrew) reads neit
 
 ## ROMs
 
-- **`dumper/` (`build/dumper.nes`):** Probes `$1000–$1FFF`, SPI NOR and
+- **`dumper/` (`build/dumper.nes`):** Probes `VT_ONDIE_ROM`, SPI NOR and
   I²C `$E0/$E1`, then dumps `/MASKROM.BIN`.
   Press `START` to blank the LCD (`PPUMASK=$00`) and dump verified 8 MiB
   `/FLASH.BIN`.
 - **`tester/` (`build/tester.nes`):** Joypad-driven VT369 feature tester.
-  Tests `$3000/$5000` mirrors, `$411C`/`$4112`/`$4119`, mul/div math and `$4024/$4034` DMA.
+  Tests the NTRAM and CGRAM windows, `VT_CPU_CTRL`, `VT_BANK6000`, `VT_REGION_STAT`, mul/div math and bulk DMA.
   Also tests [extended video](../docs/video.md), APU2, SPU boot and the
   behavior the [SPU ROM](../docs/spu-rom.md) relies on.
 
@@ -55,11 +55,11 @@ With optional `mame` (`sudo apt install mame`), run `make smoke-nes`
 to capture a dumper screenshot under `build/snap/`.
 Plain NES emulators cannot run the tester.
 
-MAME 0.285 (`a6plus`) lacks the `$5000` mirror, `$2051` tiles and `$3000` mirroring.
+MAME 0.285 (`a6plus`) lacks `VT_WIN_CGRAM`, `VT_SPR_TILE_SRC` tiles and `VT_WIN_NTRAM` mirroring.
 It also swaps two SPU opcodes, so test 8 shows `PHX` as `00`.
 Its timer rate is a placeholder, so ignore the test 9 clock values.
 
-MAME also shows a black screen while `$201E` is `$10`, as the launcher leaves it.
+MAME also shows a black screen while only `VT_VID2_BIT4` is set, as the launcher leaves it.
 Press `START` in the tester menu to clear it.
 
 NintendulatorNRS (R14) runs the tester on its VT369 model:

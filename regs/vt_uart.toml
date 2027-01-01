@@ -1,4 +1,4 @@
-schema_version = 1
+schema_version = 2
 module = "vt_uart"
 bus = "cpu"
 header = [
@@ -9,16 +9,18 @@ header = [
 [reg.VT_UART_CTRL]
 addr = 0x4198
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16", "R18", "R21"]
 groups = ["uart"]
 desc = "VT369 debug UART control ($00 on init; VT268-like, R1)"
 
 [reg.VT_UART_STAT]
 addr = 0x4199
-access = "R"
-evidence = "observed"
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R18", "R21"]
 groups = ["uart"]
-desc = "VT369 debug UART status (bit 1 TX ready; dump, R1)"
+desc = "UART status (R: bit 1 TX ready), setup (W: $88; R1, R16)"
 fields = [
   { mask = 0b0000_0010, name = "VT_UART_TX_RDY", desc = "TX FIFO ready for next byte" },
 ]
@@ -26,20 +28,23 @@ fields = [
 [reg.VT_UART_BAUD_LO]
 addr = 0x419A
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16", "R18", "R21"]
 groups = ["uart"]
 desc = "VT369 debug UART 16-bit baud divider low ($7B; dump)"
 
 [reg.VT_UART_BAUD_HI]
 addr = 0x419B
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16", "R18", "R21"]
 groups = ["uart"]
 desc = "VT369 debug UART 16-bit baud divider high ($05; dump)"
 
 [reg.VT_UART_TX]
 addr = 0x419D
 access = "W"
-evidence = "observed"
+evidence = "dump"
+proof = ["R16", "R18", "R21"]
 groups = ["uart"]
 desc = "VT369 debug UART TX data port (Port A bit 7; dump, R1)"

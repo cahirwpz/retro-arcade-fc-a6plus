@@ -25,8 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import regs  # noqa: E402
-from vt369lib import memmap  # noqa: E402
+from vt369lib import memmap, regdb  # noqa: E402
 from vt369lib.levels import LEVELS, Claim  # noqa: E402
 
 Claims = dict[str, Claim]
@@ -130,7 +129,7 @@ def checkout_regs(root: Path, ref: str, schema_version: int, dest: Path) -> bool
     return True
 
 
-def register_claims(db: regs.RegDatabase) -> tuple[Claims, list[str]]:
+def register_claims(db: regdb.RegDatabase) -> tuple[Claims, list[str]]:
     """Claims of every register and bit field, and labels stronger than the register's.
 
     A bit without its own label, or with a stronger one, takes the register's label.
@@ -166,7 +165,7 @@ def region_claims(memory: memmap.MemoryMap) -> Claims:
 
 def load_claims(root: Path) -> tuple[Claims, list[str]]:
     """Read every claim below root/regs, and what is wrong with reading them."""
-    db, errors = regs.load_all_with_errors(root / "regs")
+    db, errors = regdb.load_all_with_errors(root / "regs")
     memory, memory_errors = memmap.load(root)
     claims, label_errors = register_claims(db)
     return claims | region_claims(memory), errors + memory_errors + label_errors
@@ -178,7 +177,7 @@ def check(root: Path, base: str | None = None) -> list[str]:
     errors += check_proof(claims, sources(root))
     with tempfile.TemporaryDirectory() as td:
         old_dir = Path(td) / "regs"
-        found = checkout_regs(root, base or "HEAD", regs.SCHEMA_VERSION, old_dir)
+        found = checkout_regs(root, base or "HEAD", regdb.SCHEMA_VERSION, old_dir)
         if base and not found:
             errors.append(f"cannot read Git revision {base!r}")
         if found and any(old_dir.iterdir()):

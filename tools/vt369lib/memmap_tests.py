@@ -1,4 +1,4 @@
-"""Synthetic unit tests for tools/vt369lib/memmap.py and its use by regs.py."""
+"""Synthetic unit tests for tools/vt369lib/memmap.py and its use by reggen.py."""
 
 from __future__ import annotations
 
@@ -6,8 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import regs
-from vt369lib import memmap
+from vt369lib import memmap, reggen
 
 
 def region(name: str, bus: str, start: int, end: int, extra: str = "") -> str:
@@ -99,9 +98,9 @@ class MemmapTests(unittest.TestCase):
 
     def test_check_catches_edits_to_the_page_and_the_header(self) -> None:
         dirs = self._tree()
-        self.assertTrue(regs.check_outputs(*dirs))
-        regs.generate_outputs(*dirs)
-        self.assertEqual(regs.check_outputs(*dirs), [])
+        self.assertTrue(reggen.check_outputs(*dirs))
+        reggen.generate_outputs(*dirs)
+        self.assertEqual(reggen.check_outputs(*dirs), [])
         row = "| `$4100–$41FF` | `IO` | Io | Dump; R16; partly |"
         for name in ("docs/memory-map.md", "src/inc/memory.inc"):
             with self.subTest(name=name):
@@ -110,19 +109,19 @@ class MemmapTests(unittest.TestCase):
                 if name.endswith(".md"):
                     self.assertIn(row, good)
                 path.write_text(good.replace("41FF", "42FF"))
-                self.assertIn("stale generated file", regs.check_outputs(*dirs)[0])
+                self.assertIn("stale generated file", reggen.check_outputs(*dirs)[0])
                 path.write_text(good)
 
     def test_registers_must_sit_in_a_register_region(self) -> None:
         dirs = self._tree(addr=0x4300)
-        self.assertIn("holds DEMO ($4300)", regs.check_outputs(*dirs)[0])
+        self.assertIn("holds DEMO ($4300)", reggen.check_outputs(*dirs)[0])
         with self.assertRaisesRegex(ValueError, "invalid memory map"):
-            regs.generate_outputs(*dirs)
+            reggen.generate_outputs(*dirs)
 
     def test_page_needs_its_markers(self) -> None:
         dirs = self._tree()
         (self.root / "docs/memory-map.md").write_text("# Map\n")
-        self.assertIn("markers", regs.check_outputs(*dirs)[0])
+        self.assertIn("markers", reggen.check_outputs(*dirs)[0])
 
 
 if __name__ == "__main__":

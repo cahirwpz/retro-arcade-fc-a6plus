@@ -6,8 +6,7 @@ from pathlib import Path
 
 import regnames
 
-import regs
-from vt369lib import memmap
+from vt369lib import memmap, regdb
 
 OTHER = {
     (0x2000, 0x2000): "PPUCTRL",
@@ -74,7 +73,7 @@ class RegnamesTests(unittest.TestCase):
         self.assertEqual(self.run_check("`$6000–$7FFF`\n", regnames.ADDRESS_MAP), [])
 
     def test_names_come_from_regs(self) -> None:
-        db = regs.load_all()
+        db = regdb.load_all()
         memory, errors = memmap.load(regnames.ROOT)
         self.assertEqual(errors, [])
         ppu, other = regnames.address_names(db, memory)

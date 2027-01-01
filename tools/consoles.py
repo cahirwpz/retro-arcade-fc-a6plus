@@ -20,8 +20,7 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
-import regs as regdb
-from vt369lib import boards, regscan
+from vt369lib import boards, regdb, regscan
 from vt369lib.opcodes import SWAPS, swap_opcode
 from vt369lib.registry import (
     DEFAULT_REGISTRY,

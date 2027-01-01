@@ -1,6 +1,6 @@
 """Check regs/memory.toml and render the address-space map from it.
 
-regs.py calls this module: `generate` writes the outputs and `check` compares them.
+reggen.py calls this module to write the outputs and to compare them.
   src/inc/memory.inc      main-CPU and PPU regions, SPU mailbox and ROM entry points
   src/inc/spu_memory.inc  SPU regions
   docs/memory-map.md      the tables between the `generated` markers

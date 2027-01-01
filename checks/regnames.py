@@ -25,8 +25,7 @@ from mdtools import line_of, read
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import regs  # noqa: E402
-from vt369lib import memmap  # noqa: E402
+from vt369lib import memmap, regdb  # noqa: E402
 
 ADDRESS_MAP = "memory-map.md"
 _ADDR_RE = re.compile(r"\$([0-9A-Fa-f]{4})\b(?:[–-]\$?([0-9A-Fa-f]{4})\b)?")
@@ -36,7 +35,7 @@ Names = dict[tuple[int, int], str]
 
 
 def address_names(
-    db: regs.RegDatabase, memory: memmap.MemoryMap
+    db: regdb.RegDatabase, memory: memmap.MemoryMap
 ) -> tuple[Names, Names]:
     """Map (first, last) addresses to names, for the PPU bus and for the rest."""
     found: tuple[dict, dict] = ({}, {})
@@ -95,7 +94,7 @@ def main(argv: list[str]) -> int:
     )
     parser.add_argument("paths", nargs="+", type=Path)
     args = parser.parse_args(argv)
-    names = address_names(regs.load_all(), memmap.load(ROOT)[0])
+    names = address_names(regdb.load_all(), memmap.load(ROOT)[0])
     errors = []
     for arg in args.paths:
         for path in sorted(arg.rglob("*.md")) if arg.is_dir() else [arg]:

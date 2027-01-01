@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-import regs as regdb
-from vt369lib import opcodes, regscan
+from vt369lib import opcodes, regdb, regscan
 
 DB = regdb.load_all()
 CPU_CTRL = DB.by_name["VT_CPU_CTRL"].addr

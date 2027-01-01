@@ -1,5 +1,5 @@
 ; Test 6: VT369 extended sprites ($2008, $201E b2, $201D, $2022, $4201)
-; and legacy VT03 4bpp/16px sprites ($2010).
+; and legacy VT03 16px-wide sprites ($2010).
 ; Guided steps (steps.s): the cards say what each step must show.
 
 .include "tester.inc"
@@ -219,7 +219,7 @@
 .endproc
 
 ; ----------------------------------------------------------------------------
-; Mode 2: Legacy VT03 4bpp + 16px-wide sprites ($2010 = $85, $201E = $00)
+; Mode 2: Legacy VT03 16px-wide 2bpp sprites ($2010 = $85, $201E = $00)
 ; Tile data: planar copies of TILE_FRAME at $0C00 plus filler (CHR_FONT, main.s)
 ; ----------------------------------------------------------------------------
 .proc spr_mode2_vt03

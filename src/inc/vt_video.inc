@@ -38,9 +38,9 @@ VT_PPU_V16BEN  = %01000000 ; 16-bit CHR data bus (VT16+, R3/R13 unconfirmed)
 VT_PPU_SPOPEN  = %00100000 ; per-sprite 16-color/16-px select (R3/R13 unconfirmed)
 VT_PPU_BKEXTEN = %00010000 ; background address extension (R3/R13); clear in R20, set in R19
 VT_PPU_SPEXTEN = %00001000 ; sprite address extension (R3/R13); clear in R20, set in R19
-VT_PPU_SP16EN  = %00000100 ; fetch 4 bits per sprite pixel (R3/R13); set for 8bpp (R19, R21), clear for 8x8 4bpp (R20)
+VT_PPU_SP16EN  = %00000100 ; enable 16-color or 16-px sprites (R3/R13); set for 8bpp (R19, R21), clear for 8x8 4bpp (R20)
 VT_PPU_BK16EN  = %00000010 ; 4bpp background (R3/R13); clear for 8x8 4bpp sprites (R20), set for 8bpp (R19, R21)
-VT_PPU_PIX16EN = %00000001 ; 16-pixel wide sprites (R3/R13); $85 kept them 8 px wide (R27)
+VT_PPU_PIX16EN = %00000001 ; sprite mode when SP16EN=1: 0=8 px 4bpp, 1=16 px 2bpp (R3/R13); $85 kept 8 px (R27)
 
 ; --- VT_PPU_MODE2 ($2011) ---
 ; VT18 Rev A9 (R13); unconfirmed on VT369.

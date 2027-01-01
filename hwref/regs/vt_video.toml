@@ -23,9 +23,9 @@ fields = [
   { mask = 0b0010_0000, name = "VT_PPU_SPOPEN", desc = "per-sprite 16-color/16-px select (R3/R13 unconfirmed)", evidence = "unconfirmed" },
   { mask = 0b0001_0000, name = "VT_PPU_BKEXTEN", desc = "background address extension (R3/R13); clear in R20, set in R19", evidence = "unconfirmed" },
   { mask = 0b0000_1000, name = "VT_PPU_SPEXTEN", desc = "sprite address extension (R3/R13); clear in R20, set in R19", evidence = "unconfirmed" },
-  { mask = 0b0000_0100, name = "VT_PPU_SP16EN", desc = "fetch 4 bits per sprite pixel (R3/R13); set for 8bpp (R19, R21), clear for 8x8 4bpp (R20)", evidence = "unconfirmed" },
+  { mask = 0b0000_0100, name = "VT_PPU_SP16EN", desc = "enable 16-color or 16-px sprites (R3/R13); set for 8bpp (R19, R21), clear for 8x8 4bpp (R20)", evidence = "unconfirmed" },
   { mask = 0b0000_0010, name = "VT_PPU_BK16EN", desc = "4bpp background (R3/R13); clear for 8x8 4bpp sprites (R20), set for 8bpp (R19, R21)", evidence = "unconfirmed" },
-  { mask = 0b0000_0001, name = "VT_PPU_PIX16EN", desc = "16-pixel wide sprites (R3/R13); $85 kept them 8 px wide (R27)", evidence = "unconfirmed" },
+  { mask = 0b0000_0001, name = "VT_PPU_PIX16EN", desc = "sprite mode when SP16EN=1: 0=8 px 4bpp, 1=16 px 2bpp (R3/R13); $85 kept 8 px (R27)", evidence = "unconfirmed" },
 ]
 
 [reg.VT_PPU_MODE2]

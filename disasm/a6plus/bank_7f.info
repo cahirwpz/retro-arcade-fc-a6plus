@@ -44,7 +44,7 @@ LABEL { NAME "ab_combo_stub";      ADDR $E70E; COMMENT "Copied to $0800 on A+B: 
 LABEL { NAME "menu_init_banks";    ADDR $E74A; COMMENT "Normal boot path when A+B not held"; };
 LABEL { NAME "menu_start";         ADDR $E793; COMMENT "Install NMI/IRQ trampolines, clear RAM, enter menu"; };
 LABEL { NAME "menu_lang_screen";   ADDR $E7E5; COMMENT "Language / initial selection screen loop"; };
-LABEL { NAME "menu_8bpp_screen";   ADDR $E85E; COMMENT "Page 1 screen loop: 8bpp BG ($201C=$32), 128 sprites"; };
+LABEL { NAME "menu_8bpp_screen";   ADDR $E85E; COMMENT "Uncalled: page 1 screen loop (8bpp BG, 128 sprites)"; };
 LABEL { NAME "menu_main_screen";   ADDR $E8B8; COMMENT "Main menu loop and selection dispatch"; };
 LABEL { NAME "menu_launch_game";   ADDR $E950; COMMENT "Prepare selected built-in or SD game launch"; };
 LABEL { NAME "menu_copy_launcher"; ADDR $EAC2; COMMENT "Copy $EAD2 launcher stub to $0320 and jump"; };

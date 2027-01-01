@@ -65,6 +65,8 @@ Write `VT_EXT_VID1` and `VT_EXT_VID2` before uploading so `VT_SPR_HIGH` is activ
   128-sprite mode and NTRAM sprites are `observed` ([R27]).
 - Slow flash can starve ROM sprites in 128-sprite mode (strong inference); NTRAM tiles avoid flash.
   Check your board page, such as [A6Plus](boards/a6plus/hardware.md#flash-speed-limits).
+- NintendulatorNRS ([R14]) does not model `VT_SPR_TILE_SRC` or external flash speed.
+  NTRAM sprites and ROM-sprite starvation only show up on hardware.
 - 8bpp sprites need `VT_PPU_MODE1` `$86` or `$9E`, and always appear as `8×8` ([R27]).
   A VT389 dump ([R21]) sets `16×16`, and [R14] allows up to `8×16`.
 - Standard 64-sprite OAM DMA leaves sprites 64–127 unchanged ([R27]).

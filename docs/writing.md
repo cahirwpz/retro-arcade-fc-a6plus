@@ -12,6 +12,7 @@ Keep `docs/` self-sufficient as reference and explanation.
 - Never assume the reader knows `src/`, test-ROM layouts or internal tool names.
 - Runnable examples and hardware probes belong in `src/`; link them only as optional reading.
 - Keep one concern per page: SoC facts in `docs/`, board facts in `docs/boards/<id>/`.
+- Give every board `hardware.md` an `Item | Finding | Evidence` summary table; put flash layouts in `firmware.md`.
 
 ## Structure and visual aids
 

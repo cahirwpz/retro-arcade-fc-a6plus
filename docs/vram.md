@@ -23,7 +23,8 @@ In `VT_DMA_VRAM` mode, bytes stream into `PPUDATA` from `PPUADDR`, stepping by 1
 3. Write `VT_DMA_CTRL` with target mode, transfer length and source bits 7–4.
 4. Write `VT_DMA_SRC_LO` **after** `VT_DMA_CTRL`, because `VT_DMA_CTRL` reloads source bits 7–4.
 5. Write the source high byte to `OAMDMA` to start the transfer.
-6. For more pages, write the next high byte to `OAMDMA`; the target keeps advancing.
+6. For more pages, write the next high byte to `OAMDMA`.
+   `VT_DMA_SRC_LO` stays latched and the target keeps advancing (A6Plus [R16]).
 7. Clear `VT_DMA_CTRL`, `VT_DMA_SRC_LO` and `VT_DMA_EXT` back to `$00` when done.
 
 ```asm
@@ -61,9 +62,13 @@ DMA to extended palette addresses `$3C00` and `$3E00` needs no workaround in ref
 - Direct windows (`VT_WIN_NTRAM`, `VT_WIN_CGRAM`, `VT_WIN_OAM`) and bulk DMA remain unverified on silicon ([todo](todo.md)).
   The NTSC palette DMA quirk is also [open](todo.md).
 - A6Plus firmware ([R16]) sets `VT_DMA_EXT_VRAM`; other dumps ([R19]–[R21]) set `VT_DMA_EXT_GAME` once for VRAM and OAM.
+- In `VT_DMA_LEN_256`, A6Plus ([R16]) crosses page boundaries from unaligned offsets (`$9540`, `$A020`).
+  VT18 ([R13]) stopped shorter DMAs at `N`-byte boundaries, and dumps align 32/64/128-byte transfers.
+  Align shorter source buffers to `N` bytes until silicon tests confirm otherwise.
 - Legacy VT03 second-APU ports (`$4020–$4035`) overlap `VT_DMA_SRC_LO` and `VT_DMA_CTRL`; keep them untouched during DMA.
 
 [R1]: ../hwref/sources.toml "MAME VT369 driver"
+[R13]: ../hwref/sources.toml "VRT VT18 Data Sheet Rev A9"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
 [R16]: ../hwref/sources.toml "A6Plus reference flash dump"
 [R18]: ../hwref/sources.toml "GB-50 reference flash dump"

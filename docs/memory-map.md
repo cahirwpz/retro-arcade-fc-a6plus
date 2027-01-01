@@ -38,7 +38,7 @@ $5000-$53FF   +----------------------------------+
               |  1 KiB   VT_WIN_CGRAM            | Window <-> PPU $3C00-$3FFF (RGB555 CGRAM)
 $5400-$57FF   |  :: unmapped (1 KiB) ::          |
 $5800-$59FF   +----------------------------------+
-              | 512 B    VT_WIN_OAM              | Window -> 512 B OAM (emulator R14; VT389)
+              | 512 B    VT_WIN_OAM              | Window -> 512 B OAM (unverified, R14)
 $5A00-$5FFF   |  :: unmapped (1.5 KiB) ::        |
 $6000-$7FFF   +----------------------------------+
               |  8 KiB   VT_WRAM                 | 8 KiB SRAM, or banked flash (VT_BANK6000)

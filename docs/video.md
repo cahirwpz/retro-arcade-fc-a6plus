@@ -18,6 +18,7 @@ Four registers (`VT_PPU_MODE1`, `VT_EXT_VID0–2`) control global depth, palette
 | Packed 4bpp ROM | 4bpp chunky (ROM) | 64 or 128 × 4bpp | 512 linear RGB555 | `dump` ([R19], [R20]) |
 | Packed 8bpp + 4bpp spr | 8bpp chunky (ROM) | 128 × 4bpp planar | 512 linear RGB555 | `dump` ([R20]) |
 | Packed 8bpp full | 8bpp chunky (ROM) | 64 or 128 × 8bpp | 512 linear RGB555 | `dump` ([R19], [R21]) |
+| High-res 8bpp | 8bpp (`VT_VID0_HIRES`) | 64 or 128 × 8bpp | 512 linear RGB555 | `dump` ([R19]) |
 | Legacy VT03 4bpp | 4bpp planar | 64 × 4bpp, 16 px | 128 split | `unconfirmed` ([R3]) |
 
 BG depth, sprite depth, nametable width and sprite size mix freely once `VT_VID2_EXT` is set.

@@ -77,7 +77,7 @@ repos:
         name: hwref-check
         entry: .venv/bin/python3 tools/hwref.py check
         language: system
-        files: ^(hwref/.*\.toml|src/inc/.*|tools/(hwref|vt369lib/.*)\.py|docs/(memory-map|references|runs)\.md|docs/consoles\.json|disasm/vt369/.*)$
+        files: ^(hwref/.*\.toml|src/inc/.*|tools/(hwref|vt369lib/.*)\.py|docs/(memory-map|references)\.md|docs/consoles\.json|disasm/vt369/.*)$
         pass_filenames: false
 
       - id: checks-unittest

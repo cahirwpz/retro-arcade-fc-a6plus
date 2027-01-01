@@ -1,6 +1,6 @@
-"""Check hwref/sources.toml and render the lists of sources in docs/.
+"""Check hwref/sources.toml and render its documents in docs/.
 
-Every R-number that a fact cites is a key of that file. hwgen.py writes the pages,
+Every R-number that a fact cites is a key of that file. hwgen.py writes the page,
 checks/evidence.py takes from `kind` what a source can prove, and boards.py
 recognizes the dumps by their hash.
 """
@@ -19,8 +19,7 @@ SCHEMA_VERSION = 1
 SOURCE = "sources.toml"
 ON_DIE_ROM_BYTES = 4096
 PARTS = ("flash", "on_die_rom")
-# Page in docs/: key of its generated block
-PAGES = {"references.md": "documents", "runs.md": "runs"}
+PAGE = "references.md"  # lists the documents and emulators
 _REF_RE = re.compile(r"R[1-9]\d*")
 
 Check = tuple[Callable[[object], bool], str]
@@ -129,40 +128,19 @@ def _document(ref: str, raw: dict) -> str:
     return f"**{ref}.** {raw['cite']}{read}.\n{raw.get('note', '')}".rstrip()
 
 
-def _table(title: str, head: str, rows: list[tuple[str, ...]]) -> str:
-    columns = head.split(", ")
-    table = [columns, ["---"] * len(columns), *rows]
-    lines = [f"| {' | '.join(cells)} |" for cells in table]
-    return "\n".join([f"**Table 1.** {title}", "", *lines])
-
-
 def render(root: Path) -> tuple[dict[Path, str], list[str]]:
-    """Return {page: text} for the pages that list sources, and errors."""
+    """Return {page: text} for the page that lists the documents, and errors."""
     found, errors = load(root)
     if errors or not found:
         return {}, errors
     errors = _with_consoles(found, root)[1]
-    runs = {ref: raw for ref, raw in found.items() if raw["kind"] == "run"}
-    run_rows = [
-        (ref, str(r["date"]), r["program"], r["shows"]) for ref, r in runs.items()
-    ]
-    blocks = {
-        "documents": "\n\n".join(
-            _document(ref, raw) for ref, raw in found.items() if "cite" in raw
-        ),
-        "runs": _table(
-            "Runs cited as sources", "Ref, Date, Program, What it showed", run_rows
-        ),
-    }
-    outputs = {}
-    for name, key in PAGES.items():
-        page = root / "docs" / name
-        if page.is_file():
-            text = page.read_text(encoding="utf-8")
-            try:
-                outputs[page] = doctable.replace(
-                    text, name, f"hwref/{SOURCE}", key, blocks[key]
-                )
-            except ValueError as exc:
-                errors.append(str(exc))
-    return outputs, errors
+    page = root / "docs" / PAGE
+    if errors or not page.is_file():
+        return {}, errors
+    documents = [_document(ref, raw) for ref, raw in found.items() if "cite" in raw]
+    text, block = page.read_text(encoding="utf-8"), "\n\n".join(documents)
+    try:
+        text = doctable.replace(text, PAGE, f"hwref/{SOURCE}", "documents", block)
+    except ValueError as exc:
+        return {}, [str(exc)]
+    return {page: text}, []

@@ -50,5 +50,4 @@ Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 | [consoles.json](consoles.json) | Machine-readable VT369/VT36x console registry (100 entries) |
 | [todo.md](todo.md) | Open silicon behavior and hardware probing tasks |
 | [references.md](references.md) | External sources and evidence labels for all claims |
-| [runs.md](runs.md) | Runs on the owner's console that back `observed` facts |
 | [dumps.md](dumps.md) | What we record from reference dumps, and what we leave out |

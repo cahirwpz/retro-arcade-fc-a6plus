@@ -14,7 +14,7 @@ Its `proof` lists source numbers, such as `["R16", "R19"]`.
 
 | Label | Meaning | Proof it needs |
 | --- | --- | --- |
-| `observed` | Seen on the owner's console | A [console run](runs.md) |
+| `observed` | Seen on the owner's console | A console run |
 | `dump` | Shown by code or data, never run here | A [reference dump](dumps.md) |
 | `nes` | Standard NES behavior, assumed to carry over | None |
 | `emulator` | Modeled by an emulator only | An emulator from [Sources](#sources) |
@@ -31,7 +31,8 @@ Elsewhere, **strong inference** means several matching clues without confirmatio
 ## Sources
 
 The list comes from [sources.toml](../hwref/sources.toml); edit that and run `make hwref`.
-It also lists the [reference dumps](dumps.md) and [console runs](runs.md).
+It also lists the [reference dumps](dumps.md) and the runs on the owner's console.
+Console findings describe the VT369 unless a board page says otherwise.
 
 <!-- begin generated from hwref/sources.toml: documents -->
 

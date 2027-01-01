@@ -3,7 +3,7 @@
   src/inc/regs/*.inc  register addresses for da65 and ca65, and cpu_all.inc
   src/inc/*.inc       ca65 headers with bits, values and presets
 memmap.py renders the outputs of hwref/memory.toml, spuisa.py the
-SPU macros, and sources.py the lists of sources in docs/.
+SPU macros, and sources.py the list in docs/references.md.
 """
 
 from __future__ import annotations

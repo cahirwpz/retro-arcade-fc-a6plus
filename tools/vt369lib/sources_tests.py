@@ -29,30 +29,26 @@ class SourcesTests(unittest.TestCase):
         docs.mkdir()
         text = registry.format_registry(sample_registry([sample_entry(soc="vt369")]))
         (docs / "consoles.json").write_text(text, encoding="utf-8")
-        for name, key in sources.PAGES.items():
-            block = "\n".join(doctable.markers("hwref/sources.toml", key))
-            (docs / name).write_text(f"# Page\n\n{block}\n", encoding="utf-8")
+        self.page = docs / sources.PAGE
+        block = "\n".join(doctable.markers("hwref/sources.toml", "documents"))
+        self.page.write_text(f"# Page\n\n{block}\n", encoding="utf-8")
 
     def write(self, *parts: str) -> None:
         text = "schema_version = 1\n" + "".join(parts)
         (self.root / "hwref" / sources.SOURCE).write_text(text, encoding="utf-8")
 
-    def page(self, name: str) -> str:
-        return (self.root / "docs" / name).read_text(encoding="utf-8")
-
     def test_no_file_means_no_outputs(self) -> None:
         self.assertEqual(sources.load(self.root), ({}, []))
         self.assertEqual(sources.render(self.root), ({}, []))
 
-    def test_pages(self) -> None:
+    def test_page_lists_only_documents(self) -> None:
         self.write(RUN, ON_DIE, FLASH, DOCUMENT)
         self.assertEqual(list(sources.load(self.root)[0]), ["R2", "R9", "R10", "R11"])
         hwgen.generate_outputs(self.root)
         self.assertEqual(hwgen.check_outputs(self.root), [])
-        self.assertIn(
-            "**R2.** [a](b), read 2026-12-31.\nN.\n", self.page("references.md")
-        )
-        self.assertIn("| R11 | 2026-12-30 | `x` | y |", self.page("runs.md"))
+        text = self.page.read_text(encoding="utf-8")
+        self.assertIn("**R2.** [a](b), read 2026-12-31.\nN.\n", text)
+        self.assertNotRegex(text, "R9|R1[01]")
 
     def test_dumps_take_size_and_soc_from_the_registry(self) -> None:
         self.write(RUN, ON_DIE, FLASH, DOCUMENT)
@@ -62,18 +58,14 @@ class SourcesTests(unittest.TestCase):
         )
         self.assertEqual(dumps["R9"]["console"]["soc"], "vt369")
 
-    def test_stale_pages_fail(self) -> None:
+    def test_stale_page_fails(self) -> None:
         self.write(RUN, FLASH, DOCUMENT)
         hwgen.generate_outputs(self.root)
-        for name in sources.PAGES:
-            with self.subTest(name=name):
-                good = self.page(name)
-                path = self.root / "docs" / name
-                path.write_text(good.replace("R", "Q"), encoding="utf-8")
-                self.assertIn("stale", hwgen.check_outputs(self.root)[0])
-                path.write_text("# No markers\n", encoding="utf-8")
-                self.assertIn("one pair", hwgen.check_outputs(self.root)[0])
-                path.write_text(good, encoding="utf-8")
+        good = self.page.read_text(encoding="utf-8")
+        self.page.write_text(good.replace("R2", "R3"), encoding="utf-8")
+        self.assertIn("stale", hwgen.check_outputs(self.root)[0])
+        self.page.write_text("# No markers\n", encoding="utf-8")
+        self.assertIn("one pair", hwgen.check_outputs(self.root)[0])
 
     def test_refusals(self) -> None:
         cases = {

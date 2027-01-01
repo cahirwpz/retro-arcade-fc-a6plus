@@ -110,7 +110,7 @@ python3 tools/hwref.py decode VT_EXT_VID1 '$0F'
 From `hwref/memory.toml` it also builds the memory headers and the tables in [memory-map](../docs/memory-map.md) (`vt369lib/memmap.py`).
 
 `hwref/spu_isa.toml` gives the SPU macros and the disassembler's opcodes.
-`hwref/sources.toml` gives the lists of [sources](../docs/references.md#sources) and [runs](../docs/runs.md).
+`hwref/sources.toml` gives the list of [sources](../docs/references.md#sources).
 
 ## Tests
 

@@ -1,0 +1,427 @@
+# Address-space regions of the VT369, on the main-CPU, SPU and PPU buses.
+#
+# region: bus, start, end (inclusive), kind (ram, rom, registers, window),
+#   desc, evidence and proof (docs/references.md); a mixed region takes its weakest
+#   label and says more in note.
+#   mirror: region on another bus that shows the same bytes.
+#   part_of: enclosing region.
+# host: main-CPU name of an SPU shared-RAM byte, at the same offset in VT_SPU_RAM.
+#   of: label in disasm/vt369/spu_ram.inc, or spu: an SPU address.
+# entry: SPU ROM routine; label in disasm/vt369/spu_rom.info.
+
+# --- Main CPU ---
+[region.VT_RAM]
+bus = "cpu"
+start = 0x0000
+end = 0x0FFF
+kind = "ram"
+desc = "4 KiB internal RAM (the NES has the first 2 KiB)"
+evidence = "observed"
+proof = ["R32"]
+
+[region.VT_ONDIE_ROM]
+bus = "cpu"
+start = 0x1000
+end = 0x1FFF
+kind = "rom"
+desc = "4 KiB on-die ROM (SPU and boot halves)"
+evidence = "observed"
+proof = ["R27"]
+
+[region.VT_SPU_ROM_IMAGE]
+bus = "cpu"
+start = 0x1000
+end = 0x17FF
+kind = "rom"
+part_of = "VT_ONDIE_ROM"
+mirror = "SPU_ROM"
+desc = "SPU ROM as the main CPU reads it"
+evidence = "observed"
+proof = ["R27"]
+
+[region.VT_BOOT_ROM]
+bus = "cpu"
+start = 0x1800
+end = 0x1FFF
+kind = "rom"
+part_of = "VT_ONDIE_ROM"
+desc = "main-CPU boot ROM"
+evidence = "observed"
+proof = ["R27"]
+
+[region.PPU_REGS]
+bus = "cpu"
+start = 0x2000
+end = 0x2007
+kind = "registers"
+desc = "RP2C02-compatible PPU registers"
+evidence = "observed"
+proof = ["R27"]
+
+[region.VT_PPU_REGS]
+bus = "cpu"
+start = 0x2008
+end = 0x207F
+kind = "registers"
+desc = "extended PPU, CHR banking and LCDC"
+evidence = "dump"
+proof = ["R16"]
+
+[region.VT_SPU_PORTS]
+bus = "cpu"
+start = 0x2100
+end = 0x2103
+kind = "registers"
+desc = "main-CPU SPU port, role unknown"
+evidence = "dump"
+proof = ["R19", "R20", "R21", "R22"]
+
+[region.VT_WIN_NTRAM]
+bus = "cpu"
+start = 0x3000
+end = 0x3FFF
+kind = "window"
+mirror = "PPU_NTRAM"
+desc = "direct window to PPU nametable RAM"
+evidence = "dump"
+proof = ["R16", "R19"]
+
+[region.APU_REGS]
+bus = "cpu"
+start = 0x4000
+end = 0x401F
+kind = "registers"
+desc = "RP2A03 APU, OAM DMA and pads"
+evidence = "observed"
+proof = ["R27"]
+
+[region.VT_DMA_REGS]
+bus = "cpu"
+start = 0x4020
+end = 0x403F
+kind = "registers"
+desc = "VT DMA; VT03 second APU removed"
+evidence = "dump"
+proof = ["R16"]
+
+[region.VT_SYS_REGS]
+bus = "cpu"
+start = 0x4100
+end = 0x41FF
+kind = "registers"
+desc = "banking, CPU, math, GPIO, I2C, UART, ADC and serial"
+evidence = "dump"
+proof = ["R16"]
+note = "partly observed"
+
+[region.VT_STORAGE_REGS]
+bus = "cpu"
+start = 0x4200
+end = 0x43FF
+kind = "registers"
+desc = "SD/MMC and SPI NOR controllers"
+evidence = "dump"
+proof = ["R16"]
+note = "SD part observed"
+
+[region.VT_SPU_RAM]
+bus = "cpu"
+start = 0x4800
+end = 0x4FFF
+kind = "window"
+mirror = "SPU_SHARED_RAM"
+desc = "2 KiB RAM shared with the SPU"
+evidence = "observed"
+proof = ["R30"]
+
+[region.VT_WIN_CGRAM]
+bus = "cpu"
+start = 0x5000
+end = 0x53FF
+kind = "window"
+mirror = "PPU_CGRAM"
+desc = "direct window to RGB555 palette RAM"
+evidence = "dump"
+proof = ["R16"]
+
+[region.VT_WIN_CGRAM_BG]
+bus = "cpu"
+start = 0x5000
+end = 0x51FF
+kind = "window"
+part_of = "VT_WIN_CGRAM"
+desc = "256 background colours"
+evidence = "dump"
+proof = ["R16"]
+
+[region.VT_WIN_CGRAM_SPR]
+bus = "cpu"
+start = 0x5200
+end = 0x53FF
+kind = "window"
+part_of = "VT_WIN_CGRAM"
+desc = "256 sprite colours"
+evidence = "dump"
+proof = ["R16"]
+
+[region.VT_WIN_OAM]
+bus = "cpu"
+start = 0x5800
+end = 0x59FF
+kind = "window"
+desc = "512-byte OAM window, write-only"
+evidence = "emulator"
+proof = ["R14"]
+note = "a VT389 has it (R21)"
+
+[region.VT_WRAM]
+bus = "cpu"
+start = 0x6000
+end = 0x7FFF
+kind = "ram"
+desc = "8 KiB WRAM, or a ROM bank"
+evidence = "observed"
+proof = ["R27"]
+note = "ROM bank: R19-R22"
+
+[region.PRG_ROM]
+bus = "cpu"
+start = 0x8000
+end = 0xFFFF
+kind = "rom"
+desc = "4 x 8 KiB PRG ROM; MMC3 writes forward"
+evidence = "observed"
+proof = ["R27"]
+
+# --- PPU ---
+[region.PPU_PATTERN]
+bus = "ppu"
+start = 0x0000
+end = 0x1FFF
+kind = "rom"
+desc = "pattern tables, planes 0-1 in all modes"
+evidence = "observed"
+proof = ["R27"]
+note = "2bpp"
+
+[region.PATTERN_0]
+bus = "ppu"
+start = 0x0000
+end = 0x0FFF
+kind = "rom"
+part_of = "PPU_PATTERN"
+desc = "pattern table 0"
+evidence = "nes"
+
+[region.PATTERN_1]
+bus = "ppu"
+start = 0x1000
+end = 0x1FFF
+kind = "rom"
+part_of = "PPU_PATTERN"
+desc = "pattern table 1"
+evidence = "nes"
+
+[region.PPU_NTRAM]
+bus = "ppu"
+start = 0x2000
+end = 0x2FFF
+kind = "ram"
+desc = "2 KiB nametable RAM, selectable mirroring"
+evidence = "observed"
+proof = ["R27"]
+note = "2bpp"
+
+[region.NAMETABLE_0]
+bus = "ppu"
+start = 0x2000
+end = 0x23FF
+kind = "ram"
+part_of = "PPU_NTRAM"
+desc = "nametable 0"
+evidence = "nes"
+
+[region.NAMETABLE_1]
+bus = "ppu"
+start = 0x2400
+end = 0x27FF
+kind = "ram"
+part_of = "PPU_NTRAM"
+desc = "nametable 1"
+evidence = "nes"
+
+[region.NAMETABLE_2]
+bus = "ppu"
+start = 0x2800
+end = 0x2BFF
+kind = "ram"
+part_of = "PPU_NTRAM"
+desc = "nametable 2"
+evidence = "nes"
+
+[region.NAMETABLE_3]
+bus = "ppu"
+start = 0x2C00
+end = 0x2FFF
+kind = "ram"
+part_of = "PPU_NTRAM"
+desc = "nametable 3"
+evidence = "nes"
+
+[region.PPU_CGRAM]
+bus = "ppu"
+start = 0x3C00
+end = 0x3FFF
+kind = "ram"
+desc = "512 RGB555 colours in extended modes"
+evidence = "dump"
+proof = ["R19", "R20", "R21"]
+
+[region.PPU_PALETTE]
+bus = "ppu"
+start = 0x3F00
+end = 0x3F1F
+kind = "ram"
+part_of = "PPU_CGRAM"
+desc = "2bpp palettes; backdrop entries mirror"
+evidence = "observed"
+proof = ["R27"]
+
+[region.PALETTE_BG]
+bus = "ppu"
+start = 0x3F00
+end = 0x3F0F
+kind = "ram"
+part_of = "PPU_PALETTE"
+desc = "4 background palettes"
+evidence = "nes"
+
+[region.PALETTE_SPR]
+bus = "ppu"
+start = 0x3F10
+end = 0x3F1F
+kind = "ram"
+part_of = "PPU_PALETTE"
+desc = "4 sprite palettes"
+evidence = "nes"
+
+[region.PPU_SPLIT_PAL_LO]
+bus = "ppu"
+start = 0x3F00
+end = 0x3F7F
+kind = "ram"
+part_of = "PPU_CGRAM"
+desc = "split palette, low bytes"
+evidence = "dump"
+proof = ["R16", "R21"]
+
+[region.PPU_SPLIT_PAL_HI]
+bus = "ppu"
+start = 0x3F80
+end = 0x3FFF
+kind = "ram"
+part_of = "PPU_CGRAM"
+desc = "split palette, high bytes"
+evidence = "dump"
+proof = ["R16", "R21"]
+
+[region.PPU_PATTERN_HI]
+bus = "ppu"
+start = 0x4000
+end = 0x5FFF
+kind = "rom"
+desc = "VT03 4bpp pattern planes 2-3"
+evidence = "unconfirmed"
+note = "R3"
+
+# --- SPU ---
+[region.SPU_PRIV_RAM]
+bus = "spu"
+start = 0x0000
+end = 0x17FF
+kind = "ram"
+desc = "6 KiB private RAM: zero page, stack, buffers"
+evidence = "observed"
+proof = ["R30"]
+note = "R3 lists 2 KiB"
+
+[region.SPU_SHARED_RAM]
+bus = "spu"
+start = 0x1800
+end = 0x1FFF
+kind = "ram"
+mirror = "VT_SPU_RAM"
+desc = "2 KiB RAM shared with the main CPU"
+evidence = "observed"
+proof = ["R30"]
+
+[region.SPU_REGS]
+bus = "spu"
+start = 0x2100
+end = 0x2832
+kind = "registers"
+desc = "timer, summer, decoder, DAC and DSP registers"
+evidence = "dump"
+proof = ["R17"]
+note = "partly observed"
+
+[region.SPU_ROM]
+bus = "spu"
+start = 0x4000
+end = 0x47FF
+kind = "rom"
+mirror = "VT_SPU_ROM_IMAGE"
+desc = "2 KiB on-die SPU ROM"
+evidence = "observed"
+proof = ["R30"]
+
+[region.SPU_VEC_NMI]
+bus = "spu"
+start = 0xFFFA
+end = 0xFFFB
+kind = "rom"
+desc = "NMI vector, read from VT_SPU_VEC_NMI"
+evidence = "emulator"
+proof = ["R1"]
+
+[region.SPU_VEC_RESET]
+bus = "spu"
+start = 0xFFFC
+end = 0xFFFD
+kind = "rom"
+desc = "RESET vector, read from VT_SPU_VEC_RESET"
+evidence = "observed"
+proof = ["R30"]
+
+[region.SPU_VEC_IRQ]
+bus = "spu"
+start = 0xFFFE
+end = 0xFFFF
+kind = "rom"
+desc = "timer IRQ vector, read from VT_SPU_VEC_IRQ"
+evidence = "observed"
+proof = ["R30"]
+
+# --- Main-CPU names for bytes in shared RAM ---
+[host]
+VT_SPU_VEC_IRQ = { spu = 0x1FF8, desc = "slot for the SPU timer IRQ vector" }
+VT_SPU_VEC_NMI = { spu = 0x1FFA, desc = "slot for the SPU NMI vector" }
+VT_SPU_VEC_RESET = { spu = 0x1FFC, desc = "slot for the SPU RESET vector" }
+VT_SPU_ROM_CH_PTR = { of = "SROM_CH0_PTR_LO", desc = "4 x 24-bit flash sample pointers (4-byte stride)" }
+VT_SPU_ROM_BUSY = { of = "SROM_BUSY", desc = "1 while the SPU IRQ handler runs" }
+VT_SPU_ROM_TMR_LO = { of = "SROM_TMR_LO", desc = "negative 16-bit timer reload low" }
+VT_SPU_ROM_TMR_HI = { of = "SROM_TMR_HI", desc = "negative 16-bit timer reload high" }
+VT_SPU_ROM_PITCH = { of = "SROM_PITCH0", desc = "4 x pitch: rate = timer * (pitch + 1) / 256" }
+VT_SPU_ROM_TRIG = { of = "SROM_TRIG", desc = "channel 0-3 trigger bitmask" }
+VT_SPU_ROM_ACT = { of = "SROM_ACTIVE", desc = "channel 0-3 active bitmask" }
+VT_SPU_ROM_STOP = { of = "SROM_STOP", desc = "channel 0-3 stop bitmask" }
+VT_SPU_ROM_CMD = { of = "SROM_CMD", desc = "acts on change: $80 = first DSP byte + timer restart, else the rest" }
+VT_SPU_ROM_MODE = { of = "SROM_MODE", desc = "output mode ($00 mono; nonzero stereo)" }
+VT_SPU_ROM_DSP = { of = "SROM_DSP", desc = "35-byte payload for the SPU_DSP_BASE block" }
+
+# --- SPU ROM routines that the main CPU puts into the vector slots ---
+[entry]
+VT_SPU_ROM_IRQ_ADPCM = { label = "srom_irq_adpcm", desc = "VT_SPU_VEC_IRQ value: four ADPCM channels" }
+VT_SPU_ROM_IRQ_SYNTH = { label = "srom_irq_synth", desc = "VT_SPU_VEC_IRQ value: four synth voices" }
+VT_SPU_ROM_RESET = { label = "srom_reset", desc = "VT_SPU_VEC_RESET value" }
+VT_SPU_ROM_NOP = { label = "srom_nop_rti", desc = "VT_SPU_VEC_NMI value (NOP, RTI)" }

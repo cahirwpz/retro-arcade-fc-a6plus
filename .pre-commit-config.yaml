@@ -53,23 +53,23 @@ repos:
         files: ^(setup/Makefile|setup/install/.*\.sh|requirements\.txt)$
         pass_filenames: false
 
-      - id: regs-check
-        name: regs-check
-        entry: .venv/bin/python3 tools/regs.py check
+      - id: hwref-check
+        name: hwref-check
+        entry: .venv/bin/python3 tools/hwref.py check
         language: system
-        files: ^(regs/.*\.toml|src/inc/.*|tools/regs\.py)$
+        files: ^(hwref/.*\.toml|src/inc/.*|tools/(hwref|vt369lib/.*)\.py|disasm/vt369/.*)$
         pass_filenames: false
 
       - id: checks-unittest
         name: checks unittest
         entry: .venv/bin/python3 -m unittest discover -s checks -p '*_tests.py'
         language: system
-        files: ^checks/.*\.py$
+        files: ^(checks|tools)/.*\.py$
         pass_filenames: false
 
       - id: tools-unittest
         name: tools unittest
         entry: .venv/bin/python3 -m unittest discover -s tools -p '*_tests.py'
         language: system
-        files: ^tools/.*\.py$
+        files: ^(tools/.*\.py|hwref/.*\.toml|disasm/.*)$
         pass_filenames: false

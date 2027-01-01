@@ -1,0 +1,19 @@
+# 240in1ar bank $3FE (file 0x7FC000-0x7FDFFF -> CPU $E000-$FFFF)
+# Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: ROM mapped at $6000.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $E000;
+    INPUTOFFS   $7FC000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
+
+LABEL { NAME "rom6000_setup"; ADDR $E3EF; COMMENT "Map ROM at $6000 with $411C, $4112 and $410B, then call it"; };
+
+RANGE { START $E000; END $E3EE; TYPE ByteTable; };
+RANGE { START $E3EF; END $E426; TYPE Code; };
+RANGE { START $E427; END $FFFF; TYPE ByteTable; };

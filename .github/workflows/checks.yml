@@ -33,6 +33,8 @@ jobs:
             setup/build/packages.ok
           key: env-${{ github.repository }}-${{ hashFiles('requirements.txt', 'setup/**') }}
           restore-keys: env-${{ github.repository }}-
+      - name: Install mtools for the card builder test
+        run: sudo apt-get install -y mtools
       - name: Run all hooks
         shell: bash
         run: |

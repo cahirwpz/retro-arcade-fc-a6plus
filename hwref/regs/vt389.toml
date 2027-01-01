@@ -1,0 +1,128 @@
+bus = "cpu"
+header = [
+  "Registers seen only on a VT389 board (R21); not known to exist on a VT369.",
+  "See docs/boards/rtvgc300/hardware.md for how they fit together.",
+]
+
+[reg.VT389_LCDC_204C]
+addr = 0x204C
+access = "W"
+evidence = "dump"
+proof = ["R21"]
+desc = "video control 204C, written each frame ($0D, b4; role unknown)"
+
+[reg.VT389_VID_2052]
+addr = 0x2052
+access = "W"
+evidence = "dump"
+proof = ["R21"]
+desc = "cleared with $2051 when leaving extended video (role unknown)"
+
+[reg.VT389_IRQ_412E]
+addr = 0x412E
+access = "W"
+evidence = "dump"
+proof = ["R21"]
+desc = "second raster IRQ value, written between $4101 and $4102 (role unknown)"
+
+[reg.VT389_KEY_STAT]
+addr = 0x415C
+access = "R"
+evidence = "dump"
+proof = ["R21"]
+desc = "key inputs, active low (gates menus on other sets in R1)"
+fields = [
+  { mask = 0b0000_0001, name = "VT389_KEY_POWER", desc = "bit 0: power key" },
+  { mask = 0b0001_0000, name = "VT389_KEY_VOLUME", desc = "bit 4: volume key candidate", evidence = "unconfirmed" },
+]
+
+[reg.VT389_SYS_4166]
+addr = 0x4166
+access = "W"
+evidence = "dump"
+proof = ["R21"]
+desc = "written $04 after LCDC setup (role unknown)"
+
+[reg.VT389_UART_RX_CTRL]
+addr = 0x41A0
+access = "RW"
+evidence = "dump"
+proof = ["R21"]
+desc = "UART receive DMA control ($6A, then b7 pulsed)"
+fields = [
+  { mask = 0b1000_0000, name = "VT389_UART_RX_RESET", desc = "bit 7: set, then cleared, after setup" },
+]
+
+[reg.VT389_UART_RX_HEAD]
+addr = 0x41A1
+access = "RW"
+evidence = "dump"
+proof = ["R21"]
+desc = "receive ring write index, moved by hardware"
+
+[reg.VT389_UART_RX_PAGE]
+addr = 0x41A2
+access = "W"
+evidence = "dump"
+proof = ["R21"]
+desc = "receive ring RAM page (256-byte ring)"
+
+[reg.VT389_DMA_SRC_LO]
+addr = 0x4200
+access = "W"
+evidence = "dump"
+proof = ["R21"]
+desc = "memory DMA source low; $4201 holds the high byte"
+
+[reg.VT389_DMA_4202]
+addr = 0x4202
+access = "W"
+evidence = "unconfirmed"
+desc = "memory DMA, written $00 (source bank candidate)"
+
+[reg.VT389_DMA_4203]
+addr = 0x4203
+access = "W"
+evidence = "unconfirmed"
+desc = "memory DMA, written $00 (source bank candidate)"
+
+[reg.VT389_DMA_4204]
+addr = 0x4204
+access = "W"
+evidence = "dump"
+proof = ["R21"]
+desc = "memory DMA, written $00 (role unknown)"
+
+[reg.VT389_DMA_DST_LO]
+addr = 0x4205
+access = "W"
+evidence = "dump"
+proof = ["R21"]
+desc = "memory DMA target low"
+
+[reg.VT389_DMA_DST_HI]
+addr = 0x4206
+access = "W"
+evidence = "dump"
+proof = ["R21"]
+desc = "memory DMA target high ($58 = OAM window)"
+
+[reg.VT389_DMA_4209]
+addr = 0x4209
+access = "W"
+evidence = "dump"
+proof = ["R21"]
+desc = "memory DMA, written $00 (role unknown)"
+
+[reg.VT389_DMA_LEN]
+addr = 0x420A
+access = "W"
+evidence = "unconfirmed"
+desc = "memory DMA length, 4-byte units candidate"
+
+[reg.VT389_DMA_CTRL]
+addr = 0x420B
+access = "W"
+evidence = "dump"
+proof = ["R21"]
+desc = "memory DMA control ($00 written last; role unknown)"

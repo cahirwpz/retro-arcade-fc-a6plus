@@ -1,0 +1,19 @@
+# 240in1ar bank $3A3E (file 0x747C000-0x747DFFF -> CPU $C000-$DFFF)
+# Plain 6502 code on an opcode-swapped board.
+# Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: touch-panel ADC reads.
+
+GLOBAL {
+    CPU         "6502_plain";
+    STARTADDR   $C000;
+    INPUTOFFS   $747C000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
+
+LABEL { NAME "touch_read_x"; ADDR $C000; COMMENT "Drive Port D, convert ADC input $39 and poll VT_ADC_START"; };
+
+RANGE { START $C000; END $C046; TYPE Code; };
+RANGE { START $C047; END $DFFF; TYPE ByteTable; };

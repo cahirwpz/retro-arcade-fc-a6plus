@@ -85,6 +85,11 @@ class CogloadTest(unittest.TestCase):
         text = " ".join(["word"] * 40) + "."
         self.assertEqual(run(text, **{"sentence-words": 0}), [])
 
+    def test_only_agents_md_may_be_longer(self) -> None:
+        self.assertEqual(cogload.limits_for("AGENTS.md")["file-words"], 500)
+        for rel in ("README.md", "docs/AGENTS.md"):
+            self.assertEqual(cogload.limits_for(rel), cogload.DEFAULT)
+
     def test_version_limits(self) -> None:
         lim = {"version-words": 10, "version-items": 2, "item-sentences": 1}
         long = "## [1.0]\n\n" + " ".join(["word"] * 11) + ".\n"

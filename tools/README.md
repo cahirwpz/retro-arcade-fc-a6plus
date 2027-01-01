@@ -1,103 +1,52 @@
 # Host tools
 
-The CLI uses Python 3 and the standard library only.
-Input and output files stay outside Git.
+Four Python scripts without dependencies, except `da65` and `mtools`.
+Run each with `--help` for its options.
 
-After `source ./activate`, run it as `vt369` from any directory.
-Without the virtual environment, invoke `python3 tools/vt369.py` from
-the repository root.
+Private dumps and output stay outside Git.
+Shared modules sit in `vt369lib/`; scripts that judge the repository sit in `checks/`.
 
-## Flash inspection
-
-```sh
-python3 tools/vt369.py boards
-python3 tools/vt369.py flash roms/a6plus/w25q64jv.u3
-python3 tools/vt369.py flash roms/gb50_150/w25q128jvsiq.bin
-```
-
-`boards` lists registered board profiles (`a6plus`, `gb50_150`).
-`flash` reports size, checksums, detected board and on-die ROM class ([A6Plus reference](../docs/boards/a6plus/firmware.md)).
-
-## LCD initialization
+## Hardware reference
 
 ```sh
-python3 tools/vt369.py lcd roms/a6plus/w25q64jv.u3
+make hwref
+python3 tools/hwref.py decode VT_EXT_VID1 '$0F'
 ```
 
-This decodes both tables on the A6Plus reference flash.
-Use a verified `--offset 0x...` on other boards or unknown dumps.
-See [panel](../docs/boards/a6plus/panel.md) for interpretation.
+`make hwref` generates the headers in `src/inc/` from `hwref/`; `make check` tells when they are stale.
+It refuses clashing addresses, overlapping bits and [evidence](../docs/references.md#evidence) without proof.
+`decode` names the bits of a register value.
 
 ## Disassembly
 
 ```sh
-python3 tools/vt369.py disasm --board a6plus --list
-python3 tools/vt369.py disasm --board gb50_150 --list
-python3 tools/vt369.py disasm roms/a6plus/w25q64jv.u3 --all --output-dir build/disasm
-python3 tools/vt369.py disasm roms/gb50_150/w25q128jvsiq.bin --all --lint
-python3 tools/vt369.py disasm roms/a6plus/w25q64jv.u3 \
+python3 tools/disasm.py roms/a6plus/w25q64jv.u3 --all
+python3 tools/disasm.py roms/a6plus/w25q64jv.u3 --segment bank_3f
+python3 tools/disasm.py roms/a6plus/w25q64jv.u3 \
   --offset 0x0e6000 --size 0x2000 --start-addr 0xe000
 ```
 
-This runs `da65` with the tracked [disassembly maps](../disasm/README.md)
-or an ad-hoc `--offset`/`--size`/`--start-addr` range.
-`--board` is auto-detected from flash SHA-1s.
-`opcode_swap` comes from [consoles.json](../docs/consoles.json) by parent folder or `--console`.
+This runs `da65` with the [maps](../disasm/README.md) of the board, or on a range without a map.
+It undoes opcode swaps and decodes SPU instructions, which `da65` cannot do.
+A map with a label inside an instruction is an error.
 
-Pass `--swap` to override opcode unswapping, or `--cpu vt3xx_spu` for embedded SPU code.
-The shared SPU ROM map needs any 4 KiB VT369 on-die ROM dump.
-Pass `--lint` to catch misaligned labels and inline `.byte` runs; add `--strict`
-to fail on warnings.
-
-## Built-in game list
+## Surveying a dump
 
 ```sh
-python3 tools/vt369.py games roms/a6plus/w25q64jv.u3 --format tsv --output build/games.tsv
+python3 tools/survey.py DUMP --swap d1_d4
+python3 tools/survey.py DUMP --view values --module vt_video
+python3 tools/survey.py DUMP --view unlisted
 ```
 
-This decodes the A6Plus stock menu descriptor table (`0x0f8000`) to JSON or TSV.
-Keep generated lists outside Git (for example under `build/`).
+Start with the first command: it shows which register modules the code uses.
 
-## ROM injection
+MAME names the opcode swap of many boards.
+Otherwise try each `--swap` until `disasm.py` shows sensible code at the reset vector.
+The other views show values, bit masks, write order and registers missing from `hwref/`.
 
-```sh
-python3 tools/vt369.py card roms/a6plus/a6plus.img --path /BACK/CLTNE.JBQ
-python3 tools/vt369.py inject roms/a6plus/a6plus.img \
-  --path /BACK/CLTNE.JBQ --rom build/dumper.nes \
-  --expect-offset 0x143000 --output build/test-card.img
-```
-
-`card` reads FAT16/32 images and reports contiguous offsets without extracting games.
-`inject` copies the image, checks geometry against [sd-card](../docs/boards/a6plus/sd-card.md)
-and writes only the target payload.
+To cite a dump, add it to [sources.toml](../hwref/sources.toml) and its board to [consoles.toml](../hwref/consoles.toml).
 
 ## Card image builder
 
-```sh
-make card
-python3 tools/consoles.py validate
-python3 tools/consoles.py scan roms/ --update
-python3 tools/consoles.py summary --soc vt369
-python3 tools/consoles.py regs roms/ --group video
-```
-
-`mkcard.py` builds MBR + FAT16 card images with content-hashed `/GAMES/*.NES` names.
-`consoles.py` validates [consoles.json](../docs/consoles.json), fingerprints dumps and surveys decoded register writes (`regs`).
-
-## Hardware registers
-
-```sh
-make regs
-python3 tools/regs.py check
-python3 tools/regs.py decode VT_EXT_VID1 '$0F'
-```
-
-`regs.py` validates `regs/*.toml`, regenerates `src/inc/` headers and decodes register bytes (`decode`).
-
-## Tests
-
-```sh
-python3 -m unittest discover -s tools -p '*_tests.py'
-```
-
-All test fixtures are synthetic. No hardware or stock dumps are required.
+`make card` packs both ROMs into `build/card.img` with [mkcard.py](mkcard.py).
+Names under `/GAMES` contain a hash, so the stock loader never runs a stale cached ROM.

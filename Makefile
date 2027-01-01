@@ -11,7 +11,7 @@ TEST_DIRS := checks tools
 SMOKE_ROMS := $(BUILD)/dumper.nes
 CARD_IMG := $(BUILD)/card.img
 
-.PHONY: all dumper tester regs card verify-rom smoke-nes test docs-check check clean
+.PHONY: all dumper tester hwref card verify-rom smoke-nes test docs-check check clean
 
 all:
 	$(MAKE) -C src BOARD=$(BOARD)
@@ -19,14 +19,12 @@ all:
 dumper tester:
 	$(MAKE) -C src $@ BOARD=$(BOARD)
 
-regs:
-	$(PYTHON) tools/regs.py generate
+hwref:
+	$(PYTHON) tools/hwref.py generate
 
 card: all
-	$(PYTHON) tools/mkcard.py --dumper-slots \
-		--rom DMP:$(BUILD)/dumper.nes \
-		--rom TST:$(BUILD)/tester.nes \
-		--output $(CARD_IMG) --force
+	$(PYTHON) tools/mkcard.py $(BUILD)/dumper.nes $(BUILD)/tester.nes \
+		--output $(CARD_IMG)
 
 verify-rom: all
 	$(MAKE) -C src verify BOARD=$(BOARD)
@@ -57,8 +55,7 @@ docs-check:
 	$(PYTHON) checks/cogload.py $(DOCS)
 	$(PYTHON) checks/links.py $(DOCS)
 	$(PYTHON) checks/pins.py
-	$(PYTHON) tools/consoles.py validate
-	$(PYTHON) tools/regs.py check
+	$(PYTHON) tools/hwref.py check
 
 check: docs-check test verify-rom
 

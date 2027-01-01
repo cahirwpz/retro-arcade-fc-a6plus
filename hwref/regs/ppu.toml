@@ -1,0 +1,157 @@
+bus = "cpu"
+header = [
+  "Standard NES 2C02 PPU register addresses, bits, PPU memory map, and OAM constants.",
+]
+
+[reg.PPUCTRL]
+addr = 0x2000
+access = "W"
+evidence = "nes"
+desc = "PPU control register (NMI enable, sprite/BG tables)"
+fields = [
+  { mask = 0b1000_0000, name = "CTRL_NMI", desc = "NMI at start of vblank" },
+  { mask = 0b0100_0000, name = "CTRL_EXT_OUT", desc = "PPU master/slave select" },
+  { mask = 0b0010_0000, name = "CTRL_SPR_8X16", desc = "8x16 sprites (0 = 8x8)" },
+  { mask = 0b0001_0000, name = "CTRL_BG_1000", desc = "background pattern table at $1000" },
+  { mask = 0b0000_1000, name = "CTRL_SPR_1000", desc = "sprite pattern table at $1000" },
+  { mask = 0b0000_0100, name = "CTRL_INC_32", desc = "PPUDATA step +32 down (0 = +1 across)" },
+  { mask = 0b0000_0011, mask_name = "CTRL_NT_MASK", desc = "base nametable bits 1-0", values = [
+    { name = "CTRL_NT_2000", value = 0b0000_0000, desc = "base nametable $2000" },
+    { name = "CTRL_NT_2400", value = 0b0000_0001, desc = "base nametable $2400" },
+    { name = "CTRL_NT_2800", value = 0b0000_0010, desc = "base nametable $2800" },
+    { name = "CTRL_NT_2C00", value = 0b0000_0011, desc = "base nametable $2C00" },
+  ] },
+]
+
+[reg.PPUMASK]
+addr = 0x2001
+access = "W"
+evidence = "nes"
+desc = "PPU mask register (rendering enable, emphasis)"
+fields = [
+  { mask = 0b1000_0000, name = "MASK_EMPH_B", desc = "emphasize blue" },
+  { mask = 0b0100_0000, name = "MASK_EMPH_G", desc = "emphasize green (red on PAL 2C07)" },
+  { mask = 0b0010_0000, name = "MASK_EMPH_R", desc = "emphasize red (green on PAL 2C07)" },
+  { mask = 0b0001_0000, name = "MASK_SHOW_SPR", desc = "show sprites" },
+  { mask = 0b0000_1000, name = "MASK_SHOW_BG", desc = "show background" },
+  { mask = 0b0000_0100, name = "MASK_SPR_LEFT", desc = "show sprites in leftmost 8 pixels" },
+  { mask = 0b0000_0010, name = "MASK_BG_LEFT", desc = "show background in leftmost 8 pixels" },
+  { mask = 0b0000_0001, name = "MASK_GREY", desc = "greyscale" },
+]
+presets = [
+  { name = "MASK_BG", expr = ["MASK_SHOW_BG", "MASK_BG_LEFT"] },
+  { name = "MASK_SPR", expr = ["MASK_SHOW_SPR", "MASK_SPR_LEFT"] },
+]
+
+[reg.PPUSTATUS]
+addr = 0x2002
+access = "R"
+evidence = "nes"
+desc = "PPU status register (bit 7 vblank; clears latch)"
+fields = [
+  { mask = 0b1000_0000, name = "STATUS_VBLANK", desc = "vblank active (cleared on read)" },
+  { mask = 0b0100_0000, name = "STATUS_SPR0", desc = "sprite 0 hit" },
+  { mask = 0b0010_0000, name = "STATUS_OVERFLOW", desc = "sprite overflow" },
+]
+
+[reg.OAMADDR]
+addr = 0x2003
+access = "W"
+evidence = "nes"
+desc = "OAM address port"
+
+[reg.OAMDATA]
+addr = 0x2004
+access = "RW"
+evidence = "nes"
+desc = "OAM data port"
+
+[reg.PPUSCROLL]
+addr = 0x2005
+access = "W"
+evidence = "nes"
+desc = "PPU scroll position register (write x2: X, Y)"
+
+[reg.PPUADDR]
+addr = 0x2006
+access = "W"
+evidence = "nes"
+desc = "PPU VRAM address register (write x2: hi, lo)"
+
+[reg.PPUDATA]
+addr = 0x2007
+access = "RW"
+evidence = "nes"
+desc = "PPU VRAM data port"
+
+[reg.OAMDMA]
+addr = 0x4014
+access = "W_TRIG"
+evidence = "nes"
+desc = "OAM DMA page trigger ($xx00-$xxFF -> OAM)"
+
+[[sections]]
+title = "PPU table sizes (addresses: memory.toml)"
+consts = [
+  { name = "PATTERN_SIZE", value = 0x1000, format = "hex16", desc = "4 KiB per pattern table" },
+  { name = "TILE_SIZE", value = 8, format = "dec", desc = "pixels per tile side" },
+  { name = "NAMETABLE_SIZE", value = 0x0400, format = "hex16", desc = "960 tiles + 64 attribute bytes" },
+  { name = "ATTRIBUTES", value = 0x03C0, format = "hex16", desc = "attribute table offset from nametable base" },
+  { name = "ATTR_TILES", value = 4, format = "dec", desc = "tiles an attribute byte covers each way" },
+  { name = "NT_COLUMNS", value = 32, format = "dec", desc = "tiles per nametable row" },
+  { name = "NT_ROWS", value = 30, format = "dec", desc = "tile rows per nametable" },
+  { name = "PICTURE_LINES", expr = "NT_ROWS * TILE_SIZE", desc = "visible scanlines (240)" },
+]
+
+[[sections]]
+title = "2C02 palette byte fields: luma (bits 5-4) | hue (bits 3-0)"
+consts = [
+  { name = "COLOR_BLACK", value = 0x0F, format = "hex8", desc = "canonical black ($0D upsets some TVs)" },
+  { name = "LUMA_DARK", value = 0x00, format = "hex8" },
+  { name = "LUMA_MEDIUM", value = 0x10, format = "hex8" },
+  { name = "LUMA_LIGHT", value = 0x20, format = "hex8" },
+  { name = "LUMA_PALE", value = 0x30, format = "hex8" },
+  { name = "HUE_GRAY", value = 0x00, format = "hex8" },
+  { name = "HUE_AZURE", value = 0x01, format = "hex8" },
+  { name = "HUE_BLUE", value = 0x02, format = "hex8" },
+  { name = "HUE_VIOLET", value = 0x03, format = "hex8" },
+  { name = "HUE_MAGENTA", value = 0x04, format = "hex8" },
+  { name = "HUE_ROSE", value = 0x05, format = "hex8" },
+  { name = "HUE_RED", value = 0x06, format = "hex8" },
+  { name = "HUE_ORANGE", value = 0x07, format = "hex8" },
+  { name = "HUE_YELLOW", value = 0x08, format = "hex8" },
+  { name = "HUE_CHARTREUSE", value = 0x09, format = "hex8" },
+  { name = "HUE_GREEN", value = 0x0A, format = "hex8" },
+  { name = "HUE_SPRING", value = 0x0B, format = "hex8" },
+  { name = "HUE_CYAN", value = 0x0C, format = "hex8" },
+]
+
+[[sections]]
+title = "$2006/$2005/$2005/$2006 split-scroll bit shifts & masks"
+consts = [
+  { name = "SCROLL_NT_SHIFT", value = 2, format = "dec" },
+  { name = "SCROLL_NT_2000", expr = "0 << SCROLL_NT_SHIFT" },
+  { name = "SCROLL_NT_2400", expr = "1 << SCROLL_NT_SHIFT" },
+  { name = "SCROLL_NT_2800", expr = "2 << SCROLL_NT_SHIFT" },
+  { name = "SCROLL_NT_2C00", expr = "3 << SCROLL_NT_SHIFT" },
+  { name = "SCROLL_Y_COARSE", value = 0b1111_1000, format = "bin8" },
+  { name = "SCROLL_Y_SHIFT", value = 2, format = "dec" },
+  { name = "SCROLL_X_MASK", value = 0xFF, format = "hex8" },
+  { name = "SCROLL_X_SHIFT", value = 3, format = "dec" },
+]
+
+[[sections]]
+title = "OAM entry layout & attribute bits (64 sprites x 4 bytes)"
+consts = [
+  { name = "OAM_Y", value = 0, format = "dec", desc = "Y position minus 1" },
+  { name = "OAM_TILE", value = 1, format = "dec", desc = "tile index (bit 0 picks table in 8x16 mode)" },
+  { name = "OAM_ATTR", value = 2, format = "dec", desc = "attributes (flip, priority, palette bits 1-0)" },
+  { name = "OAM_X", value = 3, format = "dec", desc = "X position" },
+  { name = "OAM_SIZE", value = 4, format = "dec", desc = "bytes per OAM sprite entry" },
+  { name = "OAM_HIDE", value = 0xFF, format = "hex8", desc = "Y >= $EF hides sprite below picture" },
+  { name = "SPR_FLIP_V", value = 0b1000_0000, format = "bin8", desc = "flip sprite vertically" },
+  { name = "SPR_FLIP_H", value = 0b0100_0000, format = "bin8", desc = "flip sprite horizontally" },
+  { name = "SPR_BEHIND", value = 0b0010_0000, format = "bin8", desc = "draw sprite behind background" },
+  { name = "SPR_PAL_MASK", value = 0b0000_0011, format = "bin8", desc = "sprite palette bits 1-0" },
+  { name = "TILE_8X16_1000", value = 0b0000_0001, format = "bin8", desc = "OAM_TILE bit 0: select $1000 in 8x16 mode" },
+]

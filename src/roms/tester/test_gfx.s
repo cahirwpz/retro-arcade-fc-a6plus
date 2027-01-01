@@ -325,8 +325,8 @@
     and #$1F
     tay
     lda rgb555_16_pal,y
-    sta $5000,x
-    sta $5200,x
+    sta VT_WIN_CGRAM_BG,x
+    sta VT_WIN_CGRAM_SPR,x
     inx
     bne @loop
     rts

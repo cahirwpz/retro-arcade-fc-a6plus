@@ -1,0 +1,35 @@
+# rtvgc300 bank $827 (file 0x104E000-0x104FFFF -> CPU $E000-$FFFF)
+# Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: OAM and palette DMA, IRQ, UART receive and transmit, and the power key.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $E000;
+    INPUTOFFS   $104E000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
+
+LABEL { NAME "oam_dma_two_pages"; ADDR $E1E3; COMMENT "Planar OAM: two $4014 writes in a row"; };
+LABEL { NAME "palette_dma";       ADDR $E201; COMMENT "Pages to PPU $3C00 and $3E00"; };
+LABEL { NAME "irq_arm";           ADDR $E24E; COMMENT "Write VT389_IRQ_412E between IRQ latch and reload"; };
+LABEL { NAME "uart_rx_pins";      ADDR $E6BA; COMMENT "Mux Port D bit 4 and set VT_UART_CTRL"; };
+LABEL { NAME "uart_rx_start";     ADDR $E6E0; COMMENT "Baud divider, ring page and receive reset pulse"; };
+LABEL { NAME "uart_putc";         ADDR $E70B; COMMENT "Write VT_UART_TX and wait for VT_UART_TX_RDY"; };
+LABEL { NAME "power_key";         ADDR $E7AA; COMMENT "Read VT389_KEY_STAT and clear VT_CPU_POWOFF"; };
+LABEL { NAME "sprite_put_planar"; ADDR $EC50; COMMENT "Rotate X and Y bit 8 into the attribute byte"; };
+
+RANGE { START $E000; END $E1E2; TYPE ByteTable; };
+RANGE { START $E1E3; END $E200; TYPE Code; };
+RANGE { START $E201; END $E241; TYPE Code; };
+RANGE { START $E242; END $E24D; TYPE ByteTable; };
+RANGE { START $E24E; END $E262; TYPE Code; };
+RANGE { START $E263; END $E6B9; TYPE ByteTable; };
+RANGE { START $E6BA; END $E715; TYPE Code; };
+RANGE { START $E716; END $E7A9; TYPE ByteTable; };
+RANGE { START $E7AA; END $E7D1; TYPE Code; };
+RANGE { START $E7D2; END $EC4F; TYPE ByteTable; };
+RANGE { START $EC50; END $EC8D; TYPE Code; };
+RANGE { START $EC8E; END $FFFF; TYPE ByteTable; };

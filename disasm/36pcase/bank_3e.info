@@ -1,0 +1,30 @@
+# 36pcase bank $3E (file 0x07C000-0x07DFFF -> CPU $C000-$DFFF)
+# Plain 6502 code on an opcode-swapped board.
+# Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: 16-bit nametables, planar sprites, video modes, DMA and ROM mapped at $6000.
+
+GLOBAL {
+    CPU         "6502_plain";
+    STARTADDR   $C000;
+    INPUTOFFS   $07C000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
+
+LABEL { NAME "rom6000_setup";     ADDR $CB7F; COMMENT "16-bit nametables, then map ROM at $6000 and call it"; };
+LABEL { NAME "sprite_put_planar"; ADDR $D3BC; COMMENT "Build tile bits 10-8 and X/Y bit 8 in the attribute byte"; };
+LABEL { NAME "set_video_mode";    ADDR $D463; COMMENT "Write $201C-$201E, $2010 and VT_TILE_BASE0-1"; };
+LABEL { NAME "nametable_dma_2k";  ADDR $D49F; COMMENT "2 KiB of 16-bit entries in eight pages"; };
+LABEL { NAME "bg_palette_dma";    ADDR $D4ED; COMMENT "512 bytes to PPU $3C00"; };
+
+RANGE { START $C000; END $CB7E; TYPE ByteTable; };
+RANGE { START $CB7F; END $CBD2; TYPE Code; };
+RANGE { START $CBD3; END $D3BB; TYPE ByteTable; };
+RANGE { START $D3BC; END $D3E9; TYPE Code; };
+RANGE { START $D3EA; END $D462; TYPE ByteTable; };
+RANGE { START $D463; END $D49E; TYPE Code; };
+RANGE { START $D49F; END $D4EC; TYPE Code; };
+RANGE { START $D4ED; END $D51D; TYPE Code; };
+RANGE { START $D51E; END $DFFF; TYPE ByteTable; };

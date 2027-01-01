@@ -1,0 +1,367 @@
+bus = "cpu"
+header = [
+  "VT36x GPIO Ports A-F and pin-mux register addresses and bit definitions.",
+  "Every port has the same four registers (R14; matches the dump and live I2C):",
+  "  +0 DIR   1 = output",
+  "  +1 PULL  pull/mode control",
+  "  +2 LATCH output latch, read back as written; never shows an input level",
+  "  +3 PIN   R: pin level on inputs, latch on outputs; W: changes output bits only",
+  "Ports P0 ($4140, mux $4154) and P5 ($41E0, mux $4159) have no A6Plus use (R14, R18-R23).",
+  "Logical LCD assignments live in docs/boards/a6plus/panel.md.",
+]
+
+[shared_fields.port_a]
+title = "Port A ($4144/$4147) LCD 8080 control signals (docs/boards/a6plus/panel.md)"
+fields = [
+  { mask = 0b0000_0010, name = "VT_LCD_RESET", desc = "bit 1: LCD RESET#" },
+  { mask = 0b0001_0000, name = "VT_LCD_D15", desc = "bit 4: LCD D15" },
+  { mask = 0b0010_0000, name = "VT_LCD_WR", desc = "bit 5: LCD WR#" },
+  { mask = 0b0100_0000, name = "VT_LCD_CS", desc = "bit 6: LCD CS#" },
+]
+
+[shared_fields.port_b]
+title = "Port B ($4148/$414B/$4156) LCD D/C, TF slot SD/I2C, and anti-clone I2C"
+fields = [
+  { mask = 0b0000_0010, name = "VT_LCD_DC", desc = "bit 1: LCD D/C", evidence = "dump", proof = ["R16"] },
+  { mask = 0b0000_1100, mask_name = "VT_PB_I2C_HW", desc = "bits 2-3: TF-slot hardware I2C ($4180-$4185)", evidence = "dump", proof = ["R17"] },
+  { mask = 0b0011_1100, mask_name = "VT_PB_SD_MASK", desc = "bits 2-5: TF-slot SD/MMC signals" },
+  { mask = 0b0100_0000, name = "VT_PB_I2C_SDA", desc = "bit 6: bit-banged I2C $E0/$E1 SDA" },
+  { mask = 0b1000_0000, name = "VT_PB_I2C_SCL", desc = "bit 7: bit-banged I2C $E0/$E1 SCL" },
+]
+presets = [
+  { name = "VT_PB_I2C_SW", expr = ["VT_PB_I2C_SCL", "VT_PB_I2C_SDA"], desc = "bits 6-7" },
+]
+
+[shared_fields.port_f]
+title = "Port F ($41E8/$41EB/$415B) TF-slot SD/MMC signals"
+fields = [
+  { mask = 0b0011_0000, mask_name = "VT_PF_SD_MASK", desc = "bits 4-5: TF-slot SD/MMC signals" },
+]
+
+[reg.VT_XIO_CTRL]
+addr = 0x410D
+access = "W"
+evidence = "dump"
+proof = ["R19"]
+desc = "VT02+ extra I/O direction/enable (R1, R19)"
+
+[reg.VT_XIO_01]
+addr = 0x410E
+access = "RW"
+evidence = "emulator"
+proof = ["R1"]
+desc = "VT02+ extra I/O ports 0 and 1 (R1)"
+
+[reg.VT_XIO_23]
+addr = 0x410F
+access = "RW"
+evidence = "dump"
+proof = ["R19"]
+desc = "VT02+ extra I/O ports 2 and 3 (R1, R19)"
+
+[reg.VT_GPIO_P0_DIR]
+addr = 0x4140
+access = "RW"
+evidence = "dump"
+proof = ["R19", "R21"]
+desc = "GPIO port P0 direction (R14, R19, R21)"
+
+[reg.VT_GPIO_P0_PULL]
+addr = 0x4141
+access = "RW"
+evidence = "emulator"
+proof = ["R14"]
+desc = "GPIO port P0 pull/mode control (R14)"
+
+[reg.VT_GPIO_P0_LATCH]
+addr = 0x4142
+access = "RW"
+evidence = "dump"
+proof = ["R19", "R21"]
+desc = "GPIO port P0 output latch (R14, R19, R21)"
+
+[reg.VT_GPIO_P0_PIN]
+addr = 0x4143
+access = "RW"
+evidence = "emulator"
+proof = ["R14"]
+desc = "GPIO port P0 pins (R14)"
+
+[reg.VT_GPIO_A_DIR]
+addr = 0x4144
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R18"]
+use_fields = ["port_a"]
+desc = "GPIO port A direction (LCD RESET#/D15/WR#/CS#; dump)"
+
+[reg.VT_GPIO_A_PULL]
+addr = 0x4145
+access = "RW"
+evidence = "dump"
+proof = ["R19"]
+desc = "GPIO port A pull/mode control (R14, R19)"
+
+[reg.VT_GPIO_A_LATCH]
+addr = 0x4146
+access = "RW"
+evidence = "dump"
+proof = ["R16"]
+use_fields = ["port_a"]
+desc = "GPIO port A output latch (dump, R14)"
+
+[reg.VT_GPIO_A_PIN]
+addr = 0x4147
+access = "RW"
+evidence = "dump"
+proof = ["R16"]
+use_fields = ["port_a"]
+desc = "GPIO port A pins (b1 RESET#, b4 D15, b5 WR#, b6 CS#; dump)"
+
+[reg.VT_GPIO_B_DIR]
+addr = 0x4148
+access = "RW"
+evidence = "observed"
+proof = ["R28"]
+use_fields = ["port_b"]
+desc = "GPIO port B direction (b1 LCD D/C, b6-7 I2C; observed on hw)"
+
+[reg.VT_GPIO_B_PULL]
+addr = 0x4149
+access = "RW"
+evidence = "dump"
+proof = ["R19", "R21"]
+desc = "GPIO port B pull/mode control (R14, R19, R21)"
+
+[reg.VT_GPIO_B_LATCH]
+addr = 0x414A
+access = "RW"
+evidence = "dump"
+proof = ["R16"]
+use_fields = ["port_b"]
+desc = "GPIO port B output latch (dump, R14)"
+
+[reg.VT_GPIO_B_PIN]
+addr = 0x414B
+access = "RW"
+evidence = "observed"
+proof = ["R28"]
+use_fields = ["port_b"]
+desc = "GPIO port B pins (b1 LCD D/C, b6 SDA in/out, b7 SCL; observed on hw)"
+
+[reg.VT_GPIO_C_DIR]
+addr = 0x414C
+access = "RW"
+evidence = "dump"
+proof = ["R16"]
+desc = "GPIO port C direction (LCD D0-D4; dump)"
+
+[reg.VT_GPIO_C_PULL]
+addr = 0x414D
+access = "RW"
+evidence = "dump"
+proof = ["R20", "R21", "R24"]
+desc = "GPIO port C pull/mode control (R14, R20, R21, R24)"
+
+[reg.VT_GPIO_C_LATCH]
+addr = 0x414E
+access = "RW"
+evidence = "dump"
+proof = ["R16"]
+desc = "GPIO port C output latch (dump, R14)"
+
+[reg.VT_GPIO_C_PIN]
+addr = 0x414F
+access = "RW"
+evidence = "dump"
+proof = ["R16"]
+desc = "GPIO port C pins (bits 0-4 LCD D0-D4; dump)"
+
+[reg.VT_GPIO_D_DIR]
+addr = 0x4150
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R18", "R19", "R21"]
+desc = "GPIO port D direction (dump, R1)"
+
+[reg.VT_GPIO_D_PULL]
+addr = 0x4151
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R18", "R19"]
+desc = "GPIO port D pull/mode control (dump)"
+
+[reg.VT_GPIO_D_LATCH]
+addr = 0x4152
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "GPIO port D output latch (bits 3-5 3-wire serial; dump, R1, R14)"
+
+[reg.VT_GPIO_D_PIN]
+addr = 0x4153
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R19"]
+desc = "GPIO port D pins (b0 AV-detect, b5 serial data in; dump, R1, R14)"
+fields = [
+  { mask = 0b0000_0001, name = "VT_PD_AV_DET", desc = "bit 0: analog AV-out jack detect" },
+]
+
+[reg.VT_PINMUX_P0]
+addr = 0x4154
+access = "RW"
+evidence = "dump"
+proof = ["R19", "R21"]
+desc = "pin-mux control for port P0 (R14, R19, R21)"
+
+[reg.VT_PINMUX_A]
+addr = 0x4155
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "pin-mux control for port A / LCD / UART (dump)"
+
+[reg.VT_PINMUX_B]
+addr = 0x4156
+access = "RW"
+evidence = "observed"
+proof = ["R27"]
+use_fields = ["port_b"]
+desc = "pin-mux control for port B (b2-5 TF SD/I2C; observed on hw)"
+
+[reg.VT_PINMUX_C]
+addr = 0x4157
+access = "RW"
+evidence = "dump"
+proof = ["R16"]
+desc = "pin-mux control for port C / LCD D0-D4 (dump)"
+
+[reg.VT_PINMUX_D]
+addr = 0x4158
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R18", "R21"]
+desc = "pin-mux control for port D ($00 GPIO; dump, R1)"
+
+[reg.VT_PINMUX_P5]
+addr = 0x4159
+access = "RW"
+evidence = "emulator"
+proof = ["R14"]
+desc = "pin-mux control for port P5 (R14)"
+
+[reg.VT_PINMUX_E]
+addr = 0x415A
+access = "RW"
+evidence = "dump"
+proof = ["R16"]
+desc = "pin-mux control for port E / LCD D5-D10 (dump)"
+
+[reg.VT_PINMUX_F]
+addr = 0x415B
+access = "RW"
+evidence = "observed"
+proof = ["R27"]
+use_fields = ["port_f"]
+desc = "pin-mux control for port F / LCD D11-D14 / TF SD (observed on hw)"
+
+[reg.VT_PERIPH_MUX]
+addr = 0x415E
+access = "RW"
+evidence = "observed"
+proof = ["R28"]
+desc = "peripheral mux/DMA control (b0 I2C, b2 DMA, b4 SD; observed on hw)"
+fields = [
+  { mask = 0b0000_0001, name = "VT_MUX_I2C_HW", desc = "bit 0: route Port B bits 2-3 to hardware I2C", evidence = "dump", proof = ["R17"] },
+  { mask = 0b0000_0100, name = "VT_MUX_DMA_EN", desc = "bit 2: enable SD/WRAM DMA path (observed)" },
+  { mask = 0b0001_0000, name = "VT_MUX_SD_EN", desc = "bit 4: route TF pins to SD/MMC controller" },
+  { mask = 0b0100_0000, name = "VT_MUX_BIT6", desc = "bit 6: cleared during bit-banged I2C $E0/$E1", evidence = "dump", proof = ["R16"] },
+]
+
+[reg.VT_GPIO_P5_DIR]
+addr = 0x41E0
+access = "RW"
+evidence = "dump"
+proof = ["R18", "R22", "R23"]
+desc = "GPIO port P5 direction (R14, R18, R22, R23)"
+
+[reg.VT_GPIO_P5_PULL]
+addr = 0x41E1
+access = "RW"
+evidence = "dump"
+proof = ["R18", "R22", "R23"]
+desc = "GPIO port P5 pull/mode control (R14, R18, R22, R23)"
+
+[reg.VT_GPIO_P5_LATCH]
+addr = 0x41E2
+access = "RW"
+evidence = "dump"
+proof = ["R18", "R22", "R23"]
+desc = "GPIO port P5 output latch (R14, R18, R22, R23)"
+
+[reg.VT_GPIO_P5_PIN]
+addr = 0x41E3
+access = "RW"
+evidence = "dump"
+proof = ["R18", "R22", "R23"]
+desc = "GPIO port P5 pins (R14, R18, R22, R23)"
+
+[reg.VT_GPIO_E_DIR]
+addr = 0x41E4
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "GPIO port E direction (LCD D5-D10; dump)"
+
+[reg.VT_GPIO_E_PULL]
+addr = 0x41E5
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "GPIO port E pull/mode control (dump)"
+
+[reg.VT_GPIO_E_LATCH]
+addr = 0x41E6
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "GPIO port E output latch (dump, R14)"
+
+[reg.VT_GPIO_E_PIN]
+addr = 0x41E7
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "GPIO port E pins (b2-4 D5-D7, b5-7 D8-D10; dump)"
+
+[reg.VT_GPIO_F_DIR]
+addr = 0x41E8
+access = "RW"
+evidence = "observed"
+proof = ["R27"]
+use_fields = ["port_f"]
+desc = "GPIO port F direction (LCD D11-D14, b4-5 TF SD; observed on hw)"
+
+[reg.VT_GPIO_F_PULL]
+addr = 0x41E9
+access = "RW"
+evidence = "dump"
+proof = ["R21"]
+desc = "GPIO port F pull/mode control (R14, R21)"
+
+[reg.VT_GPIO_F_LATCH]
+addr = 0x41EA
+access = "RW"
+evidence = "dump"
+proof = ["R16"]
+use_fields = ["port_f"]
+desc = "GPIO port F output latch (dump, R14)"
+
+[reg.VT_GPIO_F_PIN]
+addr = 0x41EB
+access = "RW"
+evidence = "observed"
+proof = ["R27"]
+use_fields = ["port_f"]
+desc = "GPIO port F pins (bits 0-3 LCD D11-D14; observed on hw)"

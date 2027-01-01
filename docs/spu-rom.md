@@ -1,7 +1,7 @@
 # SPU ROM driver
 
-How to prepare ADPCM samples and play audio using the stock 2 KiB [SPU](spu.md) ROM (`$4000–$47FF`).
-Main-CPU mailbox equates live in [vt_spu.inc](../src/inc/vt_spu.inc); SPU RAM labels live in [disasm/vt369/spu_ram.inc](../disasm/vt369/spu_ram.inc).
+How to prepare ADPCM samples and play audio using the stock 2 KiB [SPU](spu.md) ROM (`SPU_ROM`).
+Main-CPU mailbox equates live in [memory.inc](../src/inc/memory.inc); SPU RAM labels live in [disasm/vt369/spu_ram.inc](../disasm/vt369/spu_ram.inc).
 Details come from the live on-die ROM dump (`0x000–0x7FF`); playback is untested on hardware.
 
 ## ADPCM sample format
@@ -23,7 +23,7 @@ The main CPU selects a mode by setting SPU vectors in shared RAM before releasin
 1. Point `VT_SPU_VEC_RESET` to `VT_SPU_ROM_RESET` and `VT_SPU_VEC_NMI` to `VT_SPU_ROM_NOP`.
 2. Point `VT_SPU_VEC_IRQ` to `VT_SPU_ROM_IRQ_ADPCM` (4 ADPCM channels) or `VT_SPU_ROM_IRQ_SYNTH` (4 synth voices).
 3. Write negative 16-bit timer reload (`VT_SPU_ROM_TMR_LO`/`HI`), per-channel pitch (`timer × (pitch + 1) / 256`) and `VT_SPU_ROM_MODE` (`VT_SPU_OUT_MONO` or `STEREO`).
-4. Release reset by writing `VT_SPU_RUN` (`$0D`) to `VT_SPU_CTRL`.
+4. Release reset by writing `VT_SPU_RUN` to `VT_SPU_CTRL`.
 
 To play a sample on channel 0–3:
 
@@ -35,8 +35,8 @@ To play a sample on channel 0–3:
 
 Writing a new value to `VT_SPU_ROM_CMD` triggers a main-loop update:
 
-- **`$80`:** Copies byte 0 of `VT_SPU_ROM_DSP` to `$2810` and restarts timer (4× faster if nonzero).
-- **Any other value:** Copies the remaining 34 bytes of `VT_SPU_ROM_DSP` to `$2811–$2832`.
+- **`$80`:** Copies byte 0 of `VT_SPU_ROM_DSP` to `SPU_DSP_BASE` and restarts timer (4× faster if nonzero).
+- **Any other value:** Copies the remaining 34 bytes of `VT_SPU_ROM_DSP` to the registers after it.
 
 ## Unclear behavior
 

@@ -1,5 +1,6 @@
 # Relocated WRAM segment $723A-$79E7 (file 0x074000, size 0x07AE)
 # Copied from bank $3A ($8000) into WRAM by bank_3f:$F810.
+# cc65 runtime helpers.
 
 GLOBAL {
     CPU         "6502";

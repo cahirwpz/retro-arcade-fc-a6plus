@@ -1,10 +1,21 @@
-; Generated from regs/ppu.toml by tools/regs.py — do not edit.
-; Standard NES 2C02 PPU register addresses, bits, PPU memory map, and OAM constants.
+; Generated from hwref/ by tools/hwref.py; do not edit.
 
 .ifndef __PPU_INC__
 __PPU_INC__ = 1
 
-.include "regs/ppu.inc"
+; ===== hwref/regs/ppu.toml =====
+; Standard NES 2C02 PPU register addresses, bits, PPU memory map, and OAM constants.
+
+; --- Registers ---
+PPUCTRL   = $2000 ; PPU control register (NMI enable, sprite/BG tables)
+PPUMASK   = $2001 ; PPU mask register (rendering enable, emphasis)
+PPUSTATUS = $2002 ; PPU status register (bit 7 vblank; clears latch)
+OAMADDR   = $2003 ; OAM address port
+OAMDATA   = $2004 ; OAM data port
+PPUSCROLL = $2005 ; PPU scroll position register (write x2: X, Y)
+PPUADDR   = $2006 ; PPU VRAM address register (write x2: hi, lo)
+PPUDATA   = $2007 ; PPU VRAM data port
+OAMDMA    = $4014 ; OAM DMA page trigger ($xx00-$xxFF -> OAM)
 
 ; --- PPUCTRL ($2000) ---
 CTRL_NMI      = %10000000 ; NMI at start of vblank
@@ -36,23 +47,15 @@ STATUS_VBLANK   = %10000000 ; vblank active (cleared on read)
 STATUS_SPR0     = %01000000 ; sprite 0 hit
 STATUS_OVERFLOW = %00100000 ; sprite overflow
 
-; --- PPU memory map constants ---
-PATTERN_0      = $0000               ; pattern table 0 ($0000-$0FFF)
-PATTERN_1      = $1000               ; pattern table 1 ($1000-$1FFF)
+; --- PPU table sizes (addresses: memory.toml) ---
 PATTERN_SIZE   = $1000               ; 4 KiB per pattern table
 TILE_SIZE      = 8                   ; pixels per tile side
-NAMETABLE_0    = $2000               ; nametable 0 ($2000-$23FF)
-NAMETABLE_1    = $2400               ; nametable 1 ($2400-$27FF)
-NAMETABLE_2    = $2800               ; nametable 2 ($2800-$2BFF)
-NAMETABLE_3    = $2C00               ; nametable 3 ($2C00-$2FFF)
 NAMETABLE_SIZE = $0400               ; 960 tiles + 64 attribute bytes
 ATTRIBUTES     = $03C0               ; attribute table offset from nametable base
 ATTR_TILES     = 4                   ; tiles an attribute byte covers each way
 NT_COLUMNS     = 32                  ; tiles per nametable row
 NT_ROWS        = 30                  ; tile rows per nametable
 PICTURE_LINES  = NT_ROWS * TILE_SIZE ; visible scanlines (240)
-PALETTE_BG     = $3F00               ; 4 background palettes (16 bytes)
-PALETTE_SPR    = $3F10               ; 4 sprite palettes (16 bytes)
 
 ; --- 2C02 palette byte fields: luma (bits 5-4) | hue (bits 3-0) ---
 COLOR_BLACK    = $0F ; canonical black ($0D upsets some TVs)

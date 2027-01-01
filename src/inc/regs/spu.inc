@@ -1,11 +1,7 @@
-; Generated from regs/spu.toml by tools/regs.py — do not edit.
-; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
-; VT369 sound CPU (vt3xx_spu) MMIO addresses, visible to the SPU only.
-; Include through ../spu_hw.inc, which holds the bits, memory map and opcode macros.
-; Every 16-bit port below puts its HIGH byte at the lower address.
-; Facts citing only R1/R14 are emulator models, unconfirmed on the console.
+; Generated from hwref/ by tools/hwref.py; do not edit.
 
-SPU_TMR_LO        = $2100 ; 16-bit sample timer reload low (negative reload: 65536 - N clocks; R1, R14)
+; --- Register addresses of the SPU bus, for da65 only ---
+SPU_TMR_LO        = $2100 ; 16-bit sample timer reload low (65536 - N clocks at 10.74 MHz; R1, R14)
 SPU_TMR_HI        = $2101 ; 16-bit sample timer reload high
 SPU_TMR_CTRL      = $2102 ; timer control (b0 enable, b1 IRQ enable)
 SPU_TMR_ACK       = $2103 ; write to acknowledge/clear timer IRQ
@@ -27,7 +23,7 @@ SPU_ADPCM_RES_HI  = $2402 ; decoded 16-bit sample high (R)
 SPU_ADPCM_RES_LO  = $2403 ; decoded 16-bit sample low (R)
 SPU_ADPCM_STAT    = $2404 ; decoder busy status (R; live ROM polls until zero)
 SPU_DAC0_HI       = $2800 ; stereo DAC channel 0 high (16-bit signed)
-SPU_DAC0_LO       = $2801 ; stereo DAC channel 0 low (write latches sample, R1)
+SPU_DAC0_LO       = $2801 ; stereo DAC channel 0 low (write latches sample in R1; R19 also writes low first)
 SPU_DAC1_HI       = $2802 ; stereo DAC channel 1 high (16-bit signed)
-SPU_DAC1_LO       = $2803 ; stereo DAC channel 1 low (write latches sample, R1)
-SPU_DSP_BASE      = $2810 ; extended filter/DSP block ($2810-$2832, 35 bytes)
+SPU_DAC1_LO       = $2803 ; stereo DAC channel 1 low (same as channel 0)
+SPU_DSP_BASE      = $2810 ; extended filter/DSP block ($2810-$2832, 35 bytes; SPU ROM only)

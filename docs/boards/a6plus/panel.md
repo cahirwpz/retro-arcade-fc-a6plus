@@ -2,7 +2,7 @@
 
 Hardware-hacking and repair notes for the A6Plus display panel and replacement candidates.
 Stock firmware initializes the LCD before game handoff ([init](init.md)), so homebrew inherits a live screen.
-Register definitions live in [vt_lcdc.toml](../../../regs/vt_lcdc.toml) and [vt_gpio.toml](../../../regs/vt_gpio.toml) ([vt_lcdc.inc](../../../src/inc/vt_lcdc.inc), [vt_gpio.inc](../../../src/inc/vt_gpio.inc)).
+Register definitions live in [vt_lcdc.toml](../../../hwref/regs/vt_lcdc.toml) and [vt_gpio.toml](../../../hwref/regs/vt_gpio.toml) ([vt_lcdc.inc](../../../src/inc/vt_lcdc.inc), [vt_gpio.inc](../../../src/inc/vt_gpio.inc)).
 
 **Table 1.** Owner's specimen, 2026-12-29
 
@@ -23,10 +23,10 @@ That suggests internal panel damage, though no physical failure analysis confirm
 ## Firmware initialization model
 
 Two routines parse LCD tables at `0x07c263` and `0x0fe5b7` (owner dump: `0x07c263`, `0x0feb6a`).
-Decode a private dump with [vt369 lcd](../../../tools/README.md#lcd-initialization); flash identity lives in [firmware](firmware.md).
+Table 2 lists the main commands of both; flash identity lives in [firmware](firmware.md).
 
 During init, helpers bit-bang a 16-bit 8080 bus across Ports A, B, C, E and F.
-Afterward, firmware switches pin-muxes to VT369 LCDC (`$2040–$2049`) for continuous scanout and enables backlight (`$41BA`).
+Afterward, firmware switches pin-muxes to the VT369 LCDC for continuous scanout and enables the backlight (`VT_BL_CTRL`).
 Physical bus width and signal polarity await board measurement ([todo](../../todo.md)).
 
 The decoded command signature—power setup, porch control and two 14-byte gamma curves—matches the ST7789 family (R4).

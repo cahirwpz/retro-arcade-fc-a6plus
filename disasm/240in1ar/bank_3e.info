@@ -1,0 +1,19 @@
+# 240in1ar bank $3E (file 0x07C000-0x07DFFF -> CPU $C000-$DFFF)
+# Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: raster split interrupt.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $C000;
+    INPUTOFFS   $07C000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
+
+LABEL { NAME "raster_split_irq"; ADDR $D1B0; COMMENT "Move VT_TILE_BASE0 by 8 and rearm the scanline IRQ"; };
+
+RANGE { START $C000; END $D1AF; TYPE ByteTable; };
+RANGE { START $D1B0; END $D1EA; TYPE Code; };
+RANGE { START $D1EB; END $DFFF; TYPE ByteTable; };

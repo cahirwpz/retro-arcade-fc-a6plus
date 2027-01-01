@@ -70,6 +70,8 @@ class Profile:
 
 # First matching path prefix wins.
 PROFILES: list[Profile] = [
+    # One page that every contributor reads, so its rules stay together.
+    Profile("AGENTS.md", {"file-words": 500}),
     # Append-only; each version entry has its own limits.
     Profile(
         "CHANGELOG.md",

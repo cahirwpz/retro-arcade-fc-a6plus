@@ -1,29 +1,16 @@
 # Reference flash firmware
 
 Hardware-hacking reference for the A6Plus SPI NOR dump and its physical flash layout.
+It describes [R16](../../../hwref/sources.toml), the file `w25q64jv.u3` of MAME set `a6plus` (R1); it stays outside Git.
+
 Homebrew authors only touch the 1 MiB staging window (`0x100000–0x1FFFFF`, see [boot](boot.md#staging-and-gametabl-cache)).
 Live hardware readback confirmed how the owner's specimen compares below.
-
-## Reference identity
-
-**Table 1.** Reference fingerprint (R1)
-
-| Field | Value |
-| --- | --- |
-| MAME machine | `a6plus` |
-| Flash file | `w25q64jv.u3` |
-| Size | 8 MiB (8,388,608 bytes) |
-| CRC32 | `c62f9570` |
-| SHA-1 | `eed64d7b022a1274892992ec53d41f189679ebd3` |
-
-The supplied file matches the MAME entry (R1).
-It holds 6502 code and proprietary data, so it stays outside Git.
 
 ## Physical flash map
 
 Offsets below are raw SPI NOR byte addresses in `w25q64jv.u3` (observed).
 
-**Table 2.** Physical regions in the 8 MiB reference dump
+**Table 1.** Physical regions in the 8 MiB reference dump
 
 | Range | Size | Role |
 | --- | --- | --- |
@@ -71,4 +58,4 @@ The dump stays outside Git.
 - Debug UART lives in [uart](../../uart.md); external SPI recovery lives in [recovery](../../recovery.md).
 - Card layout and header rules live in [sd-card](sd-card.md).
 - Bank and RAM annotations live in the [disassembly map](../../../disasm/README.md).
-- Inspect a private dump with the [host tool](../../../tools/README.md#flash-inspection).
+- Disassemble or survey a private dump with the [host tools](../../../tools/README.md).

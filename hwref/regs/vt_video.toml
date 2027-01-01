@@ -1,0 +1,251 @@
+bus = "cpu"
+header = [
+  "VT02+/VT36x extended PPU, CHR banking, sprite, and direct-window definitions.",
+  "Facts citing only R1/R14 are emulator models, unconfirmed on the console.",
+]
+
+[reg.VT_SPR_HIGH]
+addr = 0x2008
+access = "W"
+evidence = "dump"
+proof = ["R16", "R19", "R21"]
+desc = "OAM page for $2004 (b0; needs $201D b0, flips after 256 bytes; R1, R14)"
+
+[reg.VT_PPU_MODE1]
+addr = 0x2010
+access = "W"
+evidence = "dump"
+proof = ["R16", "R18", "R19", "R20"]
+desc = "extended PPU/graphics mode control 1 (COLCOMP/4bpp; R3, R13)"
+fields = [
+  { mask = 0b1000_0000, name = "VT_PPU_COLCOMP", desc = "extended palette enable (RGB555 on VT369)" },
+  { mask = 0b0100_0000, name = "VT_PPU_V16BEN", desc = "16-bit CHR data bus (VT16+, R3/R13 unconfirmed)", evidence = "unconfirmed" },
+  { mask = 0b0010_0000, name = "VT_PPU_SPOPEN", desc = "per-sprite 16-color/16-px select (R3/R13 unconfirmed)", evidence = "unconfirmed" },
+  { mask = 0b0001_0000, name = "VT_PPU_BKEXTEN", desc = "background address extension (R3/R13); not needed with $201E b3 (R20)", evidence = "unconfirmed" },
+  { mask = 0b0000_1000, name = "VT_PPU_SPEXTEN", desc = "sprite address extension (R3/R13); not needed with $201E b3 (R20)", evidence = "unconfirmed" },
+  { mask = 0b0000_0100, name = "VT_PPU_SP16EN", desc = "4bpp sprites (R3/R13); not needed with $201E b3 (R20)", evidence = "unconfirmed" },
+  { mask = 0b0000_0010, name = "VT_PPU_BK16EN", desc = "4bpp background (R3/R13); not needed with $201E b3 (R20)", evidence = "unconfirmed" },
+  { mask = 0b0000_0001, name = "VT_PPU_PIX16EN", desc = "16-pixel wide sprites (R3/R13 unconfirmed)", evidence = "unconfirmed" },
+]
+
+[reg.VT_PPU_MODE2]
+addr = 0x2011
+access = "W"
+evidence = "unconfirmed"
+desc = "extended PPU control 2 (LCD lines/VDAEN/EVA12S; R3, R13 unconfirmed)"
+note = "VT18 Rev A9 (R13); unconfirmed on VT369."
+fields = [
+  { mask = 0b1000_0000, name = "VT_PPU2_COLOR", desc = "VT03 color palette DMA fix" },
+  { mask = 0b0100_0000, name = "VT_PPU2_SPBACK", desc = "1.5x sprite and background scale" },
+  { mask = 0b0011_0000, values = [
+    { name = "VT_PPU2_VLS_240", value = 0b0000_0000, desc = "LCD vertical lines: 240 (bits 5-4 = 00)" },
+    { name = "VT_PPU2_VLS_160", value = 0b0001_0000, desc = "LCD vertical lines: 160 (bits 5-4 = 01)" },
+    { name = "VT_PPU2_VLS_120", value = 0b0010_0000, desc = "LCD vertical lines: 120 (bits 5-4 = 10)" },
+    { name = "VT_PPU2_VLS_80", value = 0b0011_0000, desc = "LCD vertical lines: 80  (bits 5-4 = 11)" },
+  ] },
+  { mask = 0b0000_1000, name = "VT_PPU2_EVRAMDIS", desc = "disable internal VRAM (0=enable, 1=disable)" },
+  { mask = 0b0000_0100, name = "VT_PPU2_PIX2EN", desc = "B/W 2-color mode" },
+  { mask = 0b0000_0010, name = "VT_PPU2_VDADIS", desc = "composite video DAC disable (0=enable, 1=disable)" },
+  { mask = 0b0000_0001, name = "VT_PPU2_EVA12S", desc = "EVA12 source (0=$2018 b3 BKPAGE, 1=$4106 b0 HV)" },
+]
+
+[reg.VT_CHR_BANK2]
+addr = 0x2012
+access = "W"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "1 KiB CHR bank 2 / R2; alternate tile base with $201E b3 (R3, R13, R14)"
+
+[reg.VT_CHR_BANK3]
+addr = 0x2013
+access = "W"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "1 KiB CHR bank 3 / R3 (R3, R13)"
+
+[reg.VT_CHR_BANK4]
+addr = 0x2014
+access = "W"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "1 KiB CHR bank 4 / R4 (R3, R13)"
+
+[reg.VT_CHR_BANK5]
+addr = 0x2015
+access = "W"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "1 KiB CHR bank 5 / R5 (R3, R13)"
+
+[reg.VT_CHR_BANK0]
+addr = 0x2016
+access = "W"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "2 KiB CHR bank 0 / R0; tile base with $201E b3 (R3, R13, R14)"
+
+[reg.VT_CHR_BANK1]
+addr = 0x2017
+access = "W"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "2 KiB CHR bank 1 / R1 (R3, R13)"
+
+[reg.VT_CHR_OUTER]
+addr = 0x2018
+access = "W"
+evidence = "dump"
+proof = ["R16"]
+desc = "VA18-VA20 outer CHR bank, BKPAGE, VRWB (R3, R13)"
+fields = [
+  { mask = 0b0111_0000, mask_name = "VT_CHR_VA18_MSK", desc = "CHR bank bits 10-8, 256 KiB units (launcher, R14)" },
+  { mask = 0b0000_1000, name = "VT_CHR_BKPAGE", desc = "background EVA12 page bit", evidence = "emulator", proof = ["R14"] },
+  { mask = 0b0000_0111, mask_name = "VT_CHR_VRWB_MSK", desc = "CPU $2007 extended RW bank (bits 2-0)", evidence = "emulator", proof = ["R14"] },
+]
+
+[reg.VT_CHR_MASK]
+addr = 0x201A
+access = "W"
+evidence = "dump"
+proof = ["R16"]
+desc = "CHR window size (b2-0) and fixed high bank bits (b7-3) (dump, R3, R13, R14)"
+note = "Bits 7-3 supply the 1 KiB bank bits above the window: $24 = 32 KiB at bank $20."
+fields = [
+  { mask = 0b0000_0111, values = [
+    { name = "VT_CHR_256K", value = 0b0000_0000, desc = "256 KiB window (bits 2-0 = 000)" },
+    { name = "VT_CHR_128K", value = 0b0000_0001, desc = "128 KiB window" },
+    { name = "VT_CHR_64K", value = 0b0000_0010, desc = "64 KiB window" },
+    { name = "VT_CHR_32K", value = 0b0000_0100, desc = "32 KiB window" },
+    { name = "VT_CHR_16K", value = 0b0000_0101, desc = "16 KiB window" },
+    { name = "VT_CHR_8K", value = 0b0000_0110, desc = "8 KiB window" },
+  ] },
+  { mask = 0b1111_1000, mask_name = "VT_CHR_HIGH_MSK", desc = "fixed bank bits above the window (bits 7-3)" },
+]
+
+[reg.VT_EXT_VID0]
+addr = 0x201C
+access = "W"
+evidence = "dump"
+proof = ["R16", "R19", "R20"]
+desc = "VT369 ext video control 0 (W; BG/sprite depth; VT02/03 lightgun 1 X R; R1, R3, R14)"
+note = "Used only while $201E b3 = 1. Depth also scales the $2012/$2016 tile base unit."
+fields = [
+  { mask = 0b0000_0011, values = [
+    { name = "VT_VID0_BG_4BPP", value = 0b0000_0001, desc = "bits 1-0 = 01: packed 4bpp BG, 32-byte tiles" },
+    { name = "VT_VID0_BG_8BPP", value = 0b0000_0010, desc = "bits 1-0 = 10: packed 8bpp BG, 64-byte tiles (R19, R20)" },
+  ] },
+  { mask = 0b0000_0100, name = "VT_VID0_HIRES", desc = "bit 2: high-resolution mode (R1, R14)", evidence = "emulator", proof = ["R1", "R14"] },
+  { mask = 0b0000_1000, name = "VT_VID0_BG_1K", desc = "bit 3: 8-bit BG tiles, 1 KiB unit; 0 = attributes give tile bits 9-8 (R19)" },
+  { mask = 0b0011_0000, values = [
+    { name = "VT_VID0_SPR_4BPP", value = 0b0001_0000, desc = "bits 5-4 = 01: 4bpp sprites (R1, R14)" },
+    { name = "VT_VID0_SPR_8BPP", value = 0b0010_0000, desc = "bits 5-4 = 10: 8bpp sprites (R1, R14; 11 is 8bpp in R14)" },
+  ] },
+  { mask = 0b0100_0000, name = "VT_VID0_BIT6", desc = "bit 6: set in one hi-res 8bpp mode, $E6 (R19; role unknown)" },
+  { mask = 0b1000_0000, name = "VT_VID0_SPR_1K", desc = "bit 7: 1 KiB sprite base unit (0 = 8 KiB), 8-bit tiles" },
+]
+presets = [
+  { name = "VT_VID0_NES", expr = ["VT_VID0_BG_1K", "VT_VID0_SPR_1K"], desc = "$88: set by the launcher for NES games" },
+]
+
+[reg.VT_EXT_VID1]
+addr = 0x201D
+access = "W"
+evidence = "dump"
+proof = ["R16", "R19", "R20"]
+desc = "VT369 ext video control 1 (W; sprite size/count; VT02/03 lightgun 1 Y R; R1, R3, R14)"
+fields = [
+  { mask = 0b0000_0001, name = "VT_VID1_SPR_128", desc = "bit 0: 128 sprites and $2008 OAM page select" },
+  { mask = 0b0000_0010, name = "VT_VID1_SPR_W16", desc = "bit 1: 16-pixel-wide sprites (4bpp in R14; 8bpp in R21)" },
+  { mask = 0b0000_0100, name = "VT_VID1_SPR_H16", desc = "bit 2: 16-line sprites; b2-1 act as one size field 0-3 (R21)" },
+  { mask = 0b0000_1000, name = "VT_VID1_SPR_NEG", desc = "bit 3: attr b7/b6 are Y/X bit 8, not flips (R20, R21); b5 is palette b2 (R1, R14)" },
+]
+
+[reg.VT_EXT_VID2]
+addr = 0x201E
+access = "W"
+evidence = "dump"
+proof = ["R16", "R19", "R20"]
+desc = "VT369 ext video control 2 (W; b3 extended, b2 sprites, b0 tile bases; R1, R14)"
+fields = [
+  { mask = 0b0000_0001, name = "VT_VID2_TILEBASE", desc = "bit 0: tile bases from $2020-$2023, else $2016/$2012 (R14, R19)" },
+  { mask = 0b0000_0010, name = "VT_VID2_BIT1", desc = "bit 1: usually set with b0; $18 (R19) and $0A (R16) differ (role unknown)" },
+  { mask = 0b0000_0100, name = "VT_VID2_NEW_SPR", desc = "bit 2: planar 512-byte sprite table (R1, R14, R19-R21)" },
+  { mask = 0b0000_1000, name = "VT_VID2_EXT", desc = "bit 3: packed tiles + linear RGB555 palette (R14, R19, R20)" },
+  { mask = 0b0001_0000, name = "VT_VID2_BIT4", desc = "bit 4: set with SPU audio (R19) and by launchers; mutes the APU in R14", evidence = "emulator", proof = ["R14"] },
+]
+
+[reg.VT_EXT_VID3]
+addr = 0x201F
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R19", "R20", "R21"]
+desc = "ext video control 3 ($07 or $00; R16, R19-R21; R: screen type; VT02/03 gun 2 Y; R1, R3)"
+
+[reg.VT_TILE_BASE0]
+addr = 0x2020
+access = "W"
+evidence = "dump"
+proof = ["R16", "R19", "R20"]
+desc = "VT369 BG tile base low, 8 KiB units (needs $201E b0; bank_7f, R1, R14)"
+
+[reg.VT_TILE_BASE1]
+addr = 0x2021
+access = "W"
+evidence = "dump"
+proof = ["R16", "R19", "R20"]
+desc = "VT369 BG tile base high (bank_7f, R1, R14)"
+
+[reg.VT_TILE_BASE2]
+addr = 0x2022
+access = "W"
+evidence = "dump"
+proof = ["R19", "R20", "R21"]
+desc = "VT369 sprite tile base low, 8 KiB units (R1, R14, R19-R21)"
+
+[reg.VT_TILE_BASE3]
+addr = 0x2023
+access = "W"
+evidence = "dump"
+proof = ["R19", "R20", "R21"]
+desc = "VT369 sprite tile base high (R1, R14, R19-R21)"
+
+[reg.VT_PPU_2024]
+addr = 0x2024
+access = "RW"
+evidence = "dump"
+proof = ["R16", "R19", "R20", "R21"]
+desc = "extended PPU control 2024 ($00/$01, b1; R19-R21; lightgun 1 Y in R1; role unknown)"
+
+[reg.VT_PPU_SYNC]
+addr = 0x2030
+access = "R"
+evidence = "dump"
+proof = ["R16"]
+desc = "PPU scanline/status polled before SD DMA (observed in dump)"
+
+[reg.VT_NT_FORMAT]
+addr = 0x2050
+access = "W"
+evidence = "dump"
+proof = ["R16", "R20"]
+desc = "nametable entry format (b0 = 16-bit little-endian tile numbers; R14, R20)"
+
+[reg.VT_SPR_TILE_SRC]
+addr = 0x2051
+access = "W"
+evidence = "dump"
+proof = ["R16"]
+desc = "sprite tile source ($01 = NTRAM in loader 4bpp UI; inferred from dump)"
+
+[[sections]]
+title = "Extended sprite OAM attribute bits"
+consts = [
+  { name = "VT_SPR_TILE_HI", value = 0b0001_1100, format = "bin8", desc = "sprite attr b4-2: tile number bits 10-8 (R1, R14, R20, R21)" },
+]
+
+[[sections]]
+title = "VT_PPU_SYNC ($2030) scanline-sync bounds (observed in bank_3d / ram_0800)"
+consts = [
+  { name = "VT_PPU_SYNC_LO", value = 0x39, format = "hex8", desc = "safe-kick lower bound" },
+  { name = "VT_PPU_SYNC_HI", value = 0x80, format = "hex8", desc = "safe-kick upper bound" },
+]

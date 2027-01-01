@@ -1,13 +1,15 @@
-; Generated from regs/mmc3.toml by tools/regs.py — do not edit.
-; MMC3 (NES mapper 4) compatibility write ports and bit definitions (R10).
-; Excluded from src/inc/regs/ because $8000-$FFFF overlap PRG ROM in da65.
-; On VT02+/VT369, writes forward to $4101-$4108 and $2012-$2017 when
-; VT_PRG_CTRL bit 3 = 0, except $A001, which has no effect there (R14).
+; Generated from hwref/ by tools/hwref.py; do not edit.
 
 .ifndef __MMC3_INC__
 __MMC3_INC__ = 1
 
-; --- MMC3 write ports ---
+; ===== hwref/regs/mmc3.toml =====
+; MMC3 (NES mapper 4) compatibility write ports and bit definitions (R10).
+; Not in src/inc/regs/ because $8000-$FFFF overlap PRG ROM in da65.
+; On VT02+/VT369, writes forward to $4101-$4108 and $2012-$2017 when
+; VT_PRG_CTRL bit 3 = 0, except $A001, which has no effect there (R14).
+
+; --- Registers ---
 MMC3_BANK_SEL   = $8000 ; bank register select (b2-0) + PRG/CHR mode
 MMC3_BANK_DATA  = $8001 ; bank register data for selected slot
 MMC3_MIRROR     = $A000 ; nametable mirroring (0=vertical, 1=horizontal)

@@ -1,0 +1,15 @@
+# Bank $7C (file 0x0F8000-0x0F9FFF -> CPU $8000-$9FFF)
+# Menu data in the 512 KiB menu window (VT_BASE=$0040).
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $8000;
+    INPUTOFFS   $0F8000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+LABEL { NAME "menu_game_bank"; ADDR $8000; COMMENT "Start of the 16 KiB window with the game descriptors"; };
+LABEL { NAME "menu_game_ptrs"; ADDR $8401; COMMENT "Pointers to the game descriptors"; };
+
+RANGE { START $8000; END $9FFF; TYPE ByteTable; };

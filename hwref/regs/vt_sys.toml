@@ -1,0 +1,209 @@
+bus = "cpu"
+header = [
+  "VT36x CPU clock/mode, region, AV/backlight, OTP/trim, boot strap, and SPU reset.",
+  "Facts citing only R1/R14 are emulator models, unconfirmed on the console.",
+]
+
+[reg.VT_REGION_STAT]
+addr = 0x4119
+access = "R"
+evidence = "dump"
+proof = ["R16"]
+desc = "RS232 flags + NTSC/PAL (b3) + 60/50 Hz (b4) (flash games; R1, R3, R13; 0 in R14)"
+fields = [
+  { mask = 0b0000_1000, name = "VT_REGION_PAL", desc = "bit 3 XPORN (0=NTSC, 1=PAL)" },
+  { mask = 0b0001_0000, name = "VT_REGION_50HZ", desc = "bit 4 XF5OR6 (0=60 Hz, 1=50 Hz)" },
+]
+
+[reg.VT_CPU_CTRL]
+addr = 0x411C
+access = "W"
+evidence = "observed"
+proof = ["R29"]
+desc = "CPU5M (b7), $6000 ROM (b6), EXT2421EN (b5), mode (b0) (R1, R13)"
+fields = [
+  { mask = 0b1000_0000, name = "VT_CPU_5MHZ", desc = "bit 7: 5.37 MHz CPU (3x on the console) + new DMA (R1, R13; set on boot/SD)" },
+  { mask = 0b0100_0000, name = "VT_CPU_ROM6000", desc = "bit 6: map $4112 ROM at $6000-$7FFF (R1, R14, R19-R22; no effect in test 2)", evidence = "dump", proof = ["R19", "R20", "R21", "R22"] },
+  { mask = 0b0010_0000, name = "VT_CPU_EXT2421", desc = "bit 5: EXT2421EN OA24-OA21 / ext I/O (R13); 0 for $6000 ROM (R19-R22); IRQ delay in R14", evidence = "unconfirmed" },
+  { mask = 0b0000_1000, name = "VT_CPU_SLEEP", desc = "bit 3: whole-chip sleep mode (R13 unconfirmed)", evidence = "unconfirmed" },
+  { mask = 0b0000_0100, name = "VT_CPU_POWOFF", desc = "bit 2: power control (R13); cleared to switch off in R21", evidence = "dump", proof = ["R21"] },
+  { mask = 0b0000_0001, name = "VT_CPU_EXT_EN", desc = "bit 0: set in $A1/$21 on VT369 (IRQVS on VT18)", evidence = "unconfirmed" },
+]
+presets = [
+  { name = "VT_CPU_FULL", expr = ["VT_CPU_5MHZ", "VT_CPU_EXT2421", "VT_CPU_EXT_EN"], desc = "$A1" },
+  { name = "VT_CPU_NES", expr = ["VT_CPU_EXT2421", "VT_CPU_EXT_EN"], desc = "$21" },
+]
+
+[reg.VT_XIP_BUS_CTRL]
+addr = 0x411F
+access = "W"
+evidence = "dump"
+proof = ["R16", "R17", "R20"]
+desc = "VT369 bus/SPI XIP control (b4 XIP, b0 CPU clock x2; observed in ROM, R14)"
+note = "Stock launch value is $12."
+fields = [
+  { mask = 0b0000_0001, name = "VT_XIP_BUS_CPU2X", desc = "bit 0: CPU clock x2 vs. PPU/APU (R14; dump clears it)", evidence = "emulator", proof = ["R14"] },
+  { mask = 0b0000_0010, name = "VT_XIP_BUS_BIT1", desc = "bit 1: set at SPI NOR handoff (role unknown)" },
+  { mask = 0b0001_0000, name = "VT_XIP_BUS_EN", desc = "bit 4: XIP on; cleared around manual SPI (ram_0800)" },
+]
+
+[reg.VT_AV_CTRL]
+addr = 0x4120
+access = "W"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "VT369 video/AV-out routing (b4 toggled on AV-detect; dump)"
+
+[reg.VT_VID_4121]
+addr = 0x4121
+access = "W"
+evidence = "dump"
+proof = ["R16"]
+desc = "video/clock control 4121 (observed in dump)"
+
+[reg.VT_OTP_DATA]
+addr = 0x4125
+access = "R"
+evidence = "dump"
+proof = ["R16", "R17"]
+desc = "VT369 control/OTP readback (b7 eFuse data; observed in ROM)"
+
+[reg.VT_TRIM_LO]
+addr = 0x4126
+access = "W"
+evidence = "dump"
+proof = ["R17"]
+desc = "OTP/eFuse trim target (4 bits from mask ROM; observed)"
+
+[reg.VT_OTP_ADDR_LO]
+addr = 0x4127
+access = "W"
+evidence = "dump"
+proof = ["R17"]
+desc = "OTP/eFuse bit select low (observed in mask ROM)"
+
+[reg.VT_OTP_ADDR_HI]
+addr = 0x4128
+access = "W"
+evidence = "dump"
+proof = ["R17"]
+desc = "OTP/eFuse bit select high (observed in mask ROM)"
+
+[reg.VT_OTP_CFG]
+addr = 0x4129
+access = "W"
+evidence = "dump"
+proof = ["R17"]
+desc = "OTP/eFuse config ($20; observed in mask ROM)"
+
+[reg.VT_OTP_STROBE]
+addr = 0x412A
+access = "W"
+evidence = "dump"
+proof = ["R17"]
+desc = "OTP/eFuse read strobe ($18/$1C/$10; observed in mask ROM)"
+
+[reg.VT_BOOT_STRAP]
+addr = 0x412F
+access = "R"
+evidence = "dump"
+proof = ["R17"]
+desc = "boot strap status (bit 4 bypasses mask ROM init; observed)"
+fields = [
+  { mask = 0b0001_0000, name = "VT_BOOT_BYPASS", desc = "bypass mask ROM init and jump straight to NOR" },
+]
+
+[reg.VT_SPU_CTRL]
+addr = 0x4162
+access = "W"
+evidence = "observed"
+proof = ["R30"]
+desc = "VT369 sound CPU control/reset ($0D runs from reset, others stop; R1, R14)"
+fields = [
+  { mask = 0xFF, format = "hex8", values = [
+    { name = "VT_SPU_RUN", value = 0x0D, desc = "release reset; R14 restarts at VT_SPU_VEC_RESET" },
+    { name = "VT_SPU_HOLD_RESET", value = 0x00, desc = "hold SPU in reset (written by stock firmware)" },
+  ] },
+]
+
+[reg.VT_SPU_2102]
+addr = 0x2102
+access = "W"
+evidence = "dump"
+proof = ["R19", "R20", "R21", "R22"]
+desc = "main-CPU port, $04 written before SPU uploads (R19-R22; role unknown)"
+
+[reg.VT_SYS_4165]
+addr = 0x4165
+access = "W"
+evidence = "unconfirmed"
+desc = "audio output control candidate ($20 R16, $42 R18, $0D R19; R1)"
+note = "R18 updates it with AND $CF, ORA $42, so bits 5-4 look like one field."
+
+[reg.VT_SYS_4167]
+addr = 0x4167
+access = "W"
+evidence = "dump"
+proof = ["R19", "R20"]
+desc = "written $0C with extended video (R19, R20; role unknown)"
+
+[reg.VT_ROM_CRYPT]
+addr = 0x4169
+access = "W"
+evidence = "dump"
+proof = ["R16"]
+desc = "VT369 internal ROM / opcode encryption (b0 = 1 plain opcodes, R14; $01 cold boot; R1)"
+
+[reg.VT_SYS_4175]
+addr = 0x4175
+access = "RW"
+evidence = "dump"
+proof = ["R18"]
+desc = "b4 set at boot (R18; role unknown)"
+
+[reg.VT_SYS_4177]
+addr = 0x4177
+access = "RW"
+evidence = "dump"
+proof = ["R18"]
+desc = "b2-0 set to 101 at boot (R18; role unknown)"
+
+[reg.VT_TRIM_HI]
+addr = 0x4178
+access = "W"
+evidence = "dump"
+proof = ["R17"]
+desc = "OTP/eFuse trim target (6 bits from mask ROM; observed)"
+
+[reg.VT_SYS_41B3]
+addr = 0x41B3
+access = "W"
+evidence = "unconfirmed"
+desc = "VT36x misc I/O 41B3, field b4-0 ($08 in R16; volume candidate from R21; R1)"
+
+[reg.VT_SYS_41B4]
+addr = 0x41B4
+access = "W"
+evidence = "unconfirmed"
+desc = "VT36x misc I/O 41B4, field b4-0 ($08 in R16; volume candidate from R21; R1)"
+
+[reg.VT_BL_CTRL]
+addr = 0x41BA
+access = "W"
+evidence = "dump"
+proof = ["R16", "R18", "R21"]
+desc = "LCD backlight / power GPIO bit 0 (R1, R16); b2-0 set together in R18, R21"
+
+[reg.VT_SYS_41C9]
+addr = 0x41C9
+access = "W"
+evidence = "dump"
+proof = ["R16", "R18"]
+desc = "VT36x control 41C9, field b4-0 cleared at boot (R16, R18; role unknown)"
+
+[reg.VT_BOOT_41CE]
+addr = 0x41CE
+access = "W"
+evidence = "dump"
+proof = ["R17"]
+desc = "cleared ($00) on mask ROM cold reset (observed in ROM)"

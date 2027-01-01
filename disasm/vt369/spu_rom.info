@@ -1,6 +1,6 @@
 # On-die SPU ROM (vt369_mask.bin 0x000-0x7FF -> SPU $4000-$47FF)
 # Stock ADPCM and synth driver of the VT369 sound CPU; see docs/spu-rom.md.
-# CPU "vt3xx_spu" needs `a6plus disasm`; plain da65 rejects this file.
+# CPU "vt3xx_spu" needs `tools/disasm.py`; plain da65 rejects this file.
 
 GLOBAL {
     CPU         "vt3xx_spu";

@@ -2,7 +2,7 @@
 ; joypad selects tests.
 ;
 ; One NES 2.0 header serves both targets. NintendulatorNRS needs mapper 256 and the
-; VT369 console type (R14). The stock loader reads only bytes 4-6 (docs/sd-card.md):
+; VT369 console type (R14). The stock loader reads only bytes 4-6 (docs/boards/a6plus/sd-card.md):
 ; 4 x 16 KiB PRG gives $410B = $03, and no CHR gives $201A = $40, tiles from bank 0.
 
 .include "tester.inc"

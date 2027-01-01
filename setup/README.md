@@ -12,6 +12,7 @@ git lfs install
 ```
 
 For optional VT369 emulation (`nintendulator`), also install `wine`, `7zip` and `curl`.
+For card images (`make card`), install `mtools`.
 For optional plain-NES smoke tests (`make smoke-nes`), install `mame`.
 
 ## Activate and verify
@@ -23,11 +24,11 @@ source ./activate
 make check
 ```
 
-`source ./activate` creates `.venv`, builds pinned `cc65`, installs Git hooks and puts `vt369` on `PATH`.
+`source ./activate` creates `.venv`, builds pinned `cc65` and installs Git hooks.
 When `wine`, `7zip` and `curl` are present, it also installs `nintendulator`.
 
 ## Next steps
 
 - Build ROMs and TF card images: see [Homebrew](../src/README.md).
-- Inspect private dumps, disassemble banks or inject ROMs: see [Host tools](../tools/README.md).
+- Inspect private dumps, disassemble banks or survey registers: see [Host tools](../tools/README.md).
 - Read VT369 SoC and board technical docs: see [Documentation guide](../docs/README.md).

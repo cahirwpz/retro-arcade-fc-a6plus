@@ -1,4 +1,4 @@
-# Sets up the environment: the venv, pinned cc65, the vt369 launcher and the
+# Sets up the environment: the venv, pinned cc65 and the
 # optional NintendulatorNRS emulator.
 # activate runs it from the repo root:
 #
@@ -25,7 +25,7 @@ endif
 
 .PHONY: all clean
 
-all: setup/build/packages.ok .venv/.installed $(BIN)/vt369 $(BIN)/ca65
+all: setup/build/packages.ok .venv/.installed $(BIN)/ca65
 
 # Removes the tools and this file's state; the next activate starts afresh.
 # The pre-commit hook stays, and fails until then.
@@ -87,11 +87,3 @@ $(WRAPPERS): $(BIN)/%: setup/bin/%
 
 $(BIN)/nintendulator: .venv/nintendulator/Nintendulator.exe | $(BIN)/wine-app
 $(BIN)/wine-app: | .venv/.installed
-
-# Relocatable launcher for tools/vt369.py on PATH via .venv/bin.
-$(BIN)/vt369: | .venv/.installed
-	@rm -f $(BIN)/a6plus
-	@printf '%s\n' '#!/bin/sh' \
-	  'dir=$$(CDPATH="" cd -- "$$(dirname -- "$$0")" && pwd)' \
-	  'exec "$${dir}/python3" "$${dir}/../../tools/vt369.py" "$$@"' > $@
-	@chmod +x $@

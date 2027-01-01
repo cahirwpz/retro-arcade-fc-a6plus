@@ -29,6 +29,8 @@ When finished, update the owning page and delete the item here.
 - [ ] Record the opcode line of test 8, so [spu_isa.toml](../hwref/spu_isa.toml) can cite a console run.
 - [ ] Map faster-than-6502 SPU instructions and test the `SPU_GPIO_B_*` Port B mirror (R14).
 - [ ] Verify 2× ADPCM volume scaling (test 9) and run the stock [SPU ROM](spu-rom.md) on hardware.
+- [ ] Write down the ADPCM predictor equations (R14) and check them on the console.
+  [spu-rom](spu-rom.md#adpcm-sample-format) wrongly says that `spu_hw.inc` holds them.
 - [ ] Test DAC byte order and main-CPU port `VT_SPU_2102`.
 - [ ] Probe `SPU_ADPCM_ADDR_HI` bits 6–5, decode the `SPU_DSP_BASE` block and identify the synth slot format ([spu-rom](spu-rom.md#unclear-behavior)).
 

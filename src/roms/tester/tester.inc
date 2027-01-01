@@ -1,5 +1,5 @@
 ; Shared equates, zero-page/RAM symbols, and cross-module declarations
-; for the A6Plus VT369 interactive feature tester ROM.
+; for the A6Plus VT369 interactive feature tester ROMs.
 
 .include "memory.inc"
 .include "ppu.inc"
@@ -29,13 +29,10 @@ VT_APU2_SQ2_LO  = $4026
 VT_APU2_SQ2_HI  = $4027
 VT_APU2_STATUS  = $4035
 
-; Status codes (test_status[0..6])
+; Status codes (test_status, by menu position)
 STAT_NONE    = 0                ; [--] not run yet
 STAT_OK      = 1                ; [OK] passed
 STAT_ERR     = 2                ; [ER] failed or unsupported
-
-; Test count on main menu
-TEST_COUNT   = 10
 
 ; 8 KiB OneBus banks of this ROM, relative to VT_BASE (onebus.cfg)
 BANK_CHR_4BPP = 1

@@ -7,9 +7,10 @@ BOARD ?= a6plus
 BUILD := build
 DOCS := README.md AGENTS.md docs disasm .agents tools src setup/README.md checks
 TEST_DIRS := checks tools
-# MAME's nes driver has no mapper 256, so it cannot load tester.nes.
+# MAME's nes driver has no mapper 256, so it cannot load the testers.
 SMOKE_ROMS := $(BUILD)/dumper.nes
 CARD_IMG := $(BUILD)/card.img
+CARD_ROMS := $(patsubst %,$(BUILD)/%.nes,dumper cpu video spu hw)
 
 .PHONY: all dumper tester hwref card verify-rom smoke-nes test docs-check check clean
 
@@ -23,8 +24,7 @@ hwref:
 	$(PYTHON) tools/hwref.py generate
 
 card: all
-	$(PYTHON) tools/mkcard.py $(BUILD)/dumper.nes $(BUILD)/tester.nes \
-		--output $(CARD_IMG)
+	$(PYTHON) tools/mkcard.py $(CARD_ROMS) --output $(CARD_IMG)
 
 verify-rom: all
 	$(MAKE) -C src verify BOARD=$(BOARD)

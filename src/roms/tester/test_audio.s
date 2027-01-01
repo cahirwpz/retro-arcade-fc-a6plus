@@ -18,7 +18,7 @@
 @ok:
     lda #STAT_OK
 @set:
-    sta test_status+6
+    sta test_status+0
     rts
 .endproc
 

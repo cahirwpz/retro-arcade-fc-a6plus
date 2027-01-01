@@ -7,7 +7,7 @@
 
 .proc run_test_gfx
     RUN_STEPS CARD_GFX, 4, apply_gfx_mode, 0
-    sta test_status+4
+    sta test_status+0
     rts
 .endproc
 

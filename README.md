@@ -44,7 +44,7 @@ New to this repository? Pick your starting track:
 
 - **Build homebrew:** install the toolchain ([Host setup](setup/README.md)), then read [docs](docs/README.md) and [ROM templates](src/README.md).
 - **Reverse-engineer a board:** explore the [dumped consoles](hwref/consoles.toml), [disassembly maps](disasm/README.md) and [host tools](tools/README.md).
-- **Help prove real silicon:** run our test ROM ([src](src/README.md)) or pick an open probe in [todo](docs/todo.md).
+- **Help prove real silicon:** run our test ROMs ([src](src/README.md)) or pick an open probe in [todo](docs/todo.md).
 - **Repository rules:** see [Working rules](AGENTS.md) for evidence labels and contribution boundaries.
 
 ## Scope

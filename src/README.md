@@ -24,7 +24,7 @@ make verify-rom
 ```
 
 The dumper uses legacy iNES, mapper 4, 32 KiB PRG and 32 KiB CHR.
-The tester uses one NES 2.0 VT369 header and 64 KiB PRG that includes its tiles.
+The testers use one NES 2.0 VT369 header and 64 KiB PRG that includes tiles.
 The [stock loader](../docs/boards/a6plus/sd-card.md#running-homebrew) reads neither mapper 256 nor the console type.
 
 ## ROMs
@@ -33,20 +33,22 @@ The [stock loader](../docs/boards/a6plus/sd-card.md#running-homebrew) reads neit
   I²C `$E0/$E1`, then dumps `/MASKROM.BIN`.
   Press `START` to blank the LCD (`PPUMASK=$00`) and dump verified 8 MiB
   `/FLASH.BIN`.
-- **`tester/` (`build/tester.nes`):** Joypad-driven VT369 feature tester.
-  Tests the NTRAM and CGRAM windows, `VT_CPU_CTRL`, `VT_BANK6000`, `VT_REGION_STAT`, mul/div math and bulk DMA.
-  Also tests [extended video](../docs/video.md), APU2, SPU boot and the
-  behavior the [SPU ROM](../docs/spu-rom.md) relies on.
+- **`tester/`:** Four joypad-driven VT369 feature testers, one for each section of [todo](../docs/todo.md).
+  They share all code except their tests. Test numbers are unique across the ROMs.
+
+  - **`build/cpu.nes`, tests 1–4:** NTRAM and CGRAM windows, `VT_CPU_CTRL`, `VT_BANK6000`, `VT_REGION_STAT`, mul/div math and bulk DMA.
+  - **`build/video.nes`, tests 5–6:** [Extended video](../docs/video.md) and sprites.
+  - **`build/spu.nes`, tests 7–9:** APU2, SPU boot and the behavior the [SPU ROM](../docs/spu-rom.md) relies on.
+  - **`build/hw.nes`, test 10:** Records which code each printed button sends.
 
   Tests 5–7 say what to expect, then ask whether you saw or heard it.
-  Test 10 records which code each printed button sends.
 
 ## Multi-ROM SD card image
 
 `make card` runs [mkcard.py](../tools/mkcard.py) to build `build/card.img`.
 It needs `mtools`.
 
-Both ROMs get content-hashed names, `/GAMES/DUMxxxx.NES` and `/GAMES/TESxxxx.NES`, to bust the `GAMETABL` flash cache.
+ROMs get content-hashed names, such as `/GAMES/DUMxxxx.NES` and `/GAMES/CPUxxxx.NES`, to bust the `GAMETABL` flash cache.
 `/MASKROM.BIN` and `/FLASH.BIN` slots and `A6PCFG01` LBAs are stamped
 automatically for `dumper.nes`.
 
@@ -54,19 +56,19 @@ automatically for `dumper.nes`.
 
 With optional `mame` (`sudo apt install mame`), run `make smoke-nes`
 to capture a dumper screenshot under `build/snap/`.
-Plain NES emulators cannot run the tester.
+Plain NES emulators cannot run the testers.
 
 MAME 0.285 (`a6plus`) lacks `VT_WIN_CGRAM`, `VT_SPR_TILE_SRC` tiles and `VT_WIN_NTRAM` mirroring.
 It also swaps two SPU opcodes, so test 8 shows `PHX` as `00`.
 Its timer rate is a placeholder, so ignore the test 9 clock values.
 
 MAME also shows a black screen while only `VT_VID2_BIT4` is set, as the launcher leaves it.
-Press `START` in the tester menu to clear it.
+Press `START` in any tester menu to clear it.
 
-NintendulatorNRS (R14) runs the tester on its VT369 model:
+NintendulatorNRS (R14) runs the testers on its VT369 model:
 
 ```sh
-nintendulator build/tester.nes
+nintendulator build/cpu.nes
 ```
 
 It runs legacy-header ROMs, such as the dumper, as a plain NES.

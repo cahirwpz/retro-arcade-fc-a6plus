@@ -1,5 +1,5 @@
-; A6Plus VT369 interactive hardware feature tester. Boots in safe 2C02 NES mode;
-; joypad selects tests.
+; Shared code of the four A6Plus VT369 tester ROMs: cpu, video, spu and hw.
+; Boots in safe 2C02 NES mode; joypad selects tests.
 ;
 ; One NES 2.0 header serves both targets. NintendulatorNRS needs mapper 256 and the
 ; VT369 console type (R14). The stock loader reads only bytes 4-6 (docs/boards/a6plus/sd-card.md):
@@ -8,6 +8,56 @@
 .include "tester.inc"
 
 MENU_ROW0 = 5                   ; first menu row; entries use every second row
+
+; ----------------------------------------------------------------------------
+; Menu of each ROM; the Makefile defines one ROM_* symbol and links its tests.
+; Tests with a status badge come first, and test_status uses the menu position.
+; Test numbers are unique across the ROMs; never reuse one, as hwref/sources.toml
+; cites them.
+; ----------------------------------------------------------------------------
+.segment "RODATA"
+
+.ifdef ROM_cpu
+TEST_COUNT  = 4
+BADGE_COUNT = 4
+str_title:     .asciiz "A6PLUS VT369 CPU TESTER"
+test_vec:      .word run_test_mirrors - 1, run_test_cpu - 1, run_test_alu - 1, run_test_dma - 1
+menu_lbl:      .word str_m0, str_m1, str_m2, str_m3
+str_m0:        .asciiz "1.MIRRORS $3000/$5000"
+str_m1:        .asciiz "2.CPU 5M/$6000/$4119"
+str_m2:        .asciiz "3.HW ALU $4130-$4137"
+str_m3:        .asciiz "4.EXT DMA $4024/$4034"
+.endif
+
+.ifdef ROM_video
+TEST_COUNT  = 2
+BADGE_COUNT = 2
+str_title:     .asciiz "A6PLUS VT369 VIDEO TESTER"
+test_vec:      .word run_test_gfx - 1, run_test_spr - 1
+menu_lbl:      .word str_m0, str_m1
+str_m0:        .asciiz "5.GFX RGB555/4B/8BPP"
+str_m1:        .asciiz "6.EXT SPR $2008/$201E"
+.endif
+
+.ifdef ROM_spu
+TEST_COUNT  = 3
+BADGE_COUNT = 1
+str_title:     .asciiz "A6PLUS VT369 SPU TESTER"
+test_vec:      .word run_test_audio - 1, run_test_spu - 1, run_test_spu_math - 1
+menu_lbl:      .word str_m0, str_m1, str_m2
+str_m0:        .asciiz "7.AUDIO APU1 VS APU2"
+str_m1:        .asciiz "8.SPU BOOT/RAM/DAC"
+str_m2:        .asciiz "9.SPU MATH/CLOCK"
+.endif
+
+.ifdef ROM_hw
+TEST_COUNT  = 1
+BADGE_COUNT = 0
+str_title:     .asciiz "A6PLUS VT369 HW TESTER"
+test_vec:      .word run_test_pad - 1
+menu_lbl:      .word str_m0
+str_m0:        .asciiz "10.BUTTON CHECK"
+.endif
 
 .segment "HEADER"
 .byte $4E, $45, $53, $1A
@@ -42,7 +92,7 @@ col_cur:        .res 1
 pad_cur:        .res 1
 pad_prev:       .res 1
 pad_new:        .res 1
-sel_idx:        .res 1          ; 0..9 selected menu entry
+sel_idx:        .res 1          ; selected menu entry, 0-based
 nmi_tick:       .res 1          ; incremented every NMI for frame timing
 sub_mode:       .res 1          ; interactive sub-mode index
 aux_flag:       .res 1          ; interactive toggle flag
@@ -55,7 +105,8 @@ spu_411e_idx:   .res 1          ; SPU $411E table index
 ; Shared BSS ($0600-$07FF)
 ; ----------------------------------------------------------------------------
 .segment "BSS"
-test_status:    .res 7          ; STAT_NONE/OK/ERR for tests 1-7
+test_status:    .res 4          ; STAT_NONE/OK/ERR by menu position
+.assert BADGE_COUNT <= 4, error, "test_status is too small"
 
 ; ----------------------------------------------------------------------------
 ; Reset, NMI, and main menu loop (fixed last bank $E000-$FFF9)
@@ -175,14 +226,16 @@ menu_loop:
 .endproc
 
 ; ----------------------------------------------------------------------------
-; Menu dispatch and safe auto-run (Tests 1-4)
+; Menu dispatch and safe auto-run (tests 1-4, cpu ROM only)
 ; ----------------------------------------------------------------------------
 .proc run_auto_suite
+.ifdef ROM_cpu
     jsr ppu_off
     jsr probe_mirrors
     jsr probe_cpu
     jsr probe_alu
     jsr probe_dma
+.endif
     rts
 .endproc
 
@@ -326,10 +379,12 @@ menu_loop:
     tay
     ldx #4
     jsr set_cursor
-    ldx tmp0
-    lda menu_lbl_lo,x
+    lda tmp0
+    asl a
+    tax
+    lda menu_lbl,x
     sta ptr_lo
-    lda menu_lbl_hi,x
+    lda menu_lbl+1,x
     sta ptr_hi
     jsr puts
 
@@ -342,7 +397,7 @@ menu_loop:
     ldx #26
     jsr set_cursor
     ldx tmp0
-    cpx #7
+    cpx #BADGE_COUNT
     bcs @ui_badge
     lda test_status,x
     cmp #STAT_OK
@@ -470,42 +525,16 @@ std_palette:
     .byte $02, $16, $28, $30    ; SPR: red, yellow, white
 .endrepeat
 
-test_vec:
-    .word run_test_mirrors - 1
-    .word run_test_cpu     - 1
-    .word run_test_alu     - 1
-    .word run_test_dma     - 1
-    .word run_test_gfx     - 1
-    .word run_test_spr     - 1
-    .word run_test_audio   - 1
-    .word run_test_spu     - 1
-    .word run_test_spu_math - 1
-    .word run_test_pad     - 1
-
-menu_lbl_lo:
-    .byte <str_m0, <str_m1, <str_m2, <str_m3
-    .byte <str_m4, <str_m5, <str_m6, <str_m7, <str_m8, <str_m9
-menu_lbl_hi:
-    .byte >str_m0, >str_m1, >str_m2, >str_m3
-    .byte >str_m4, >str_m5, >str_m6, >str_m7, >str_m8, >str_m9
-
-str_title:     .asciiz "A6PLUS VT369 TESTER V1"
 str_rule:      .asciiz "----------------------------"
-str_m0:        .asciiz "1.MIRRORS $3000/$5000"
-str_m1:        .asciiz "2.CPU 5M/$6000/$4119"
-str_m2:        .asciiz "3.HW ALU $4130-$4137"
-str_m3:        .asciiz "4.EXT DMA $4024/$4034"
-str_m4:        .asciiz "5.GFX RGB555/4B/8BPP"
-str_m5:        .asciiz "6.EXT SPR $2008/$201E"
-str_m6:        .asciiz "7.AUDIO APU1 VS APU2"
-str_m7:        .asciiz "8.SPU BOOT/RAM/DAC"
-str_m8:        .asciiz "9.SPU MATH/CLOCK"
-str_m9:        .asciiz "10.BUTTON CHECK"
 str_b_none:    .asciiz "[--]"
 str_b_ok:      .asciiz "[OK]"
 str_b_err:     .asciiz "[ER]"
 str_b_ui:      .asciiz "[UI]"
+.ifdef ROM_cpu
 str_menu_keys: .asciiz "UP/DN:SEL  A:OPEN  ST:AUTO"
+.else
+str_menu_keys: .asciiz "UP/DN:SEL  A:OPEN"
+.endif
 str_menu_hint: .asciiz "INSIDE TEST: B RETURNS HERE"
 str_pass:      .asciiz "PASS"
 str_fail:      .asciiz "FAIL"

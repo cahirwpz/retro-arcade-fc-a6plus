@@ -8,7 +8,7 @@
 
 .proc run_test_spr
     RUN_STEPS CARD_SPR, 6, apply_spr_step, 0
-    sta test_status+5
+    sta test_status+1
     rts
 .endproc
 

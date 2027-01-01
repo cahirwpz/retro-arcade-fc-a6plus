@@ -15,7 +15,7 @@ step_sound:     .res 1          ; nonzero: play while the card stays visible
 step_show:      .res 2          ; address - 1 of the routine that starts a step
 step_results:   .res STEP_MAX   ; 0 = no answer, STEP_YES, STEP_NO
 
-.segment "CODE"                 ; PRG_HI: PRG_LO is nearly full
+.segment "CODE"
 
 ; Run the steps that step_first, step_count, step_sound and step_show describe
 ; (RUN_STEPS macro). Returns A = STAT_OK if all matched, STAT_ERR if any did not,

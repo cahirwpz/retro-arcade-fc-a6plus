@@ -7,7 +7,7 @@ Register definitions live in [vt_sys.toml](../hwref/regs/vt_sys.toml) and [vt_al
 
 `VT_CPU_NES` runs the CPU at standard NES speed.
 Writing `VT_CPU_FULL` to `VT_CPU_CTRL` enables `CPU5M` (`5.37 MHz`) and extended DMA access.
-Live A6Plus runs ([R29]) measured roughly 3× loop throughput per frame on silicon.
+Live A6Plus runs ([R29], [R35]) measured 3.00× loop throughput per frame on silicon.
 
 - Switch to `VT_CPU_FULL` before [SD DMA](sd-dma.md), and restore `VT_CPU_NES` for NES-timed code.
 - `VT_XIP_BUS_CPU2X` models a separate 2× CPU clock in NintendulatorNRS ([R14]); silicon behavior is [open](todo.md).
@@ -48,12 +48,13 @@ Firmware dumps test both flags to select a [palette DMA path](vram.md#ntsc-palet
 
 ## Caveats
 
-- ALU roles come from MAME ([R1]), NintendulatorNRS ([R14]) and dumps ([R19], [R21]).
-  Live silicon checks remain [open](todo.md).
+- Two multiplies and one divide gave correct results on the A6Plus (`observed`, [R35]).
 - [R14] models a 16- or 32-cycle ALU busy countdown; [R1] always reads zero.
+  Keep polling: the A6Plus run did not show which is right ([todo](todo.md)).
   `VT_ALU_RESULT` mirrors the six output bytes in [R1] and [R14].
 - `VT_REGION_STAT` roles come from [R1], NESdev ([R3]) and VT18 docs ([R13]).
-  [R14] returns zero, and live silicon readback is [open](todo.md).
+  The A6Plus reads `$00` ([R35]), which means NTSC at 60 Hz.
+  [R14] always returns zero, so this does not prove that the flags work.
 
 [R1]: ../hwref/sources.toml "MAME VT369 driver"
 [R3]: ../hwref/sources.toml "NESdev VTxx / VT02+ / VT03 docs"
@@ -62,3 +63,4 @@ Firmware dumps test both flags to select a [palette DMA path](vram.md#ntsc-palet
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
 [R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"
 [R29]: ../hwref/sources.toml "A6Plus console run: 3x CPU speed"
+[R35]: ../hwref/sources.toml "A6Plus console run: tests 1-6"

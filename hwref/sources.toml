@@ -220,3 +220,12 @@ kind = "dump"
 console = "lpgm240"
 part = "on_die_rom"
 sha1 = "4f338e5ef87a66601014ad726cfefefbc20dc4be"
+
+[R35]
+kind = "run"
+date = 2027-01-01
+program = "`tester` tests 1-6 (`cpu.nes`, `video.nes`) and a sprite bus experiment"
+shows = """
+Nametable and palette windows, 3.00x CPU speed, mul/div, 32- and 256-byte VRAM DMA, RGB555,
+4bpp/8bpp BG, NTRAM sprites and 128-sprite OAM. ROM sprites lose data, `$4201` copies nothing
+and `VT_XIP_BUS_CPU2X` hangs."""

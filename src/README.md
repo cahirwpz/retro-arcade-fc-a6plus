@@ -71,6 +71,7 @@ NintendulatorNRS (R14) runs the testers on its VT369 model:
 nintendulator build/cpu.nes
 ```
 
+It draws tester pictures 5.2, 6.4 and 6.5 wrong; judge them on the console.
 It runs legacy-header ROMs, such as the dumper, as a plain NES.
 Assign the controller keys in its Input menu first.
 

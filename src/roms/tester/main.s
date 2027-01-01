@@ -591,19 +591,24 @@ str_fail:      .asciiz "FAIL"
 
 ; ----------------------------------------------------------------------------
 ; CHR Bank 1 ($2000-$3FFF, OneBus bank 1): VT369 packed 4bpp BG tiles
-; 16 solid tiles (0..15, 32B each) + tile 16 horizontal 16-color bar
+; 16 solid tiles (0..15, 32B each) + the picture in tiles 16-19
 ; ----------------------------------------------------------------------------
 .segment "CHR_4BPP"
 .repeat 16, c
     .res 32, (c | (c << 4))
 .endrepeat
-; Tile 16: top 4 rows = colors 0..7, bottom 4 rows = colors 8..15
-.repeat 4
-    .byte $10, $32, $54, $76
-.endrepeat
-.repeat 4
-    .byte $98, $BA, $DC, $FE
-.endrepeat
+.macro PIC_4BPP left, top, width, height
+    .repeat height, line
+    .repeat width / 2, pair
+        pixel .set 16 * (top + line) + left + 2 * pair
+        .byte (.strat(PICTURE, pixel) & $0F) | (.strat(PICTURE, pixel + 1) & $0F) << 4
+    .endrepeat
+    .endrepeat
+.endmacro
+    PIC_4BPP 0, 0, 8, 8
+    PIC_4BPP 8, 0, 8, 8
+    PIC_4BPP 0, 8, 8, 8
+    PIC_4BPP 8, 8, 8, 8
 
 ; ----------------------------------------------------------------------------
 ; CHR Bank 2 ($4000-$5FFF, OneBus bank 2): VT369 packed 8bpp BG tiles
@@ -617,29 +622,23 @@ str_fail:      .asciiz "FAIL"
 
 ; ----------------------------------------------------------------------------
 ; CHR Bank 3 ($6000-$7FFF, OneBus bank 3): VT369 extended sprite tiles
-; Tile 0 (128B): 16x16 packed 4bpp bordered gradient box
-; Tile 1 (128B): 16x16 packed 4bpp / 8x16 8bpp striped pattern
+; Stairs for the sprite tests, readable on a poor LCD by brightness alone. Lost data
+; changes their outline. Each format has its own tile; test_spr.s holds the numbers.
 ; ----------------------------------------------------------------------------
 .segment "CHR_SPR"
-; Sprite tile 0 (128 bytes = 16 rows x 8 bytes)
-.byte $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
-.byte $F1,$22,$33,$44,$55,$66,$77,$8F
-.byte $F2,$33,$44,$55,$66,$77,$88,$9F
-.byte $F3,$44,$55,$66,$77,$88,$99,$AF
-.byte $F4,$55,$66,$77,$88,$99,$AA,$BF
-.byte $F5,$66,$77,$88,$99,$AA,$BB,$CF
-.byte $F6,$77,$88,$99,$AA,$BB,$CC,$DF
-.byte $F7,$88,$99,$AA,$BB,$CC,$DD,$EF
-.byte $F8,$99,$AA,$BB,$CC,$DD,$EE,$DF
-.byte $F7,$88,$99,$AA,$BB,$CC,$DD,$CF
-.byte $F6,$77,$88,$99,$AA,$BB,$CC,$BF
-.byte $F5,$66,$77,$88,$99,$AA,$BB,$AF
-.byte $F4,$55,$66,$77,$88,$99,$AA,$9F
-.byte $F3,$44,$55,$66,$77,$88,$99,$8F
-.byte $F2,$33,$44,$55,$66,$77,$88,$7F
-.byte $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
-; Sprite tile 1 (128 bytes: distinct byte values for 8x16 8bpp sprites)
-.repeat 16, r
-    .byte (r*8+1), (r*8+2), (r*8+3), (r*8+4)
-    .byte (r*8+5), (r*8+6), (r*8+7), (r*8+8)
-.endrepeat
+.macro STAIRS height, step_bytes, light, dark
+    .repeat height, line
+    .repeat 4, step
+        .if line / (height / 4) >= step
+            .res step_bytes, light
+        .else
+            .res step_bytes, dark
+        .endif
+    .endrepeat
+    .endrepeat
+.endmacro
+    STAIRS 8, 1, $88, $66       ; $000: 8x8 4bpp, tile 0
+    .res $20
+    STAIRS 8, 2, $28, $26       ; $040: 8x8 8bpp, tile 1
+    STAIRS 16, 2, $88, $66      ; $080: 16x16 4bpp, tile 1
+    STAIRS 16, 4, $88, $86      ; $100: 16x16 8bpp, tile 1

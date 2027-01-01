@@ -49,6 +49,35 @@ TILE_SOLID3  = $63              ; solid color 3
 TILE_BARS    = $64              ; 4-color horizontal bars
 TILE_FRAME   = $65              ; bordered test tile
 
+; Picture for the color tests: a framed F, because a flipped, split or scrambled F
+; is easy to see. Each digit is a color index; together they use all 4 bits. Read
+; a pixel with .strat(PICTURE, 16 * line + column) & $0F.
+; Strokes start on odd columns, so swapped pixel pairs cut through both edges.
+.linecont +
+.define PICTURE .concat( \
+    "8888888888888888", \
+    "8888888888888888", \
+    "8811111111111188", \
+    "8811111111111188", \
+    "8811166666666188", \
+    "8811166666666188", \
+    "8811166666666188", \
+    "8811166661111188", \
+    "8811166666611188", \
+    "8811166666611188", \
+    "8811166661111188", \
+    "8811166661111188", \
+    "8811166661111188", \
+    "8811111111111188", \
+    "8888888888888888", \
+    "8888888888888888")
+.linecont -
+PIC_LETTER   = 6
+PIC_FRAME    = 8
+
+; Color index of the bright part of the sprite stairs (CHR_SPR, main.s)
+STAIR_LIGHT  = 8
+
 ; Zero page (defined in main.s)
 .globalzp sel_idx, nmi_tick, sub_mode, aux_flag
 .globalzp cnt_lo, cnt_hi, spu_ctrl_idx, spu_411e_idx

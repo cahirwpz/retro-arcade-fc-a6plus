@@ -30,17 +30,17 @@ VT_TILE_BASE3   = $2023 ; VT369 sprite tile base high (R1, R14, R19-R21)
 VT_PPU_2024     = $2024 ; extended PPU control 2024 ($00/$01, b1; R19-R21; lightgun 1 Y in R1; role unknown)
 VT_PPU_SYNC     = $2030 ; PPU scanline/status polled before SD DMA (observed in dump)
 VT_NT_FORMAT    = $2050 ; nametable entry format (b0 = 16-bit little-endian tile numbers; R14, R20)
-VT_SPR_TILE_SRC = $2051 ; sprite tile source ($01 = NTRAM in loader 4bpp UI; inferred from dump)
+VT_SPR_TILE_SRC = $2051 ; sprite tile source ($01 = NTRAM, as in the loader 4bpp UI)
 
 ; --- VT_PPU_MODE1 ($2010) ---
 VT_PPU_COLCOMP = %10000000 ; extended palette enable (RGB555 on VT369)
 VT_PPU_V16BEN  = %01000000 ; 16-bit CHR data bus (VT16+, R3/R13 unconfirmed)
 VT_PPU_SPOPEN  = %00100000 ; per-sprite 16-color/16-px select (R3/R13 unconfirmed)
-VT_PPU_BKEXTEN = %00010000 ; background address extension (R3/R13); not needed with $201E b3 (R20)
-VT_PPU_SPEXTEN = %00001000 ; sprite address extension (R3/R13); not needed with $201E b3 (R20)
-VT_PPU_SP16EN  = %00000100 ; 4bpp sprites (R3/R13); not needed with $201E b3 (R20)
-VT_PPU_BK16EN  = %00000010 ; 4bpp background (R3/R13); not needed with $201E b3 (R20)
-VT_PPU_PIX16EN = %00000001 ; 16-pixel wide sprites (R3/R13 unconfirmed)
+VT_PPU_BKEXTEN = %00010000 ; background address extension (R3/R13); clear in R20, set in R19
+VT_PPU_SPEXTEN = %00001000 ; sprite address extension (R3/R13); clear in R20, set in R19
+VT_PPU_SP16EN  = %00000100 ; fetch 4 bits per sprite pixel (R3/R13); set for 8bpp (R19, R21), clear for 8x8 4bpp (R20)
+VT_PPU_BK16EN  = %00000010 ; 4bpp background (R3/R13); clear for 8x8 4bpp sprites (R20), set for 8bpp (R19, R21)
+VT_PPU_PIX16EN = %00000001 ; 16-pixel wide sprites (R3/R13); $85 kept them 8 px wide (R35)
 
 ; --- VT_PPU_MODE2 ($2011) ---
 ; VT18 Rev A9 (R13); unconfirmed on VT369.
@@ -71,12 +71,12 @@ VT_CHR_8K       = %00000110 ; 8 KiB window
 VT_CHR_HIGH_MSK = %11111000 ; fixed bank bits above the window (bits 7-3)
 
 ; --- VT_EXT_VID0 ($201C) ---
-; Used only while $201E b3 = 1. Depth also scales the $2012/$2016 tile base unit.
+; Used only while $201E b3 = 1. Depth also scales the $2012/$2016 tile base unit. An 8x16 sprite follows b5-4 (R35), but is always 8bpp in R14.
 VT_VID0_BG_4BPP  = %00000001                      ; bits 1-0 = 01: packed 4bpp BG, 32-byte tiles
 VT_VID0_BG_8BPP  = %00000010                      ; bits 1-0 = 10: packed 8bpp BG, 64-byte tiles (R19, R20)
 VT_VID0_HIRES    = %00000100                      ; bit 2: high-resolution mode (R1, R14)
 VT_VID0_BG_1K    = %00001000                      ; bit 3: 8-bit BG tiles, 1 KiB unit; 0 = attributes give tile bits 9-8 (R19)
-VT_VID0_SPR_4BPP = %00010000                      ; bits 5-4 = 01: 4bpp sprites (R1, R14)
+VT_VID0_SPR_4BPP = %00010000                      ; bits 5-4 = 01: 4bpp sprites (R1, R14, R35)
 VT_VID0_SPR_8BPP = %00100000                      ; bits 5-4 = 10: 8bpp sprites (R1, R14; 11 is 8bpp in R14)
 VT_VID0_BIT6     = %01000000                      ; bit 6: set in one hi-res 8bpp mode, $E6 (R19; role unknown)
 VT_VID0_SPR_1K   = %10000000                      ; bit 7: 1 KiB sprite base unit (0 = 8 KiB), 8-bit tiles
@@ -84,7 +84,7 @@ VT_VID0_NES      = VT_VID0_BG_1K | VT_VID0_SPR_1K ; $88: set by the launcher for
 
 ; --- VT_EXT_VID1 ($201D) ---
 VT_VID1_SPR_128 = %00000001 ; bit 0: 128 sprites and $2008 OAM page select
-VT_VID1_SPR_W16 = %00000010 ; bit 1: 16-pixel-wide sprites (4bpp in R14; 8bpp in R21)
+VT_VID1_SPR_W16 = %00000010 ; bit 1: 16-pixel-wide sprites (4bpp in R14, R35; 8bpp in R21)
 VT_VID1_SPR_H16 = %00000100 ; bit 2: 16-line sprites; b2-1 act as one size field 0-3 (R21)
 VT_VID1_SPR_NEG = %00001000 ; bit 3: attr b7/b6 are Y/X bit 8, not flips (R20, R21); b5 is palette b2 (R1, R14)
 

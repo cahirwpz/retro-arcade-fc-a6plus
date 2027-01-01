@@ -14,8 +14,8 @@ Runnable verification probes live in [src](../src/README.md).
 - [ ] Test bulk OAM DMA and the `VT_DMA_LEN_*` lengths other than 32 and 256.
   Also test `VT_DMA_EXT` values `$00–$03` and whether [NTSC palette DMA](vram.md#ntsc-palette-dma) is off by one.
 - [ ] Check whether legacy VT03 second-APU ports (`$4020–$4035`) output audio, also alongside DMA.
-  The first try was silent ([R27]), but never set `$4030` bit 3.
-  On VT18 that bit enables the second DAC ([R13]).
+  The first try ([R27]) was silent, with the second DAC off.
+  `tester` test 7 now enables it with `$4030` bit 3 (VT18, [R13]).
 - [ ] Probe `VT_EXT_ROM_BANK`, and find why `VT_XIP_BUS_CPU2X` hangs the A6Plus.
 - [ ] Probe CHR-RAM bits (`VT_BANK_CHRRAM`, `VT_MAPPER_CHRRAM`), `VT_PRG_IRQ_HSYNC` and the `VT_CPU_EXT2421` [IRQ](irq.md) delay.
 

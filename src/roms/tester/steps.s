@@ -306,8 +306,8 @@ card_a1:
 card_a2:
     .byte "7.3 APU2 SQUARE 1, $4020", CARD_NL, CARD_NL
     .byte "A HIGHER TONE THAN IN 7.1?", CARD_NL, CARD_NL
-    .byte "SILENCE: NO SECOND APU", 0
+    .byte "SILENCE: APU2 NOT AUDIBLE", 0
 card_a3:
     .byte "7.4 APU2 SQUARE 2, $4024", CARD_NL, CARD_NL
     .byte "THE HIGHEST TONE?", CARD_NL, CARD_NL
-    .byte "SILENCE: NO SECOND APU", 0
+    .byte "SILENCE: APU2 NOT AUDIBLE", 0

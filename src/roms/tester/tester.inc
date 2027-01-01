@@ -27,7 +27,10 @@ VT_APU2_SQ2_VOL = $4024         ; overlaps VT_DMA_SRC_LO
 VT_APU2_SQ2_SWP = $4025
 VT_APU2_SQ2_LO  = $4026
 VT_APU2_SQ2_HI  = $4027
+VT_APU2_DAC     = $4030         ; DAC control of both APUs (R13)
 VT_APU2_STATUS  = $4035
+
+VT_APU2_DAC_EN  = %00001000     ; 2nd APU DAC on; off by default
 
 ; Status codes (test_status, by menu position)
 STAT_NONE    = 0                ; [--] not run yet

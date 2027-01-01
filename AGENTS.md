@@ -32,14 +32,13 @@ a commercial program's algorithms, tuning values or data.
 
 ## One source per fact
 
-- Define each fact once; generate or link every other copy.
-- Keep data in `hwref/`, `docs/consoles.json` or `disasm/`, never in code or hand-written tables.
+- Define each fact once and link to it; generate only what a program needs.
+- Keep data in `hwref/` or `disasm/`, never in code or hand-written tables.
   Explain it in `docs/`.
 - Never edit generated files or parse Markdown as data.
 - Data files describe hardware, not tool settings.
 - Put firmware locations in `.info` maps and RAM in `*_ram.inc`, not in docs.
 - Extend a shared module before repeating its logic.
-- Back each rule with a check where possible.
 
 ## Evidence and writing
 
@@ -74,7 +73,10 @@ Use ca65 and ld65 for clean-room 6502 code. Do not assume NES mapper behavior
 equals VT369 behavior.
 
 Run `make check` and keep `pre-commit` hooks green before committing.
-Test each format and each refusal, with synthetic data only.
+Test what a tool produces, with synthetic data only.
+
+Add a tool or check only for a mistake that keeps happening.
+Prefer an existing program over our own code.
 
 Never modify a source dump or a physical card from a host tool.
 Pin external setup dependencies.

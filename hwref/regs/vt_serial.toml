@@ -1,6 +1,6 @@
 bus = "cpu"
 header = [
-  "VT369 serial transmitter ($4188-$418A) and legacy 3-wire port ($4113-$412C).",
+  "VT369 serial TFT LCD transmitter ($4188-$418A) and legacy 3-wire LCD port ($4113-$412C).",
   "Roles come from R18-R23; the A6Plus firmware never uses them. See docs/peripherals.md.",
 ]
 
@@ -62,7 +62,7 @@ addr = 0x4188
 access = "W"
 evidence = "dump"
 proof = ["R19", "R21"]
-desc = "transmitter setup ($D0 then $92, or $9F; R19, R21; bit roles unknown)"
+desc = "serial TFT LCD transmitter setup ($D0 then $9C/$92, or $9F/$97; R19, R21; bit roles unknown)"
 
 [reg.VT_SER_DATA]
 addr = 0x4189

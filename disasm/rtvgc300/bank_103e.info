@@ -1,0 +1,19 @@
+# rtvgc300 bank $103E (file 0x207C000-0x207DFFF -> CPU $C000-$DFFF)
+# Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: VT389 ADC initialization ($41B0-$41B7) for battery/supply sensing.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $C000;
+    INPUTOFFS   $207C000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
+
+LABEL { NAME "adc_init"; ADDR $CB58; COMMENT "Write VT_ADC_SETUP0=$07, VT_ADC_SETUP1=$D6, VT_ADC_CHANNEL=$38, VT_ADC_CTRL=$05"; };
+
+RANGE { START $C000; END $CB57; TYPE ByteTable; };
+RANGE { START $CB58; END $CB6C; TYPE Code; };
+RANGE { START $CB6D; END $DFFF; TYPE ByteTable; };

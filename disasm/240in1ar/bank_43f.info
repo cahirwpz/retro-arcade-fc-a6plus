@@ -1,6 +1,6 @@
 # 240in1ar bank $43F (file 0x87E000-0x87FFFF -> CPU $E000-$FFFF)
 # Maps only routines that show hardware behavior; the rest stays unmapped.
-# Shows: serial output port.
+# Shows: serial TFT LCD output port and command-pair table.
 
 GLOBAL {
     CPU         "6502";
@@ -12,7 +12,8 @@ GLOBAL {
 
 ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
 
-LABEL { NAME "serial_send_pairs"; ADDR $FCE4; COMMENT "Set up VT_SER_CFG and send address, value pairs"; };
+LABEL { NAME "serial_lcd_pairs";  ADDR $FCA6; COMMENT "5 x (register, value) serial TFT LCD command pairs"; };
+LABEL { NAME "serial_send_pairs"; ADDR $FCE4; COMMENT "Set VT_SER_CFG ($D0/$9C) and send serial TFT LCD pairs"; };
 
 RANGE { START $E000; END $FCE3; TYPE ByteTable; };
 RANGE { START $FCE4; END $FD10; TYPE Code; };

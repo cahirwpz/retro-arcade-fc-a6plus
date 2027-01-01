@@ -1,6 +1,6 @@
 # Observed video modes
 
-Known `VT_PPU_MODE1` and `VT_EXT_VID0–2` combinations from [dumps](dumps.md), useful as test starting points.
+Known `VT_PPU_MODE1` and `VT_EXT_VID0–2` combinations from [reference dumps](references.md#reference-dumps), useful as test starting points.
 See [video](video.md) for mode mechanics and [vt_video.toml](../hwref/regs/vt_video.toml) for bitfields.
 Decode any register value with `hwref.py decode` ([tools](../tools/README.md#hardware-reference)).
 

@@ -38,7 +38,7 @@ question, propose the patch instead of editing silently.
 
 - Hardware register addresses, bitmasks, values and evidence tags go in `hwref/regs/<concern>.toml`.
   Run `python3 tools/hwref.py generate` instead of editing generated `src/inc/` files.
-- Mark dump findings `dump`, cite the dump's R-number and leave out program logic ([dumps](../../../docs/dumps.md)).
+- Mark dump findings `dump`, cite the dump's R-number and leave out program logic ([reference dumps](../../../docs/references.md#reference-dumps)).
 - RAM layouts live only in `disasm/<board>/*_ram.inc` (or `disasm/vt369/` for on-die ROMs).
 - Code and data ranges or labels go in `disasm/<board>/<segment>.info`.
 - New banks add a `disasm/<board>/<segment>.info` file, whose header says what it shows.

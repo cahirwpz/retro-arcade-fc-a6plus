@@ -21,8 +21,8 @@ The second 2 KiB (`VT_BOOT_ROM`) varies across three observed revisions.
 ## Board maps
 
 - **[a6plus](a6plus):** SD loader and stock menu of the [A6Plus flash](../docs/boards/a6plus/firmware.md).
-- **[gb50_150](gb50_150):** Starter maps of the [GB-50 flash](../docs/boards/gb50_150/hardware.md).
-- **[240in1ar](240in1ar), [36pcase](36pcase), [rtvgc300](rtvgc300):** Only routines that show [hardware behavior](../docs/dumps.md#what-to-record).
+- **[gb50_150](gb50_150):** Starter maps of the [GB-50 flash](../docs/boards/gb50_150/firmware.md).
+- **[240in1ar](240in1ar), [36pcase](36pcase), [rtvgc300](rtvgc300):** Only routines that show [hardware behavior](../docs/references.md#reference-dumps).
 
 RAM and runtime symbols are in the `*.inc` files next to the maps.
 Use `CPU "6502_plain"` for plain code on a board with an opcode swap.

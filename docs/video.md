@@ -60,7 +60,7 @@ Restore `VT_CHR_OUTER` and `VT_CHR_MASK` for standard CHR placement ([banking](b
 
 ## Caveats
 
-- Extended video roles come from [dumps](dumps.md) ([R19], [R20]), MAME ([R1]) and NintendulatorNRS ([R14]).
+- Extended video roles come from [reference dumps](references.md#reference-dumps) ([R19], [R20]), MAME ([R1]) and NintendulatorNRS ([R14]).
   Live silicon checks remain [open](todo.md).
 - Split-palette colour format differs across emulators (RGB555 in [R14]; VT03 12-bit in [R1]).
 - [R1] and [R14] also trigger a 512-byte OAM copy on writes to `VT_SPR_DMA_HI` ([open](todo.md)).

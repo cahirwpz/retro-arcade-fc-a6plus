@@ -51,8 +51,7 @@ Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 | [boards/rtvgc300/hardware.md](boards/rtvgc300/hardware.md) | VT389 board: memory DMA, UART receive and keys |
 | [consoles.toml](../hwref/consoles.toml) | Consoles whose firmware backs our findings; MAME ([R1]) lists more |
 | [todo.md](todo.md) | Open silicon behavior and hardware probing tasks |
-| [references.md](references.md) | External sources and evidence labels for all claims |
-| [dumps.md](dumps.md) | What we record from reference dumps, and what we leave out |
+| [references.md](references.md) | External sources, evidence labels and reference-dump rules |
 | [writing.md](writing.md) | Rules for writing and structuring documentation |
 
 [R1]: ../hwref/sources.toml "MAME VT369 driver"

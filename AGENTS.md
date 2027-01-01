@@ -28,7 +28,7 @@ Commit no photos, layouts, schematics, BOMs or designator/trace maps.
 Keep private inputs outside Git or in gitignored directories. Do not copy
 external source code without checking its license.
 
-Use [dumps](docs/dumps.md#what-to-record) only to learn the hardware. Never record
+Use [reference dumps](docs/references.md#reference-dumps) only to learn the hardware. Never record
 a commercial program's algorithms, tuning values or data.
 
 ## One source per fact

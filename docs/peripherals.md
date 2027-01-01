@@ -34,7 +34,7 @@ Payloads go out as pairs: an address byte, then a value byte.
 
 ## Caveats
 
-- Every role here comes from [dumps](dumps.md) (`dump` evidence); none is tested on live hardware ([todo](todo.md)).
+- Every role here comes from [reference dumps](references.md#reference-dumps) (`dump` evidence); none is tested on silicon ([todo](todo.md)).
 - MAME ([R1]) only stubs these registers.
 - `VT_BANK6000` doubles as the [`$6000` ROM bank register](banking.md).
 

@@ -20,39 +20,38 @@ Shared-RAM and control definitions live in [memory.toml](../hwref/memory.toml) a
 
 Both CPUs use separate internal buses bridged only by `VT_SPU_CTRL` and an on-die 2 KiB SRAM.
 Main-CPU communication never uses OneBus; OneBus / SPI NOR serves external flash read-only to both cores.
-The 10.74 MHz timer, 6 KiB `SPU_PRIV_RAM`, `SPU_ROM` and audio MMIO are SPU-private ([memory-map](memory-map.md#spu)).
+The 10.74 MHz timer, `SPU_PRIV_RAM` and audio MMIO are SPU-private; `SPU_ROM` is shared read-only ([memory-map](memory-map.md#spu)).
 
 ```mermaid
-flowchart LR
-  subgraph HOST["Main CPU Domain"]
-    CPU["Main CPU\n1.79 / 5.37 MHz"]
-  end
+flowchart TD
+  FLASH["External Flash\n(parallel or SPI NOR)"]
+  SROM["2 KiB On-die SPU_ROM\nread-only"]
 
-  subgraph BRIDGE["On-die Bridge (not OneBus)"]
-    SHRAM["2 KiB Shared SRAM\nCPU $4800-$4FFF\nSPU $1800-$1FFF"]
-  end
+  CPU["Main CPU\n1.79 / 5.37 MHz"]
+  SHRAM["2 KiB Shared SRAM\non-die, not OneBus"]
 
   subgraph SPUDOM["SPU Private Domain (10.74 MHz)"]
     SPU["SPU Core\nvt3xx_spu"]
-    TMR["SPU-private Timer\n10.74 MHz"]
-    MEM["SPU-only Memory\n6 KiB SPU_PRIV_RAM\n2 KiB SPU_ROM"]
-    DEC["ADPCM Decoder\n8 KiB SPU RAM"]
-    SUM["16-bit Summer\n8 KiB SPU RAM"]
+    PRIV["6 KiB SPU_PRIV_RAM"]
+    TMR["Sample Timer\n10.74 MHz"]
+    DEC["ADPCM Decoder"]
+    SUM["16-bit Summer"]
     DAC["Stereo 16-bit DACs\nSPU_DAC0 / SPU_DAC1"]
   end
 
-  FLASH["External Flash (OneBus / SPI NOR)\n24-bit extdata from VT_BASE"]
-
-  FLASH -->|"PRG / CHR"| CPU
-  FLASH -->|"read-only extdata"| SPU
-  CPU -->|"VT_SPU_CTRL reset/run"| SPU
-  CPU <-->|"mailbox + vectors"| SHRAM
-  SHRAM <--> SPU
-  SPU <-->|"MMIO / Timer IRQ"| TMR
-  SPU <--> MEM
-  SPU <-->|"MMIO"| DEC
-  SPU <-->|"MMIO"| SUM
-  SPU -->|"direct PCM"| DAC
+  FLASH -->|"PRG (R)"| CPU
+  FLASH -->|"24-bit extdata from VT_BASE (R)"| SPU
+  SROM -->|"$1000-$17FF (R)"| CPU
+  SROM -->|"$4000-$47FF (R)"| SPU
+  CPU -.->|"VT_SPU_CTRL reset/run"| SPU
+  CPU <-->|"$4800-$4FFF (R/W)"| SHRAM
+  SHRAM <-->|"$1800-$1FFF (R/W)"| SPU
+  SPU <-->|"R/W"| PRIV
+  SPU -->|"MMIO (W)"| TMR
+  TMR -.->|"Timer IRQ"| SPU
+  SPU <-->|"MMIO (R/W, uses SPU RAM)"| DEC
+  SPU <-->|"MMIO (R/W, uses SPU RAM)"| SUM
+  SPU -->|"signed 16-bit PCM (W)"| DAC
 ```
 
 ## Main-CPU hardware bridge

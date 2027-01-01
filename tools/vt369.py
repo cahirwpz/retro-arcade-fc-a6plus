@@ -51,7 +51,7 @@ def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("boards", help="list supported board profiles")
-    board_choices = sorted(boards.BOARDS)
+    board_choices = list(boards.known_boards())
     for name in ("flash", "lcd", "rom"):
         cmd = sub.add_parser(name)
         cmd.add_argument("image", type=Path)
@@ -186,9 +186,21 @@ def _resolve_profile(ident: dict, board_arg: str | None) -> boards.BoardProfile 
     return None
 
 
+def board_info(profile: boards.BoardProfile) -> dict:
+    menu = disasm.label_offsets(profile.id, firmware.MENU_GAME_BANK)
+    lcd = disasm.label_offsets(profile.id, *firmware.LCD_TABLES)
+    return {
+        "id": profile.id,
+        "flash_bytes": profile.flash_bytes,
+        "flash_sha1": profile.flash_sha1,
+        "lcd_offsets": [f"{o:#x}" for o in lcd],
+        "menu_bank_offset": f"{menu[0]:#x}" if menu else None,
+    }
+
+
 def run(args: argparse.Namespace) -> dict:
     if args.command == "boards":
-        return {"boards": [boards.BOARDS[k].to_dict() for k in sorted(boards.BOARDS)]}
+        return {"boards": [board_info(b) for b in boards.known_boards().values()]}
     if args.command == "flash":
         return firmware.identify(fat.read_regular(args.image), board=args.board)
     if args.command == "lcd":
@@ -200,11 +212,11 @@ def run(args: argparse.Namespace) -> dict:
                 raise ValueError(
                     "unknown flash fingerprint; specify validated --offset values"
                 )
-            if not profile.lcd_offsets:
+            offsets = disasm.label_offsets(profile.id, *firmware.LCD_TABLES)
+            if not offsets:
                 raise ValueError(
                     f"board '{profile.id}' has no default LCD offsets; specify --offset"
                 )
-            offsets = profile.lcd_offsets
         else:
             offsets = args.offset
         return {
@@ -234,15 +246,16 @@ def run_games(args: argparse.Namespace) -> dict | str:
     profile = _resolve_profile(ident, args.board)
     if not args.allow_unknown and not ident["matches_reference"]:
         raise ValueError("unknown flash fingerprint; pass --allow-unknown to decode")
-    if args.offset is not None:
-        table_offset = args.offset
-    elif profile is not None and profile.menu_bank_offset is not None:
-        table_offset = profile.menu_bank_offset
-    elif args.board is None and args.allow_unknown:
-        table_offset = firmware.MENU_BANK_OFFSET
-    else:
-        bid = profile.id if profile is not None else "unknown"
-        raise ValueError(f"board '{bid}' has no default menu offset; specify --offset")
+    table_offset = args.offset
+    if table_offset is None:
+        # --allow-unknown without a board tries the layout of the default board.
+        bid = profile.id if profile is not None else boards.DEFAULT_BOARD
+        offsets = disasm.label_offsets(bid, firmware.MENU_GAME_BANK)
+        if not offsets:
+            raise ValueError(
+                f"board '{bid}' has no default menu offset; specify --offset"
+            )
+        table_offset = offsets[0]
     games = firmware.decode_games(data, table_offset=table_offset)
     payload = (
         firmware.format_games_tsv(games)

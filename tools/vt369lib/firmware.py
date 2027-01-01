@@ -10,9 +10,10 @@ import zlib
 
 from vt369lib import boards
 
-_A6PLUS = boards.BOARDS["a6plus"]
 ON_DIE_ROM_BYTES = boards.ON_DIE_ROM_BYTES
-MENU_BANK_OFFSET = _A6PLUS.menu_bank_offset or 0x0F8000
+# Labels in disasm/<board>/ that locate the data decoded here
+LCD_TABLES = ("ldr_lcd_table", "lcd_init_table")
+MENU_GAME_BANK = "menu_game_bank"
 MENU_BANK_BYTES = 0x4000
 MENU_PTR_TABLE_OFFSET = 0x0401  # CPU $8401 inside $8000-$BFFF window
 MENU_ENTRY_MIN_CPU = 0x8500
@@ -99,7 +100,7 @@ def decode(data: bytes, offset: int) -> list[dict]:
     return records
 
 
-def decode_games(data: bytes, *, table_offset: int = MENU_BANK_OFFSET) -> list[dict]:
+def decode_games(data: bytes, *, table_offset: int) -> list[dict]:
     """Decode built-in menu game descriptors from bank $3C/$3D ($8000-$BFFF)."""
     if table_offset < 0 or table_offset + MENU_BANK_BYTES > len(data):
         raise ValueError("menu game table outside the image")

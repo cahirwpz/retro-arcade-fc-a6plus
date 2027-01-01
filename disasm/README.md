@@ -27,6 +27,7 @@ and [a6plus/cc65_crt.inc](a6plus/cc65_crt.inc).
 | --- | --- | --- | --- | --- |
 | `bank_7f` | `0x0FE000` | `0x2000` | `$E000–$FFFF` | Menu entry (`VT_BASE=$0040`), I²C, LCD |
 | `bank_7e` | `0x0FC000` | `0x2000` | `$C000–$DFFF` | Menu helpers, I²C primitives, tables |
+| `bank_7c` | `0x0F8000` | `0x2000` | `$8000–$9FFF` | Built-in game descriptors |
 | `bank_3f` | `0x07E000` | `0x2000` | `$E000–$FFFF` | Cold-boot TF loader CRT0, RAM copier |
 | `bank_3e` | `0x07C000` | `0x2000` | `$C000–$DFFF` | Loader LCD, UART, `main()`, `/GAMES` UI |
 | `bank_3d` | `0x07A000` | `0x2000` | `$A000–$BFFF` | SD/MMC driver and FAT16/32 logic |

@@ -19,7 +19,7 @@ python3 tools/vt369.py flash roms/a6plus/w25q64jv.u3
 python3 tools/vt369.py flash roms/gb50_150/w25q128jvsiq.bin
 ```
 
-`boards` lists the registered board profiles.
+`boards` lists each console with a flash dump in `hwref/sources.toml` and maps in `disasm/<id>/`.
 `flash` reports size, checksums, detected board and on-die ROM class ([A6Plus reference](../docs/boards/a6plus/firmware.md)).
 
 ## LCD initialization
@@ -59,7 +59,7 @@ to fail on warnings.
 python3 tools/vt369.py games roms/a6plus/w25q64jv.u3 --format tsv --output build/games.tsv
 ```
 
-This decodes the A6Plus stock menu descriptor table (`0x0f8000`) to JSON or TSV.
+This decodes the A6Plus stock menu descriptor table (`menu_game_bank`) to JSON or TSV.
 Keep generated lists outside Git (for example under `build/`).
 
 ## ROM injection

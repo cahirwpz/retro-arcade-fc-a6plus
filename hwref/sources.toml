@@ -211,3 +211,15 @@ kind = "run"
 date = 2026-12-30
 program = "Stock firmware"
 shows = "Starts ROMs from `/GAMES` with code in the upper half of `VT_RAM`"
+
+[R33]
+kind = "dump"
+console = "36pcase"
+part = "on_die_rom"
+sha1 = "39d674d965818922aad5993e9499170d3ebc43bf"
+
+[R34]
+kind = "dump"
+console = "lpgm240"
+part = "on_die_rom"
+sha1 = "4f338e5ef87a66601014ad726cfefefbc20dc4be"

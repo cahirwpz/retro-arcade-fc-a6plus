@@ -35,7 +35,7 @@ class DisasmMapTests(unittest.TestCase):
                 disasm.validate_inc(inc)
 
     def test_tracked_info_files_run_cleanly_on_synthetic_image(self):
-        for board_id, profile in sorted(boards.BOARDS.items()):
+        for board_id, profile in boards.known_boards().items():
             board_dir = disasm.board_disasm_dir(board_id)
             if not board_dir.is_dir():
                 continue
@@ -59,6 +59,12 @@ class DisasmMapTests(unittest.TestCase):
                             synth, seg.name, board=board_id, allow_unknown=True
                         )
                         self.assertIn('.setcpu "6502"', listing)
+
+    def test_labels_locate_the_tables_that_vt369_decodes(self):
+        for name in (*firmware.LCD_TABLES, firmware.MENU_GAME_BANK):
+            with self.subTest(name=name):
+                self.assertEqual(len(disasm.label_offsets("a6plus", name)), 1)
+        self.assertEqual(disasm.label_offsets("gb50_150", "no_such_label"), ())
 
     def test_rejects_commentless_inc_line(self):
         with tempfile.TemporaryDirectory() as td:

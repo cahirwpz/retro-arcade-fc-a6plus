@@ -6,8 +6,8 @@ from pathlib import Path
 
 import regnames
 
-import memmap
 import regs
+from vt369lib import memmap
 
 OTHER = {
     (0x2000, 0x2000): "PPUCTRL",

@@ -20,12 +20,8 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-import boards
-import fat
-import opcodes
-import registry
+from vt369lib import REPO_ROOT, boards, fat, opcodes, registry
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
 DISASM_DIR = REPO_ROOT / "disasm"
 VT369_DISASM_DIR = DISASM_DIR / "vt369"
 

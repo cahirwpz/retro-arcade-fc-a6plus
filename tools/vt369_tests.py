@@ -9,10 +9,10 @@ import unittest
 from pathlib import Path
 
 import vt369
-from firmware_tests import fixture as lcd_fixture
-from firmware_tests import games_fixture
-from ines_tests import HEADER, SIZE
-from sdcard_tests import SLOT, make_fixture
+from vt369lib.firmware_tests import fixture as lcd_fixture
+from vt369lib.firmware_tests import games_fixture
+from vt369lib.ines_tests import HEADER, SIZE
+from vt369lib.sdcard_tests import SLOT, make_fixture
 
 
 def run_cli(argv: list[str]) -> tuple[int, str, str]:

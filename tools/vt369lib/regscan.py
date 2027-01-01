@@ -12,7 +12,7 @@ import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
-from opcodes import Instruction, decoder, encodings
+from vt369lib.opcodes import Instruction, decoder, encodings
 
 MAX_STEPS = 256
 LOGIC = {"and": "&", "ora": "|", "eor": "^", "cmp": "cmp "}

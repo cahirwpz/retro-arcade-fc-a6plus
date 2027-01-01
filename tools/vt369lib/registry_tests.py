@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import registry
+from vt369lib import registry
 
 
 def sample_entry(cid: str = "testboard", **overrides: object) -> dict:

@@ -8,8 +8,7 @@ and identical legacy iNES headers. Never modifies the source or the FAT.
 import shutil
 from pathlib import Path
 
-import fat
-import ines
+from vt369lib import fat, ines
 
 
 def inject(

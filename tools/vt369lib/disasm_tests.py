@@ -4,10 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import boards
-import disasm
-import firmware
-import opcodes
+from vt369lib import boards, disasm, firmware, opcodes
 
 
 def render(image: Path, name: str, **options) -> str:

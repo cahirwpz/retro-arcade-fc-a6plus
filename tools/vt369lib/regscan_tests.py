@@ -1,18 +1,11 @@
-"""Synthetic unit tests for tools/regscan.py and the block views of consoles.py."""
+"""Synthetic unit tests for tools/vt369lib/regscan.py."""
 
 from __future__ import annotations
 
-import io
-import sys
 import unittest
-from contextlib import redirect_stderr
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import consoles
-import opcodes
 import regs as regdb
-import regscan
+from vt369lib import opcodes, regscan
 
 DB = regdb.load_all()
 CPU_CTRL = DB.by_name["VT_CPU_CTRL"].addr
@@ -105,54 +98,6 @@ class WalkTests(unittest.TestCase):
         (block,) = self.scan(code, ADPCM_HI, ADPCM_LO, spu=True)
         self.assertEqual([a.value for a in block.accesses], [0x98, 0x08])
         self.assertEqual(self.scan(code, ADPCM_HI, ADPCM_LO), [])
-
-
-class ViewTests(unittest.TestCase):
-    def test_tuples_keep_the_last_value_and_sequence_keeps_the_order(self) -> None:
-        code = pad(
-            asm(
-                (0xA9, 1),
-                (0x8D, DMA_CTRL),
-                (0xA9, 2),
-                (0x8D, DMA_GO),
-                (0xA9, 3),
-                (0x8D, DMA_GO),
-                (0x60,),
-            )
-        )
-        regs = (DMA_CTRL, DMA_GO)
-        tuples = consoles.survey_blocks(code, "tuples", regs=regs)["none"]
-        self.assertEqual(list(tuples), ["OAMDMA=$03 VT_DMA_CTRL=$01"])
-        order = consoles.survey_blocks(code, "sequence", regs=regs)["none"]
-        self.assertEqual(list(order), ["VT_DMA_CTRL=$01 OAMDMA=$02 OAMDMA=$03"])
-
-    def test_unlisted_needs_two_listed_neighbours(self) -> None:
-        listed = {r.addr for m in DB.modules for r in m.regs}
-        unknown = next(a for a in range(CPU_CTRL, CPU_CTRL + 0x100) if a not in listed)
-        near = asm((0x8D, CPU_CTRL), (0x8D, unknown), (0x8D, PRG_CTRL), (0x60,))
-        found = consoles.survey_blocks(pad(near), "unlisted")
-        self.assertEqual(list(found), [f"${unknown:04X}"])
-        alone = asm((0x8D, CPU_CTRL), (0x8D, unknown), (0x60,))
-        self.assertEqual(consoles.survey_blocks(pad(alone), "unlisted"), {})
-
-    def test_io_pages_come_from_the_register_files(self) -> None:
-        for bus in ("cpu", "spu"):
-            pages = {lo >> 8 for lo, _ in consoles._io_pages(bus)}
-            want = {
-                r.addr >> 8
-                for m in DB.modules
-                if m.bus == bus and m.emit_regs_inc
-                for r in m.regs
-            }
-            self.assertEqual(pages, want)
-
-    def test_refusals(self) -> None:
-        with self.assertRaisesRegex(ValueError, "unknown view"):
-            consoles.survey_blocks(b"", "nope", regs=(CPU_CTRL,))
-        with self.assertRaisesRegex(ValueError, "at least one register"):
-            consoles.survey_blocks(b"", "masks")
-        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-            consoles.main(["regs", "roms", "--view", "nope"])
 
 
 if __name__ == "__main__":

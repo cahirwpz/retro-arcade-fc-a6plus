@@ -17,8 +17,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-import disasm
-from levels import LEVELS
+from vt369lib import disasm
+from vt369lib.levels import LEVELS
 
 SCHEMA_VERSION = 2
 SOURCE = "memory.toml"

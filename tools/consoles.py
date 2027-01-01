@@ -20,11 +20,10 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
-import boards
 import regs as regdb
-import regscan
-from opcodes import SWAPS, swap_opcode
-from registry import (
+from vt369lib import boards, regscan
+from vt369lib.opcodes import SWAPS, swap_opcode
+from vt369lib.registry import (
     DEFAULT_REGISTRY,
     KNOWN_VT369_INTERNAL_ROMS,
     VALID_SOCS,

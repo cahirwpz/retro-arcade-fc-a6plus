@@ -5,9 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import fat
-import sdcard
-from ines_tests import HEADER, SIZE
+from vt369lib import fat, sdcard
+from vt369lib.ines_tests import HEADER, SIZE
 
 SECTOR = 512
 SLOT = "/BACK/TEST.NES"

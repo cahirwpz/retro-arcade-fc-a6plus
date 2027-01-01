@@ -2,7 +2,7 @@
 
 import unittest
 
-import opcodes
+from vt369lib import opcodes
 
 
 class SwapOpcodeTests(unittest.TestCase):

@@ -8,7 +8,7 @@ the observed A6Plus sequence; it is not a general ST7789 disassembler.
 import hashlib
 import zlib
 
-import boards
+from vt369lib import boards
 
 _A6PLUS = boards.BOARDS["a6plus"]
 ON_DIE_ROM_BYTES = boards.ON_DIE_ROM_BYTES

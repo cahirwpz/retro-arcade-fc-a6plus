@@ -10,7 +10,7 @@ of its bit fields, or one memory region. A violation is a claim that
   - is a bit with a stronger label than its register
   - fell below its label in REV (default: HEAD) without a new `downgrade` reason
 A claim may grow stronger freely, because its new proof is checked.
-tools/levels.py orders the levels; docs/references.md explains them to readers.
+tools/vt369lib/levels.py orders the levels; docs/references.md explains them to readers.
 """
 
 from __future__ import annotations
@@ -25,9 +25,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import memmap  # noqa: E402
 import regs  # noqa: E402
-from levels import LEVELS, Claim  # noqa: E402
+from vt369lib import memmap  # noqa: E402
+from vt369lib.levels import LEVELS, Claim  # noqa: E402
 
 Claims = dict[str, Claim]
 

@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 import mkcard
-from ines_tests import HEADER, SIZE, VT369_HEADER
+from vt369lib.ines_tests import HEADER, SIZE, VT369_HEADER
 
 SECTOR = 512
 

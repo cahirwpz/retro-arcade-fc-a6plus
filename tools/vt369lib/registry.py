@@ -7,10 +7,9 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
-import boards
-import opcodes
+from vt369lib import REPO_ROOT, boards, opcodes
 
-DEFAULT_REGISTRY = Path(__file__).resolve().parent.parent / "docs" / "consoles.json"
+DEFAULT_REGISTRY = REPO_ROOT / "docs" / "consoles.json"
 SCHEMA_VERSION = 1
 
 VALID_SOCS = frozenset(

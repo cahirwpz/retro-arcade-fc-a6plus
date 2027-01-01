@@ -3,7 +3,7 @@
 import hashlib
 import unittest
 
-import firmware
+from vt369lib import firmware
 
 
 def fixture():

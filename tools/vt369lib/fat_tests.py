@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import fat
+from vt369lib import fat
 
 
 class FatTests(unittest.TestCase):

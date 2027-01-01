@@ -2,7 +2,7 @@
 
 import unittest
 
-import ines
+from vt369lib import ines
 
 HEADER = bytes.fromhex("4e45531a020440000000000000000000")
 SIZE = 65552

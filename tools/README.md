@@ -5,6 +5,7 @@ Input and output files stay outside Git.
 
 Scripts that only judge the repository belong in `checks/`.
 Checks may import tools, never the reverse.
+Shared modules sit in `vt369lib/` and never import a command.
 
 After `source ./activate`, run it as `vt369` from any directory.
 Without the virtual environment, invoke `python3 tools/vt369.py` from
@@ -106,7 +107,7 @@ python3 tools/regs.py decode VT_EXT_VID1 '$0F'
 ```
 
 `regs.py` validates `regs/*.toml`, regenerates `src/inc/` headers and decodes register bytes (`decode`).
-From `regs/memory.toml` it also builds the memory headers and the tables in [memory-map](../docs/memory-map.md) (`memmap.py`).
+From `regs/memory.toml` it also builds the memory headers and the tables in [memory-map](../docs/memory-map.md) (`vt369lib/memmap.py`).
 
 ## Tests
 

@@ -7,13 +7,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-import boards
-import disasm
-import fat
-import firmware
-import ines
-import opcodes
-import sdcard
+from vt369lib import boards, disasm, fat, firmware, ines, opcodes, sdcard
 
 
 def number(text: str) -> int:

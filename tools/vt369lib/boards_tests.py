@@ -1,15 +1,12 @@
-"""Synthetic unit tests for tools/boards.py."""
+"""Synthetic unit tests for tools/vt369lib/boards.py."""
 
 from __future__ import annotations
 
 import hashlib
-import sys
 import unittest
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import boards
+from vt369lib import boards
 
 
 class BoardProfileTests(unittest.TestCase):

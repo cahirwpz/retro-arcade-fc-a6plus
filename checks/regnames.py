@@ -25,8 +25,8 @@ from mdtools import line_of, read
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import memmap  # noqa: E402
 import regs  # noqa: E402
+from vt369lib import memmap  # noqa: E402
 
 ADDRESS_MAP = "memory-map.md"
 _ADDR_RE = re.compile(r"\$([0-9A-Fa-f]{4})\b(?:[–-]\$?([0-9A-Fa-f]{4})\b)?")

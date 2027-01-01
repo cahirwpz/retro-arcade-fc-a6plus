@@ -19,10 +19,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-import memmap
-from levels import LEVELS, Claim
+from vt369lib import REPO_ROOT, memmap
+from vt369lib.levels import LEVELS, Claim
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_REGS_DIR = REPO_ROOT / "regs"
 DEFAULT_INC_DIR = REPO_ROOT / "src" / "inc"
 # 2: evidence needs proof, and fields may carry their own evidence.

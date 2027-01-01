@@ -1,15 +1,13 @@
-"""Synthetic unit tests for tools/memmap.py and its use by regs.py."""
+"""Synthetic unit tests for tools/vt369lib/memmap.py and its use by regs.py."""
 
 from __future__ import annotations
 
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import memmap
 import regs
+from vt369lib import memmap
 
 
 def region(name: str, bus: str, start: int, end: int, extra: str = "") -> str:

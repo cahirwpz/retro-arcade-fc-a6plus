@@ -14,8 +14,7 @@ import struct
 import sys
 from pathlib import Path
 
-import fat
-import ines
+from vt369lib import fat, ines
 
 MASK_SENTINEL = b"A6P_MASK_SLOT_00"
 FLASH_SENTINEL = b"A6P_FLASH_SLOT00"

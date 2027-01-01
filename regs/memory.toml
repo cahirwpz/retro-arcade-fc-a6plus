@@ -1,5 +1,5 @@
 # Address-space regions of the VT369, on the main-CPU, SPU and PPU buses.
-# tools/memmap.py checks this file and generates src/inc/memory.inc,
+# tools/vt369lib/memmap.py checks this file and generates src/inc/memory.inc,
 # src/inc/spu_memory.inc and the tables in docs/memory-map.md.
 #
 # region: bus, start, end (inclusive), kind (ram, rom, registers, window),

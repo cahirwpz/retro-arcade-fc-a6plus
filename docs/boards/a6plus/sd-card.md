@@ -2,7 +2,7 @@
 
 How to boot `/GAMES` ROMs, use SDHC read/write DMA safely and work with stock cards.
 No card image or extracted game content belongs in Git.
-Register definitions live in [vt_sd.toml](../../../hwref/regs/vt_sd.toml) and [vt_spi.toml](../../../hwref/regs/vt_spi.toml).
+Register definitions live in [vt_sd.toml](../../../hwref/regs/vt_sd.toml) and [vt_spi.toml](../../../hwref/regs/vt_spi.toml) ([vt_sd.inc](../../../src/inc/vt_sd.inc), [vt_spi.inc](../../../src/inc/vt_spi.inc)).
 
 ## Running homebrew
 

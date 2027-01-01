@@ -1,7 +1,7 @@
 # Debug UART
 
 How to emit one-wire serial logs via the VT369 debug UART.
-Register definitions live in [vt_uart.toml](../hwref/regs/vt_uart.toml).
+Register definitions live in [vt_uart.toml](../hwref/regs/vt_uart.toml) (generating [vt_uart.inc](../src/inc/vt_uart.inc)).
 
 ## Logging from homebrew
 

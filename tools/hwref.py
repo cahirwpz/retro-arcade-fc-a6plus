@@ -5,9 +5,9 @@
   check                check hwref/, and that the headers are up to date
   decode REG VALUE     name the bits of a value: decode VT_EXT_VID1 '$0F'
 
-src/inc/vt369.inc is for main-CPU code and src/inc/spu_hw.inc for SPU code.
-src/inc/regs/ holds the register addresses alone, for da65, which would take
-a bit mask for an address.
+Main-CPU code includes one header for each topic, such as src/inc/vt_dma.inc, and
+memory.inc. SPU code includes spu_hw.inc. src/inc/regs/ holds the register addresses
+alone, for da65, which would take a bit mask for an address.
 """
 
 from __future__ import annotations
@@ -107,6 +107,9 @@ def _expression(const: dict) -> Row:
 
 def _module(name: str, doc: dict) -> list[str]:
     lines = ["", f"; ===== hwref/regs/{name}.toml =====", *_comments(doc["header"])]
+    lines += _block(
+        "Registers", _addresses({"name": n} | r for n, r in doc["reg"].items())
+    )
     for shared in doc.get("shared_fields", {}).values():
         lines += _block(shared["title"], _bits(shared), shared.get("note", ""))
     for reg_name, reg in doc["reg"].items():
@@ -180,31 +183,30 @@ def _macros(hw: hwdb.Hwref) -> list[str]:
     return lines
 
 
+def _header(name: str, lines: list[str]) -> list[str]:
+    guard = f"__{name.upper()}_INC__"
+    return ["", f".ifndef {guard}", f"{guard} = 1", *lines, "", ".endif"]
+
+
 def render(hw: hwdb.Hwref, root: Path) -> dict[Path, str]:
     """Return {path below root: text} of every generated header."""
-    files = {}
-    for bus, header, addresses in (
-        ("cpu", "vt369.inc", "regs/cpu_all.inc"),
-        ("spu", "spu_hw.inc", "regs/spu.inc"),
-    ):
-        lines = [BANNER, f"; Register addresses of the {bus.upper()} bus, for da65."]
-        files[addresses] = lines + _block(
-            "Registers", _addresses(hw.on_bus(bus).values())
-        )
-        guard = f"__{header.partition('.')[0].upper()}_INC__"
-        lines = [BANNER, "", f".ifndef {guard}", f"{guard} = 1", ""]
-        lines.append(f'.include "{addresses}"')
-        ports = [r for r in hw.regs.values() if r["bus"] == bus and r["addr"] >= 0x8000]
-        lines += _block("Registers that overlap PRG ROM", _addresses(ports))
-        for name, doc in hw.modules.items():
-            if doc["bus"] == bus:
-                lines += _module(name, doc)
-        if bus == "cpu":
-            lines += _regions(hw, "cpu", "ppu") + _mailbox(hw, root)
-        else:
-            lines += _regions(hw, "spu") + _macros(hw)
-        files[header] = [*lines, "", ".endif"]
-    return {INC / name: "\n".join(lines) + "\n" for name, lines in files.items()}
+    files = {
+        f"{name}.inc": _header(name, _module(name, doc))
+        for name, doc in hw.modules.items()
+        if doc["bus"] == "cpu"
+    }
+    files["memory.inc"] = _header(
+        "memory", _regions(hw, "cpu", "ppu") + _mailbox(hw, root)
+    )
+    spu = _module("spu", hw.modules["spu"]) + _regions(hw, "spu") + _macros(hw)
+    files["spu_hw.inc"] = _header("spu_hw", spu)
+    for bus, name in (("cpu", "cpu_all"), ("spu", "spu")):
+        regs = _addresses(hw.on_bus(bus).values())
+        title = f"Register addresses of the {bus.upper()} bus, for da65 only"
+        files[f"regs/{name}.inc"] = _block(title, regs)
+    return {
+        INC / name: "\n".join([BANNER, *lines]) + "\n" for name, lines in files.items()
+    }
 
 
 def main(argv: list[str] | None = None) -> int:

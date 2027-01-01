@@ -1,7 +1,6 @@
 ; Generated from hwref/ by tools/hwref.py; do not edit.
-; Register addresses of the SPU bus, for da65.
 
-; --- Registers ---
+; --- Register addresses of the SPU bus, for da65 only ---
 SPU_TMR_LO        = $2100 ; 16-bit sample timer reload low (65536 - N clocks at 10.74 MHz; R1, R14)
 SPU_TMR_HI        = $2101 ; 16-bit sample timer reload high
 SPU_TMR_CTRL      = $2102 ; timer control (b0 enable, b1 IRQ enable)

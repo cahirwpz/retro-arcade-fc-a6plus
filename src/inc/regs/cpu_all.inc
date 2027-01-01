@@ -1,7 +1,6 @@
 ; Generated from hwref/ by tools/hwref.py; do not edit.
-; Register addresses of the CPU bus, for da65.
 
-; --- Registers ---
+; --- Register addresses of the CPU bus, for da65 only ---
 PPUCTRL            = $2000 ; PPU control register (NMI enable, sprite/BG tables)
 PPUMASK            = $2001 ; PPU mask register (rendering enable, emphasis)
 PPUSTATUS          = $2002 ; PPU status register (bit 7 vblank; clears latch)

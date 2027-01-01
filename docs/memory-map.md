@@ -2,7 +2,7 @@
 
 Address-space layout of the VT369 beyond standard NES regions.
 [memory.toml](../hwref/memory.toml) lists every region with its range and [evidence](references.md#evidence).
-`src/inc/vt369.inc` and `src/inc/spu_hw.inc` define the same names for code.
+`src/inc/memory.inc` and `src/inc/spu_hw.inc` define the same names for code.
 
 ## Main CPU
 

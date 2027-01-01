@@ -25,7 +25,7 @@ def tiny(**reg: object) -> hwdb.Hwref:
     base = {"addr": 0x4100, "evidence": "dump", "proof": ["R2"], "desc": "test"}
     modules = {
         "mod": {"bus": "cpu", "header": ["Title."], "reg": {"T_REG": base | reg}},
-        "snd": {"bus": "spu", "header": [], "reg": {"S_REG": dict(base)}},
+        "spu": {"bus": "spu", "header": [], "reg": {"S_REG": dict(base)}},
     }
     regs = {
         name: raw | {"name": name, "module": module, "bus": doc["bus"]}
@@ -94,11 +94,14 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn("S_REG", files["cpu_all.inc"])
         for line in (
             "; Title.",
+            "T_REG = $4100 ; test",
             "T_ON   = %10000000     ; on",
             "T_FAST = %00000010",
             "T_ALL  = T_ON | T_FAST",
         ):
-            self.assertIn(f"{line}\n", files["vt369.inc"])
+            self.assertIn(f"{line}\n", files["mod.inc"])
+        self.assertNotIn("T_ON", files["cpu_all.inc"])  # da65 reads it as an address
+        self.assertIn("S_REG = $4100 ; test\n", files["spu_hw.inc"])
         self.assertIn(".byte   $C2", files["spu_hw.inc"])
 
 

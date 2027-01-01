@@ -5,8 +5,8 @@
 #     read is the date of reading.
 #   dump: console is an entry of hwref/consoles.toml;
 #     part is flash or on_die_rom.
-#   run: every run on the owner's console, an A6Plus, by program; date is the latest.
-#     Add new results to R27, which also holds the retired R28-R32.
+#   run: one source for all runs on a console, listing what each program showed;
+#     date is the latest. R27 is the owner's A6Plus and replaces R28-R32.
 
 [R1]
 kind = "emulator"

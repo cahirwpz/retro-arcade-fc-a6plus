@@ -25,7 +25,8 @@ Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 | --- | --- |
 | [memory-map.md](memory-map.md) | Where do RAM, windows, registers and ROM sit, and what are they called? |
 | [cpu.md](cpu.md) | How do I use 3× `CPU5M` speed, the mul/div unit and region flags? |
-| [banking.md](banking.md) | How do MMC3, OneBus, `VT_BASE` and CHR banking interact? |
+| [banking.md](banking.md) | How do `VT_BASE`, OneBus, MMC3, CHR and `$6000` banking interact? |
+| [irq.md](irq.md) | How do OneBus scanline IRQs and A12 vs. HSYNC clocking work? |
 | [vram.md](vram.md) | How do I update VRAM via direct windows or bulk VRAM/OAM DMA? |
 | [video.md](video.md) | How do I prepare and display 4bpp/8bpp tiles, RGB555 and 128 sprites? |
 | [video-modes.md](video-modes.md) | Which video register combinations are known to be used? |

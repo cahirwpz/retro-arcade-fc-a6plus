@@ -1,11 +1,12 @@
-# Memory banking and scanline IRQs
+# Memory banking
 
-How the VT369 layers outer flash bases, [OneBus] banking, [MMC3] forwarding and CHR windows.
+How the VT369 layers outer flash bases, [OneBus] PRG/CHR banking, [MMC3] forwarding and `$6000` slots.
 Register definitions live in [vt_banking.toml](../hwref/regs/vt_banking.toml), [mmc3.toml](../hwref/regs/mmc3.toml) and [vt_video.toml](../hwref/regs/vt_video.toml).
+For mid-frame raster splits, see [scanline IRQs](irq.md).
 
-## Layered PRG and CHR model
+## Layered PRG model
 
-Three nested layers translate CPU and PPU bank numbers into linear SPI NOR flash addresses:
+Three nested layers map CPU banks to linear SPI NOR addresses ([OneBus PRG banking]):
 
 ```python
 vt_base = (VT_BASE_HI << 8) | VT_BASE_LO  # additive offset in 8 KiB units
@@ -53,30 +54,28 @@ def chr_flash_addr(ppu_addr, inner_1k):  # inner_1k from VT_CHR_BANK0..5
 - **Unified ROM (zero CHR):** Leave CHR size at 0 to fetch tiles from PRG bank 0.
 - **Extended tile modes:** Packed 4bpp/8bpp modes use `VT_TILE_BASE0–3` instead; see [video](video.md).
 
-## WRAM and scanline IRQs
+## `$6000` WRAM and ROM slot
 
-Enable 8 KiB of RAM at `VT_WRAM` via `MMC3_WRAM_CTRL`.
-To map an 8 KiB ROM bank there instead, reference dumps ([R19]–[R22]) run this sequence:
+By default, `VT_WRAM` (`$6000–$7FFF`) acts as 8 KiB of read/write RAM enabled via `MMC3_WRAM_CTRL`.
+Homebrew uses it for work RAM and 512-byte [SD DMA](sd-dma.md) sector buffers.
+
+Alternatively, `VT_BANK6000` can map a fifth executable 8 KiB ROM bank into `$6000–$7FFF`, windowed by `VT_PRG_CTRL`.
+Reference dumps ([R19]–[R22]) enable that ROM slot with this sequence:
 
 1. In `VT_CPU_CTRL`, set `VT_CPU_ROM6000` and clear `VT_CPU_EXT2421`.
 2. Set `VT_PRG_XRWB` in `VT_PRG_CTRL`.
 3. Write the 8 KiB bank number to `VT_BANK6000`.
 
-Use the OneBus scanline IRQ (`VT_IRQ_*`), as the A6Plus firmware ([R16]) does, rather than `MMC3_IRQ_*`.
-A latch value of N triggers a split after N + 1 scanlines (`240in1ar` dump, [R19]).
-`VT_PRG_IRQ_HSYNC` selects HSYNC instead of A12 clocking.
-
 ## Caveats
 
-- Do not assume NES MMC3 edge cases ([R10]) match VT369 silicon.
+- Do not assume NES [MMC3] edge cases ([R10]) match VT369 silicon.
 - On live A6Plus silicon, `VT_WRAM` stayed RAM with `VT_CPU_ROM6000` and `VT_CPU_EXT2421` set and `VT_PRG_XRWB` clear.
-  Testing all four `VT_CPU_EXT2421`/`VT_PRG_XRWB` combinations remains [open](todo.md).
-- `VT_BANK_CHRRAM`, `VT_MAPPER_CHRRAM`, `VT_PRG_IRQ_HSYNC` and the NintendulatorNRS ([R14]) 24-cycle IRQ delay under `VT_CPU_EXT2421` remain [open](todo.md).
+  Testing all four `VT_CPU_EXT2421`/`VT_PRG_XRWB` pairs remains [open](todo.md).
+- CHR-RAM mode bits (`VT_BANK_CHRRAM`, `VT_MAPPER_CHRRAM`) are unverified on silicon ([todo](todo.md)).
 
 [MMC3]: https://www.nesdev.org/wiki/MMC3 "NESdev Wiki: MMC3"
 [OneBus]: https://www.nesdev.org/wiki/NES_2.0_Mapper_256 "NESdev Wiki: NES 2.0 Mapper 256 (OneBus)"
+[OneBus PRG banking]: https://www.nesdev.org/wiki/VT02%2B_PRG-ROM_Bankswitching "NESdev Wiki: VT02+ PRG-ROM Bankswitching"
 [R10]: ../hwref/sources.toml "NESdev MMC3"
-[R14]: ../hwref/sources.toml "NintendulatorNRS"
-[R16]: ../hwref/sources.toml "A6Plus reference flash dump"
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
 [R22]: ../hwref/sources.toml "denv150 reference flash dump"

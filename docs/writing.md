@@ -9,6 +9,7 @@ Target homebrew authors first and hardware hackers second; assume 6502 and NES f
 Keep `docs/` self-sufficient as reference and explanation.
 
 - Explain every concept, format and verification status in hardware terms.
+- Link tricky NES or OneBus topics (mappers, A12 IRQs) to the NESdev Wiki instead.
 - Never assume the reader knows `src/`, test-ROM layouts or internal tool names.
 - Runnable examples and hardware probes belong in `src/`; link them only as optional reading.
 - Keep one concern per page: SoC facts in `docs/`, board facts in `docs/boards/<id>/`.

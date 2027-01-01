@@ -27,7 +27,7 @@ Background tile indices come in three widths:
 - **10 bits:** `VT_VID0_BG_1K` clear; the 2-bit attribute supplies tile bits 9–8 (`240in1ar` dump, [R19]).
 - **16 bits:** `VT_NT_FORMAT` bit 0 set; nametables hold 2 KiB of little-endian words (`36pcase`, [R20]).
 
-Raster splits can rewrite `VT_TILE_BASE0` mid-frame to display more unique tiles.
+[Raster splits](irq.md) can rewrite `VT_TILE_BASE0` mid-frame to display more unique tiles.
 
 ## Palettes
 

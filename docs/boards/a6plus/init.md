@@ -38,7 +38,7 @@ Group names such as `vt_sd` refer to files in [regs](../../../hwref/regs).
 ## Firmware interrupts and unused blocks
 
 Both stages route NMI to `$0100`, route IRQ to `$0103` and disable APU IRQs.
-Stock code uses only OneBus scanline IRQs (`VT_IRQ_*`), never `MMC3_IRQ_*`; all VT36x peripherals are polled.
+Stock code uses only [OneBus scanline IRQs](../../irq.md) (`VT_IRQ_*`), never `MMC3_IRQ_*`; all VT36x peripherals are polled.
 
 Stock firmware never touches `VT_PPU_MODE2`, `VT_BANK_MODE`, `VT_MAPPER_CTRL`, `VT_EXT_ROM_BANK`, `VT_SPR_DMA_HI` or the math unit.
 For its observed video modes and split palette setup, see [video-modes](../../video-modes.md).

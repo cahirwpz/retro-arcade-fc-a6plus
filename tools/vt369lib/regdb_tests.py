@@ -26,7 +26,6 @@ addr = 0x2010
 access = "W"
 evidence = "observed"
 proof = ["R27"]
-groups = ["video"]
 desc = "demo video control"
 fields = [
   { mask = 0b1000_0000, name = "DEMO_EN", desc = "enable demo" },
@@ -46,7 +45,6 @@ addr = 0x2011
 access = "RW"
 evidence = "dump"
 proof = ["R16"]
-context_groups = ["video"]
 use_fields = ["port_bits"]
 desc = "demo shared port 0"
 
@@ -101,7 +99,6 @@ addr = 0x2010
 access = "W"
 evidence = "observed"
 proof = ["R27"]
-groups = ["spu"]
 desc = "same $2010 addr on isolated SPU bus"
 fields = [
   { mask = 0b1000_0000, name = "SPU_DEC_EN", desc = "decoder enable" },
@@ -120,7 +117,7 @@ def write_samples(root: Path) -> None:
 
 
 class RegdbTests(unittest.TestCase):
-    def test_decode_and_groups(self) -> None:
+    def test_decode(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             write_samples(Path(tmp))
 
@@ -145,11 +142,6 @@ class RegdbTests(unittest.TestCase):
                 regdb.decode_value(db, "spu", 0x2010, 0x98),
                 "SPU_DEC_EN | SPU_PAGE_MSK=$18",
             )
-
-            # Group extraction
-            groups = regdb.reg_groups(db)
-            self.assertEqual(groups["video"], ((0x2010,), (0x2010, 0x2011), False))
-            self.assertEqual(groups["spu"], ((0x2010,), (0x2010,), True))
 
     def test_refusals(self) -> None:
         def _reg_toml(

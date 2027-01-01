@@ -11,7 +11,6 @@ addr = 0x4113
 access = "W"
 evidence = "dump"
 proof = ["R18", "R21", "R23", "R26"]
-groups = ["serial"]
 desc = "byte to send, MSB first; eight $4112 writes follow (R18, R21, R23, R26)"
 note = "A shifts left before each $4112 write; whether those carry data or only clock is open."
 
@@ -20,7 +19,6 @@ addr = 0x4116
 access = "W"
 evidence = "dump"
 proof = ["R18", "R21", "R22", "R23"]
-groups = ["serial"]
 desc = "written $00 before serial output (R18, R21-R23; role unknown)"
 
 [reg.VT_LSER_MODE]
@@ -28,7 +26,6 @@ addr = 0x4118
 access = "W"
 evidence = "dump"
 proof = ["R18", "R21", "R22", "R23"]
-groups = ["serial"]
 desc = "port mode ($06 shift hardware, b1 clear for bit-banging; R18, R21-R23)"
 fields = [
   { mask = 0b0000_0010, name = "VT_LSER_SHIFT", desc = "bit 1: send through $4113/$4112 instead of $412C pins" },
@@ -39,7 +36,6 @@ addr = 0x4123
 access = "W"
 evidence = "dump"
 proof = ["R18", "R21", "R22", "R23"]
-groups = ["serial"]
 desc = "written with $4121 before serial output (R18, R21-R23; role unknown)"
 
 [reg.VT_LGPIO_DIR]
@@ -47,7 +43,6 @@ addr = 0x412B
 access = "W"
 evidence = "dump"
 proof = ["R18", "R21", "R22", "R23"]
-groups = ["serial"]
 desc = "direction for $412C, 1 = output (R18, R21-R23)"
 
 [reg.VT_LGPIO_DATA]
@@ -55,7 +50,6 @@ addr = 0x412C
 access = "RW"
 evidence = "dump"
 proof = ["R18", "R21", "R22", "R23"]
-groups = ["serial"]
 desc = "legacy port pins (R18, R21-R23)"
 fields = [
   { mask = 0b0000_0001, name = "VT_LGPIO_CS", desc = "bit 0: serial select, active low" },
@@ -70,7 +64,6 @@ addr = 0x4188
 access = "W"
 evidence = "dump"
 proof = ["R19", "R21"]
-groups = ["serial"]
 desc = "transmitter setup ($D0 then $92, or $9F; R19, R21; bit roles unknown)"
 
 [reg.VT_SER_DATA]
@@ -78,7 +71,6 @@ addr = 0x4189
 access = "W_TRIG"
 evidence = "dump"
 proof = ["R19", "R21"]
-groups = ["serial"]
 desc = "transmit byte; sent as address, data pairs (R19, R21)"
 
 [reg.VT_SER_STAT]
@@ -86,7 +78,6 @@ addr = 0x418A
 access = "R"
 evidence = "dump"
 proof = ["R19", "R21"]
-groups = ["serial"]
 desc = "transmitter status (R19, R21)"
 fields = [
   { mask = 0b0000_0100, name = "VT_SER_READY", desc = "bit 2: ready for the next byte" },

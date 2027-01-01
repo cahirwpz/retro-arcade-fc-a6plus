@@ -15,7 +15,6 @@ addr = 0x4100
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["banking"]
 desc = "PQ7/outer PRG (b7-4) and CHR (b3-0) bank base (R3, R13)"
 
 [reg.VT_IRQ_LATCH]
@@ -23,7 +22,6 @@ addr = 0x4101
 access = "W"
 evidence = "dump"
 proof = ["R16", "R18", "R19", "R21"]
-groups = ["banking"]
 desc = "OneBus scanline IRQ latch; N fires after N + 1 lines (R3, R13, R19)"
 
 [reg.VT_IRQ_RELOAD]
@@ -31,7 +29,6 @@ addr = 0x4102
 access = "W_TRIG"
 evidence = "dump"
 proof = ["R16", "R18", "R19", "R21"]
-groups = ["banking"]
 desc = "OneBus scanline IRQ reload and start (R3, R13)"
 
 [reg.VT_IRQ_DISABLE]
@@ -39,7 +36,6 @@ addr = 0x4103
 access = "W_TRIG"
 evidence = "dump"
 proof = ["R16", "R18", "R19", "R21"]
-groups = ["banking"]
 desc = "OneBus scanline IRQ disable / ack (R3, R13)"
 
 [reg.VT_IRQ_ENABLE]
@@ -47,7 +43,6 @@ addr = 0x4104
 access = "W_TRIG"
 evidence = "dump"
 proof = ["R16", "R18", "R19"]
-groups = ["banking"]
 desc = "OneBus scanline IRQ enable (R3, R13)"
 
 [reg.VT_BANK_MODE]
@@ -55,7 +50,6 @@ addr = 0x4105
 access = "W"
 evidence = "emulator"
 proof = ["R14"]
-groups = ["banking"]
 desc = "MMC3 $8000 image: CHR/PRG swap, NTRAM-as-CHR-RAM, pointer (R3, R13, R14)"
 note = "Forwarded from MMC3 $8000 when VT_PRG_CTRL bit 3 = 0."
 fields = [
@@ -70,7 +64,6 @@ addr = 0x4106
 access = "W"
 evidence = "dump"
 proof = ["R16", "R20"]
-groups = ["banking"]
 desc = "nametable mirroring (b0 H/V, b1 one-page; R3, R13)"
 fields = [
   { mask = 0b0000_0001, values = [
@@ -85,7 +78,6 @@ addr = 0x4107
 access = "W"
 evidence = "observed"
 proof = ["R27"]
-groups = ["banking"]
 desc = "PQ0 $8000-$9FFF 8 KiB PRG bank (R3, R13)"
 
 [reg.VT_PRG_BANK1]
@@ -93,7 +85,6 @@ addr = 0x4108
 access = "W"
 evidence = "observed"
 proof = ["R27"]
-groups = ["banking"]
 desc = "PQ1 $A000-$BFFF 8 KiB PRG bank (R3, R13)"
 
 [reg.VT_PRG_BANK2]
@@ -101,7 +92,6 @@ addr = 0x4109
 access = "W"
 evidence = "observed"
 proof = ["R27"]
-groups = ["banking"]
 desc = "PQ2 $C000-$DFFF 8 KiB PRG bank ($FE unless $410B b6 = 1; R3, R13, R14)"
 
 [reg.VT_PRG_BANK3]
@@ -109,7 +99,6 @@ addr = 0x410A
 access = "W"
 evidence = "observed"
 proof = ["R27"]
-groups = ["banking"]
 desc = "PQ3 bank bits above the $410B window, all slots ($E000 = last bank; R14)"
 
 [reg.VT_PRG_CTRL]
@@ -117,7 +106,6 @@ addr = 0x410B
 access = "W"
 evidence = "observed"
 proof = ["R27"]
-groups = ["banking"]
 desc = "PRG size (b2-0), XRWB (b3), PQ2EN (b6), HSYNC IRQ (b7) (R3, R13)"
 fields = [
   { mask = 0b0000_0111, values = [
@@ -142,7 +130,6 @@ addr = 0x4112
 access = "W"
 evidence = "dump"
 proof = ["R16", "R18", "R19", "R20", "R21", "R22"]
-groups = ["banking"]
 desc = "$6000-$7FFF 8 KiB ROM bank, windowed by $410B (R1, R14, R19-R22; no effect in test 2)"
 note = [
   "R19-R22 run code in this window. All set $411C b6 with b5 = 0 and $410B b3 = 1.",
@@ -155,7 +142,6 @@ addr = 0x411D
 access = "W"
 evidence = "emulator"
 proof = ["R1", "R14"]
-groups = ["banking"]
 desc = "CHR-RAM (b2; R1, R14), mapper mode (b1-0; R14 on VT32)"
 fields = [
   { mask = 0b0000_0100, name = "VT_MAPPER_CHRRAM", desc = "bit 2: CHR-RAM instead of CHR-ROM" },
@@ -165,7 +151,6 @@ fields = [
 addr = 0x411E
 access = "W"
 evidence = "unconfirmed"
-groups = ["banking"]
 desc = "VT369 external ROM outer bank, 32 MiB units (R1, R14, unconfirmed)"
 
 [reg.VT_BASE_LO]
@@ -173,7 +158,6 @@ addr = 0x4160
 access = "W"
 evidence = "observed"
 proof = ["R27"]
-groups = ["banking"]
 desc = "VT368/369 additive 8 KiB outer bank low (observed on hw; R1, R3)"
 
 [reg.VT_BASE_HI]
@@ -181,5 +165,4 @@ addr = 0x4161
 access = "W"
 evidence = "observed"
 proof = ["R27"]
-groups = ["banking"]
 desc = "VT368/369 additive 8 KiB outer bank hi, b3-0 only in R14 (observed on hw; R1, R3)"

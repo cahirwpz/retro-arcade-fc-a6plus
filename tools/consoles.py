@@ -134,7 +134,6 @@ def fingerprint_rom(data: bytes, opcode_swap: str = "none") -> list[str]:
     lda_imm = swap_opcode(0xA9, opcode_swap)
     sta_abs = swap_opcode(0x8D, opcode_swap)
 
-    groups = regdb.reg_groups(_reg_db())
     features: set[str] = set()
     cluster_specs: tuple[
         tuple[str, tuple[int, ...], bytes, int, int, frozenset[int] | None], ...
@@ -178,14 +177,14 @@ def fingerprint_rom(data: bytes, opcode_swap: str = "none") -> list[str]:
         ),
         (
             "ext_video",
-            (*groups["lcdc"][0], 0x204A, _reg_db().by_name["VT_NT_FORMAT"].addr),
+            (*_mod_addrs("vt_lcdc"), 0x204A, _reg_db().by_name["VT_NT_FORMAT"].addr),
             w_ops,
             96,
             3,
             None,
         ),
         ("sdhc", tuple(range(0x4330, 0x4348)), rw_ops, 128, 4, None),
-        ("uart", groups["uart"][0], rw_ops, 64, 3, None),
+        ("uart", _mod_addrs("vt_uart"), rw_ops, 64, 3, None),
         ("lcdc", tuple(range(0x41B0, 0x41BB)), w_ops, 96, 3, None),
         ("vt4ffx_lcd", tuple(range(0x4FF0, 0x5000)), w_ops, 96, 3, None),
     )
@@ -275,21 +274,18 @@ def survey_registers(
     regs: tuple[int, ...],
     *,
     opcode_swap: str = "none",
-    context_regs: tuple[int, ...] | None = None,
     window: int = 48,
     bus: str = "cpu",
 ) -> dict[str, dict[str, dict]]:
     """Summarize clustered writes (immediate values or 'dyn') to target registers."""
     if not regs:
         raise ValueError("at least one register address is required")
-    ctx_set = set(context_regs if context_regs is not None else regs) | set(regs)
     w_ops = bytes(swap_opcode(op, opcode_swap) for op in WRITE_OPS)
     op_to_load = {
         swap_opcode(st, opcode_swap): swap_opcode(ld, opcode_swap)
         for st, ld in LOAD_IMM_FOR_WRITE
     }
-    all_hits = _find_abs_hits(data, tuple(sorted(ctx_set)), w_ops)
-    target_set = set(regs)
+    all_hits = _find_abs_hits(data, regs, w_ops)
 
     # Filter hits to those with at least one other distinct register in +/- window.
     by_reg: dict[int, dict[str, dict]] = {r: {} for r in regs}
@@ -297,14 +293,12 @@ def survey_registers(
     left = 0
     right = 0
     for off, addr in all_hits:
-        if addr not in target_set:
-            continue
         while left < total and all_hits[left][0] < off - window:
             left += 1
         while right < total and all_hits[right][0] <= off + window:
             right += 1
         has_peer = any(all_hits[j][1] != addr for j in range(left, right))
-        if len(ctx_set) > 1 and not has_peer:
+        if len(regs) > 1 and not has_peer:
             continue
         st_op = data[off]
         ld_op = op_to_load[st_op]
@@ -543,26 +537,19 @@ def cmd_summary(args: argparse.Namespace) -> int:
 
 
 def cmd_regs(args: argparse.Namespace) -> int:
-    if args.group is not None and args.reg:
-        raise ValueError("specify either --group or --reg, not both")
-    if args.reg:
-        parsed = [regdb.parse_reg_spec(_reg_db(), r) for r in args.reg]
-        named_buses = {b for _, b in parsed if b is not None}
-        if len(named_buses) > 1:
-            raise ValueError("cannot mix CPU and SPU register names in one query")
-        regs = tuple(addr for addr, _ in parsed)
-        ctx_regs = regs
-        is_spu = args.spu or (named_buses == {"spu"})
-        label = "custom"
-    else:
-        label = args.group or "video"
-        groups = regdb.reg_groups(_reg_db())
-        if label not in groups:
-            known = ", ".join(sorted(groups))
-            raise ValueError(f"unknown register group {label!r}; known: {known}")
-        regs, ctx_regs, is_spu = groups[label]
-    if args.spu:
-        is_spu = True
+    db = _reg_db()
+    modules = args.module or ([] if args.reg else ["vt_video"])
+    if unknown := [name for name in modules if name not in db.modules_by_name]:
+        known = ", ".join(sorted(db.modules_by_name))
+        raise ValueError(f"unknown register module {unknown[0]!r}; known: {known}")
+    wanted = [(r.addr, r.bus) for m in modules for r in db.modules_by_name[m].regs]
+    wanted += [regdb.parse_reg_spec(db, spec) for spec in args.reg or ()]
+    buses = {bus for _, bus in wanted if bus is not None}
+    if len(buses) > 1:
+        raise ValueError("cannot mix CPU and SPU registers in one query")
+    regs = tuple(sorted({addr for addr, _ in wanted}))
+    is_spu = args.spu or buses == {"spu"}
+    query = [*modules, *(args.reg or ())]
 
     doc = load_valid_registry(args.registry)
     by_id = {entry["id"]: entry for entry in doc["consoles"]}
@@ -626,7 +613,6 @@ def cmd_regs(args: argparse.Namespace) -> int:
             data,
             regs,
             opcode_swap=eff_swap,
-            context_regs=ctx_regs,
             window=args.window,
             bus="spu" if is_spu else "cpu",
         )
@@ -639,7 +625,7 @@ def cmd_regs(args: argparse.Namespace) -> int:
             }
         )
 
-    print(json.dumps({"group": label, "boards": boards_out}, indent=2))
+    print(json.dumps({"query": query, "boards": boards_out}, indent=2))
     return 0
 
 
@@ -685,12 +671,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--id", help="restrict to one console id (or set id for a single file)"
     )
     rg.add_argument(
-        "--group", help="register group in hwref/regs/*.toml (default video)"
+        "--module",
+        action="append",
+        help="all registers of hwref/regs/MODULE.toml (default vt_video)",
     )
     rg.add_argument(
         "--reg",
         action="append",
-        help="custom register name or address (e.g. VT_EXT_VID1, $201D, 0x201D)",
+        help="register name or address to add (e.g. VT_EXT_VID1, $201D, 0x201D)",
     )
     rg.add_argument(
         "--spu",
@@ -708,7 +696,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="values",
         help="values: clustered writes (default); masks: RMW masks and polled bits; "
         "tuples: registers set together; sequence: write order; "
-        "unlisted: registers missing from hwref/regs/ (ignores --group and --reg)",
+        "unlisted: registers missing from hwref/regs/ (ignores --module and --reg)",
     )
     rg.add_argument(
         "--limit", type=int, default=20, help="rows per table in block views"

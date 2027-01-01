@@ -82,8 +82,8 @@ make card
 python3 tools/consoles.py validate
 python3 tools/consoles.py scan roms/ --update
 python3 tools/consoles.py summary --soc vt369
-python3 tools/consoles.py regs roms/ --group video
-python3 tools/consoles.py regs roms/ --group dma --view sequence
+python3 tools/consoles.py regs roms/ --module vt_video
+python3 tools/consoles.py regs roms/ --module vt_dma --reg OAMDMA --view sequence
 ```
 
 `mkcard.py` builds MBR + FAT16 card images with content-hashed `/GAMES/*.NES` names.

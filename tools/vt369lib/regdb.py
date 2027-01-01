@@ -49,8 +49,6 @@ REG_KEYS = frozenset(
         "downgrade",
         "desc",
         "note",
-        "groups",
-        "context_groups",
         "use_fields",
         "fields",
         "presets",
@@ -102,8 +100,6 @@ class RegisterSpec:
     claim: Claim
     desc: str
     note: tuple[str, ...]
-    groups: tuple[str, ...]
-    context_groups: tuple[str, ...]
     use_fields: tuple[str, ...]
     fields: tuple[FieldSpec, ...]
     presets: tuple[tuple[str, str, str], ...]  # (name, expr, desc)
@@ -483,10 +479,6 @@ class _Parser:
                 self._err(rctx, "missing evidence")
                 claim = Claim("unconfirmed")
             note = self._lines(tbl.get("note"), f"{rctx}.note")
-            groups = self._str_list(tbl.get("groups"), f"{rctx}.groups")
-            ctx_groups = self._str_list(
-                tbl.get("context_groups"), f"{rctx}.context_groups"
-            )
             use_fields = self._str_list(tbl.get("use_fields"), f"{rctx}.use_fields")
             for u in use_fields:
                 if u not in shared:
@@ -504,8 +496,6 @@ class _Parser:
                     claim=claim,
                     desc=desc,
                     note=note,
-                    groups=groups,
-                    context_groups=ctx_groups,
                     use_fields=use_fields,
                     fields=fields,
                     presets=presets,
@@ -701,29 +691,3 @@ def resolve_reg(db: RegDatabase, spec: str, *, bus: str | None = None) -> Regist
     if reg is None:
         raise ValueError(f"no register defined at ${addr:04X} on bus {eff_bus!r}")
     return reg
-
-
-def reg_groups(
-    db: RegDatabase,
-) -> dict[str, tuple[tuple[int, ...], tuple[int, ...], bool]]:
-    """Build group -> (target_addrs, context_addrs, is_spu) map for consoles.py."""
-    targets: dict[str, set[int]] = {}
-    contexts: dict[str, set[int]] = {}
-    buses: dict[str, set[str]] = {}
-    for mod in db.modules:
-        for reg in mod.regs:
-            for grp in reg.groups:
-                targets.setdefault(grp, set()).add(reg.addr)
-                contexts.setdefault(grp, set()).add(reg.addr)
-                buses.setdefault(grp, set()).add(reg.bus)
-            for grp in reg.context_groups:
-                contexts.setdefault(grp, set()).add(reg.addr)
-                buses.setdefault(grp, set()).add(reg.bus)
-    return {
-        grp: (
-            tuple(sorted(taddrs)),
-            tuple(sorted(contexts[grp])),
-            buses[grp] == {"spu"},
-        )
-        for grp, taddrs in sorted(targets.items())
-    }

@@ -16,8 +16,6 @@ addr = 0x2008
 access = "W"
 evidence = "dump"
 proof = ["R16", "R19", "R21"]
-groups = ["video"]
-context_groups = ["dma"]
 desc = "OAM page for $2004 (b0; needs $201D b0, flips after 256 bytes; R1, R14)"
 
 [reg.VT_PPU_MODE1]
@@ -25,7 +23,6 @@ addr = 0x2010
 access = "W"
 evidence = "dump"
 proof = ["R16", "R18", "R19", "R20"]
-groups = ["video"]
 desc = "extended PPU/graphics mode control 1 (COLCOMP/4bpp; R3, R13)"
 fields = [
   { mask = 0b1000_0000, name = "VT_PPU_COLCOMP", desc = "extended palette enable (RGB555 on VT369)" },
@@ -106,7 +103,6 @@ addr = 0x2018
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-context_groups = ["video"]
 desc = "VA18-VA20 outer CHR bank, BKPAGE, VRWB (R3, R13)"
 fields = [
   { mask = 0b0111_0000, mask_name = "VT_CHR_VA18_MSK", desc = "CHR bank bits 10-8, 256 KiB units (launcher, R14)" },
@@ -119,7 +115,6 @@ addr = 0x201A
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-context_groups = ["video"]
 desc = "CHR window size (b2-0) and fixed high bank bits (b7-3) (dump, R3, R13, R14)"
 note = "Bits 7-3 supply the 1 KiB bank bits above the window: $24 = 32 KiB at bank $20."
 fields = [
@@ -139,7 +134,6 @@ addr = 0x201C
 access = "W"
 evidence = "dump"
 proof = ["R16", "R19", "R20"]
-groups = ["video"]
 desc = "VT369 ext video control 0 (W; BG/sprite depth; VT02/03 lightgun 1 X R; R1, R3, R14)"
 note = "Used only while $201E b3 = 1. Depth also scales the $2012/$2016 tile base unit."
 fields = [
@@ -165,7 +159,6 @@ addr = 0x201D
 access = "W"
 evidence = "dump"
 proof = ["R16", "R19", "R20"]
-groups = ["video"]
 desc = "VT369 ext video control 1 (W; sprite size/count; VT02/03 lightgun 1 Y R; R1, R3, R14)"
 fields = [
   { mask = 0b0000_0001, name = "VT_VID1_SPR_128", desc = "bit 0: 128 sprites and $2008 OAM page select" },
@@ -179,7 +172,6 @@ addr = 0x201E
 access = "W"
 evidence = "dump"
 proof = ["R16", "R19", "R20"]
-groups = ["video"]
 desc = "VT369 ext video control 2 (W; b3 extended, b2 sprites, b0 tile bases; R1, R14)"
 fields = [
   { mask = 0b0000_0001, name = "VT_VID2_TILEBASE", desc = "bit 0: tile bases from $2020-$2023, else $2016/$2012 (R14, R19)" },
@@ -201,7 +193,6 @@ addr = 0x2020
 access = "W"
 evidence = "dump"
 proof = ["R16", "R19", "R20"]
-context_groups = ["video"]
 desc = "VT369 BG tile base low, 8 KiB units (needs $201E b0; bank_7f, R1, R14)"
 
 [reg.VT_TILE_BASE1]
@@ -216,7 +207,6 @@ addr = 0x2022
 access = "W"
 evidence = "dump"
 proof = ["R19", "R20", "R21"]
-context_groups = ["video"]
 desc = "VT369 sprite tile base low, 8 KiB units (R1, R14, R19-R21)"
 
 [reg.VT_TILE_BASE3]
@@ -245,7 +235,6 @@ addr = 0x2050
 access = "W"
 evidence = "dump"
 proof = ["R16", "R20"]
-groups = ["video"]
 desc = "nametable entry format (b0 = 16-bit little-endian tile numbers; R14, R20)"
 
 [reg.VT_SPR_TILE_SRC]
@@ -253,7 +242,6 @@ addr = 0x2051
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["video"]
 desc = "sprite tile source ($01 = NTRAM in loader 4bpp UI; inferred from dump)"
 
 [[sections]]

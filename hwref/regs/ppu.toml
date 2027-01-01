@@ -12,8 +12,6 @@ regs_header = [
 addr = 0x2000
 access = "W"
 evidence = "nes"
-groups = ["ppu"]
-context_groups = ["video"]
 desc = "PPU control register (NMI enable, sprite/BG tables)"
 fields = [
   { mask = 0b1000_0000, name = "CTRL_NMI", desc = "NMI at start of vblank" },
@@ -34,8 +32,6 @@ fields = [
 addr = 0x2001
 access = "W"
 evidence = "nes"
-groups = ["ppu"]
-context_groups = ["video"]
 desc = "PPU mask register (rendering enable, emphasis)"
 fields = [
   { mask = 0b1000_0000, name = "MASK_EMPH_B", desc = "emphasize blue" },
@@ -56,7 +52,6 @@ presets = [
 addr = 0x2002
 access = "R"
 evidence = "nes"
-groups = ["ppu"]
 desc = "PPU status register (bit 7 vblank; clears latch)"
 fields = [
   { mask = 0b1000_0000, name = "STATUS_VBLANK", desc = "vblank active (cleared on read)" },
@@ -68,44 +63,36 @@ fields = [
 addr = 0x2003
 access = "W"
 evidence = "nes"
-groups = ["ppu"]
-context_groups = ["dma"]
 desc = "OAM address port"
 
 [reg.OAMDATA]
 addr = 0x2004
 access = "RW"
 evidence = "nes"
-groups = ["ppu"]
 desc = "OAM data port"
 
 [reg.PPUSCROLL]
 addr = 0x2005
 access = "W"
 evidence = "nes"
-groups = ["ppu"]
 desc = "PPU scroll position register (write x2: X, Y)"
 
 [reg.PPUADDR]
 addr = 0x2006
 access = "W"
 evidence = "nes"
-groups = ["ppu"]
-context_groups = ["dma"]
 desc = "PPU VRAM address register (write x2: hi, lo)"
 
 [reg.PPUDATA]
 addr = 0x2007
 access = "RW"
 evidence = "nes"
-groups = ["ppu"]
 desc = "PPU VRAM data port"
 
 [reg.OAMDMA]
 addr = 0x4014
 access = "W_TRIG"
 evidence = "nes"
-groups = ["ppu", "dma"]
 desc = "OAM DMA page trigger ($xx00-$xxFF -> OAM)"
 
 [[sections]]

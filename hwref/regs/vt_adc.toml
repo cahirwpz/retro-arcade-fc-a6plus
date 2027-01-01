@@ -11,7 +11,6 @@ addr = 0x41B0
 access = "W"
 evidence = "dump"
 proof = ["R19", "R21"]
-groups = ["adc"]
 desc = "ADC setup 0 ($06 or $07; R19, R21; bit roles unknown)"
 
 [reg.VT_ADC_SETUP1]
@@ -19,14 +18,12 @@ addr = 0x41B1
 access = "W"
 evidence = "dump"
 proof = ["R21"]
-groups = ["adc"]
 desc = "ADC setup 1 (R21; role unknown)"
 
 [reg.VT_ADC_CHANNEL]
 addr = 0x41B2
 access = "W"
 evidence = "unconfirmed"
-groups = ["adc"]
 desc = "ADC input select candidate ($38, $39; R19, R21)"
 
 [reg.VT_ADC_CTRL]
@@ -34,7 +31,6 @@ addr = 0x41B7
 access = "RW"
 evidence = "dump"
 proof = ["R19", "R21"]
-groups = ["adc"]
 desc = "ADC start (W: $01 then $05), done flag (R; R19, R21)"
 fields = [
   { mask = 0b0000_0001, name = "VT_ADC_EN", desc = "bit 0: enable, written first" },
@@ -46,7 +42,6 @@ addr = 0x41B8
 access = "R"
 evidence = "dump"
 proof = ["R19"]
-groups = ["adc"]
 desc = "ADC result low (R19)"
 
 [reg.VT_ADC_RES_HI]
@@ -54,5 +49,4 @@ addr = 0x41B9
 access = "R"
 evidence = "dump"
 proof = ["R19", "R21"]
-groups = ["adc"]
 desc = "ADC result high, two's complement; EOR $80 gives 0-255 (R19, R21)"

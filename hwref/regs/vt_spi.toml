@@ -10,7 +10,6 @@ addr = 0x4214
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI flash write unlock/clock ($7A before erase; observed in dump)"
 
 [reg.VT_SPI_XIP_MODE]
@@ -18,7 +17,6 @@ addr = 0x4300
 access = "W"
 evidence = "dump"
 proof = ["R16", "R17"]
-groups = ["spi"]
 desc = "SPI XIP mode ($26/$2A XIP, $2D/$2E/$1E manual; observed in ROM)"
 fields = [
   { mask = 0xFF, format = "hex8", values = [
@@ -34,7 +32,6 @@ addr = 0x4301
 access = "W"
 evidence = "dump"
 proof = ["R17"]
-groups = ["spi"]
 desc = "SPI XIP manual TX opcode/data byte (observed in mask ROM)"
 
 [reg.VT_SPI_XIP_RX]
@@ -42,7 +39,6 @@ addr = 0x4302
 access = "RW"
 evidence = "dump"
 proof = ["R17"]
-groups = ["spi"]
 desc = "SPI XIP manual RX: any write clocks a byte in, then read it (observed in mask ROM)"
 
 [reg.VT_SPI_XIP_STAT]
@@ -50,7 +46,6 @@ addr = 0x4303
 access = "R"
 evidence = "dump"
 proof = ["R16", "R17"]
-groups = ["spi"]
 desc = "SPI XIP busy status (bit 0 polled; observed in mask ROM)"
 fields = [
   { mask = 0b0000_0001, name = "VT_XIP_BUSY", desc = "manual XIP SPI transfer busy" },
@@ -61,7 +56,6 @@ addr = 0x4304
 access = "W"
 evidence = "dump"
 proof = ["R16", "R17", "R18", "R20"]
-groups = ["spi"]
 desc = "SPI/boot control 4304 ($01 on boot; observed in dump)"
 
 [reg.VT_SPI_XIP_TRIG]
@@ -69,7 +63,6 @@ addr = 0x4305
 access = "W_TRIG"
 evidence = "dump"
 proof = ["R16", "R17"]
-groups = ["spi"]
 desc = "SPI XIP reload trigger ($01/$11; observed in mask ROM)"
 
 [reg.VT_SPI_XIP_ADDR0]
@@ -77,7 +70,6 @@ addr = 0x4306
 access = "W"
 evidence = "dump"
 proof = ["R17"]
-groups = ["spi"]
 desc = "XIP start address low ($00; mask ROM, inferred)"
 
 [reg.VT_SPI_XIP_ADDR1]
@@ -85,7 +77,6 @@ addr = 0x4307
 access = "W"
 evidence = "dump"
 proof = ["R17"]
-groups = ["spi"]
 desc = "XIP start address mid ($00; mask ROM, inferred)"
 
 [reg.VT_SPI_XIP_ADDR2]
@@ -93,7 +84,6 @@ addr = 0x4308
 access = "W"
 evidence = "dump"
 proof = ["R17"]
-groups = ["spi"]
 desc = "XIP start address high ($00; mask ROM, inferred)"
 
 [reg.VT_SPI_XIP_4309]
@@ -101,7 +91,6 @@ addr = 0x4309
 access = "W"
 evidence = "dump"
 proof = ["R17"]
-groups = ["spi"]
 desc = "$00 then $01, each followed by $4305 = $11 (mask ROM; role unknown)"
 
 [reg.VT_SPI_CTRL]
@@ -109,7 +98,6 @@ addr = 0x4350
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR CS/mode ($41 assert, $C1 deassert, $81 DMA; dump)"
 fields = [
   { mask = 0xFF, format = "hex8", values = [
@@ -124,7 +112,6 @@ addr = 0x4352
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR TX opcode/byte (06/D8/20/60/05/32; dump)"
 
 [reg.VT_SPI_RX]
@@ -132,7 +119,6 @@ addr = 0x4353
 access = "R"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR RX byte / RDSR readback (bit 0 WIP; dump)"
 fields = [
   { mask = 0b0000_0001, name = "VT_SPI_WIP", desc = "$4353 bit 0: flash Write-In-Progress" },
@@ -143,7 +129,6 @@ addr = 0x4354
 access = "R"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR transfer busy flag (bit 0 polled; dump)"
 fields = [
   { mask = 0b0000_0001, name = "VT_SPI_BUSY", desc = "$4354 bit 0: SPI byte transfer busy" },
@@ -154,7 +139,6 @@ addr = 0x4355
 access = "W_TRIG"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR DMA trigger ($09 = Quad Page Program; dump)"
 fields = [
   { mask = 0xFF, format = "hex8", values = [
@@ -167,7 +151,6 @@ addr = 0x4356
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR DMA 24-bit flash address low (dump)"
 
 [reg.VT_SPI_DMA_ADDR1]
@@ -175,7 +158,6 @@ addr = 0x4357
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR DMA 24-bit flash address mid (dump)"
 
 [reg.VT_SPI_DMA_ADDR2]
@@ -183,7 +165,6 @@ addr = 0x4358
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR DMA 24-bit flash address high (dump)"
 
 [reg.VT_SPI_BUS_MODE]
@@ -191,7 +172,6 @@ addr = 0x4359
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR mode/bus width ($21 1-bit, $20/$22 quad; dump)"
 
 [reg.VT_SPI_DMA_LEN_LO]
@@ -199,7 +179,6 @@ addr = 0x435C
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR DMA length low ($00; dump)"
 
 [reg.VT_SPI_DMA_LEN_HI]
@@ -207,7 +186,6 @@ addr = 0x435D
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR DMA length high ($01 = 256-byte page; dump)"
 
 [reg.VT_SPI_DMA_RAM_LO]
@@ -215,7 +193,6 @@ addr = 0x435E
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR DMA CPU RAM source address low (dump)"
 
 [reg.VT_SPI_DMA_RAM_HI]
@@ -223,7 +200,6 @@ addr = 0x435F
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI NOR DMA CPU RAM source address high (dump)"
 
 [reg.VT_SYS_4360]
@@ -231,7 +207,6 @@ addr = 0x4360
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI/boot control 4360 ($01 on menu boot; dump)"
 
 [reg.VT_SPI_WR_EN]
@@ -239,5 +214,4 @@ addr = 0x4363
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["spi"]
 desc = "SPI/flash write-enable mode bit 0 (dump)"

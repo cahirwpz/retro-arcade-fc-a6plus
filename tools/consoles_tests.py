@@ -289,11 +289,11 @@ class CliTests(unittest.TestCase):
             self.assertEqual(consoles.main(["regs", "roms"]), 1)
         self.assertIn("invalid register definitions", err.getvalue())
 
-    def test_regs_refuses_an_unknown_group(self) -> None:
+    def test_regs_refuses_an_unknown_module(self) -> None:
         err = io.StringIO()
         with redirect_stderr(err):
-            self.assertEqual(consoles.main(["regs", "roms", "--group", "nope"]), 1)
-        self.assertIn("unknown register group", err.getvalue())
+            self.assertEqual(consoles.main(["regs", "roms", "--module", "nope"]), 1)
+        self.assertIn("unknown register module", err.getvalue())
 
     def test_scan_refuses_empty_directory(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -337,15 +337,15 @@ class CliTests(unittest.TestCase):
             udir.mkdir()
             (udir / "unk.bin").write_bytes(b"\xff" * 65536)
 
-            # Video group uses board_swap's d1_d4 and skips unknown-swap board
+            # The video module uses board_swap's d1_d4 and skips unknown-swap board
             out = io.StringIO()
             with redirect_stdout(out):
                 rc = consoles.main(
                     [
                         "regs",
                         str(roms_dir),
-                        "--group",
-                        "video",
+                        "--module",
+                        "vt_video",
                         "--registry",
                         str(reg_path),
                     ]
@@ -366,14 +366,14 @@ class CliTests(unittest.TestCase):
             )
             self.assertTrue(by_id["board_unk"]["skipped"])
 
-            # SPU group scans unswapped even on d1_d4 and unknown boards
+            # The SPU module scans unswapped even on d1_d4 and unknown boards
             out = io.StringIO()
             with redirect_stdout(out):
                 rc = consoles.main(
                     [
                         "regs",
                         str(rom_path),
-                        "--group",
+                        "--module",
                         "spu",
                         "--registry",
                         str(reg_path),
@@ -427,23 +427,15 @@ class CliTests(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertIn("cannot mix CPU and SPU", err.getvalue())
 
-            # Custom --reg + --group conflict is refused
-            err = io.StringIO()
-            with redirect_stderr(err):
-                rc = consoles.main(
-                    [
-                        "regs",
-                        str(rom_path),
-                        "--group",
-                        "video",
-                        "--reg",
-                        "$201D",
-                        "--registry",
-                        str(reg_path),
-                    ]
-                )
-            self.assertEqual(rc, 1)
-            self.assertIn("not both", err.getvalue())
+            # --module and --reg add up, and overlaps count once
+            out = io.StringIO()
+            args = ["--module", "vt_alu", "--reg", "$201D", "--reg", "VT_EXT_VID2"]
+            args += ["--reg", "$4130", "--registry", str(reg_path)]
+            with redirect_stdout(out):
+                self.assertEqual(consoles.main(["regs", str(rom_path), *args]), 0)
+            both = json.loads(out.getvalue())
+            self.assertEqual(both["query"], ["vt_alu", "$201D", "VT_EXT_VID2", "$4130"])
+            self.assertEqual(list(both["boards"][0]["registers"]), ["$201D", "$201E"])
 
 
 class ViewTests(unittest.TestCase):

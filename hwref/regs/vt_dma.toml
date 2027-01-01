@@ -14,7 +14,6 @@ addr = 0x4024
 access = "W"
 evidence = "dump"
 proof = ["R16", "R19", "R20", "R21"]
-groups = ["dma"]
 desc = "VT36x DMA source low byte (write after $4034, which reloads it; R1, R14)"
 
 [reg.VT_DMA_CTRL]
@@ -22,7 +21,6 @@ addr = 0x4034
 access = "W"
 evidence = "dump"
 proof = ["R16", "R18", "R19", "R20", "R21"]
-groups = ["dma"]
 desc = "VT02+/VT36x DMA target (b0), length (b3-1), source b7-4 (dump, R1, R3, R13, R14)"
 note = [
   "VRAM DMA writes from the last $2006 address and steps it by 1 or 32 (PPUCTRL b2).",
@@ -51,7 +49,6 @@ addr = 0x412D
 access = "W"
 evidence = "dump"
 proof = ["R16", "R19", "R20", "R21"]
-groups = ["dma"]
 desc = "VT36x DMA extension control ($03 R19-R21, $02 R16, $00 off; $00 zeroes $4024 in R14)"
 note = "R19-R21 set $03 for VRAM and OAM DMA. R16 and R18 set $02 for VRAM DMA only."
 fields = [
@@ -67,5 +64,4 @@ addr = 0x4201
 access = "W_TRIG"
 evidence = "emulator"
 proof = ["R1", "R14"]
-groups = ["dma"]
 desc = "VT369 512-byte OAM DMA page (R1, R14); source high byte on a VT389 (vt389, R21)"

@@ -10,7 +10,6 @@ addr = 0x4180
 access = "W"
 evidence = "dump"
 proof = ["R17"]
-groups = ["i2c"]
 desc = "hardware I2C slave address ($A1 = 24C16 read; observed in ROM)"
 
 [reg.VT_I2C_CTRL]
@@ -18,7 +17,6 @@ addr = 0x4181
 access = "W"
 evidence = "dump"
 proof = ["R17"]
-groups = ["i2c"]
 desc = "hardware I2C control ($01; observed in mask ROM)"
 
 [reg.VT_I2C_SUB_LO]
@@ -26,7 +24,6 @@ addr = 0x4182
 access = "W"
 evidence = "dump"
 proof = ["R17"]
-groups = ["i2c"]
 desc = "hardware I2C byte offset low (observed in mask ROM)"
 
 [reg.VT_I2C_SUB_HI]
@@ -34,7 +31,6 @@ addr = 0x4183
 access = "W"
 evidence = "dump"
 proof = ["R17"]
-groups = ["i2c"]
 desc = "hardware I2C byte offset high (observed in mask ROM)"
 
 [reg.VT_I2C_DATA]
@@ -42,7 +38,6 @@ addr = 0x4184
 access = "RW"
 evidence = "dump"
 proof = ["R17"]
-groups = ["i2c"]
 desc = "hardware I2C trigger write / data read (observed in ROM)"
 
 [reg.VT_I2C_STAT]
@@ -50,7 +45,6 @@ addr = 0x4185
 access = "R"
 evidence = "dump"
 proof = ["R17"]
-groups = ["i2c"]
 desc = "hardware I2C status (bit 0 NACK, bit 1 done; observed in ROM)"
 fields = [
   { mask = 0b0000_0001, name = "VT_I2C_NACK", desc = "slave NACK observed" },

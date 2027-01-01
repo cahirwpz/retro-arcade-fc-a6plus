@@ -43,7 +43,6 @@ addr = 0x4000
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 use_fields = ["sq_vol"]
 desc = "APU pulse 1 duty/halt/volume (observed in flash games)"
 
@@ -52,7 +51,6 @@ addr = 0x4001
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 use_fields = ["sq_sweep"]
 desc = "APU pulse 1 sweep (observed in flash games)"
 
@@ -61,7 +59,6 @@ addr = 0x4002
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 desc = "APU pulse 1 timer low (observed in flash games)"
 
 [reg.APU_SQ1_HI]
@@ -69,7 +66,6 @@ addr = 0x4003
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 use_fields = ["timer_hi"]
 desc = "APU pulse 1 timer high / length (observed in flash games)"
 
@@ -77,7 +73,6 @@ desc = "APU pulse 1 timer high / length (observed in flash games)"
 addr = 0x4004
 access = "W"
 evidence = "nes"
-groups = ["apu"]
 use_fields = ["sq_vol"]
 desc = "APU pulse 2 duty/halt/volume"
 
@@ -85,7 +80,6 @@ desc = "APU pulse 2 duty/halt/volume"
 addr = 0x4005
 access = "W"
 evidence = "nes"
-groups = ["apu"]
 use_fields = ["sq_sweep"]
 desc = "APU pulse 2 sweep"
 
@@ -93,14 +87,12 @@ desc = "APU pulse 2 sweep"
 addr = 0x4006
 access = "W"
 evidence = "nes"
-groups = ["apu"]
 desc = "APU pulse 2 timer low"
 
 [reg.APU_SQ2_HI]
 addr = 0x4007
 access = "W"
 evidence = "nes"
-groups = ["apu"]
 use_fields = ["timer_hi"]
 desc = "APU pulse 2 timer high / length"
 
@@ -109,7 +101,6 @@ addr = 0x4008
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 desc = "APU triangle linear counter (observed in flash games)"
 fields = [
   { mask = 0b1000_0000, name = "TRI_HALT", desc = "length counter halt / linear counter control" },
@@ -121,7 +112,6 @@ addr = 0x400A
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 desc = "APU triangle timer low (observed in flash games)"
 
 [reg.APU_TRI_HI]
@@ -129,7 +119,6 @@ addr = 0x400B
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 use_fields = ["timer_hi"]
 desc = "APU triangle timer high / length (observed in flash games)"
 
@@ -138,7 +127,6 @@ addr = 0x400C
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 use_fields = ["sq_vol"]
 desc = "APU noise halt/volume (observed in flash games)"
 
@@ -147,7 +135,6 @@ addr = 0x400E
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 desc = "APU noise mode/period (observed in flash games)"
 fields = [
   { mask = 0b1000_0000, name = "NOISE_PERIODIC", desc = "short 93-step periodic noise mode" },
@@ -159,7 +146,6 @@ addr = 0x400F
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 use_fields = ["timer_hi"]
 desc = "APU noise length counter (observed in flash games)"
 
@@ -167,7 +153,6 @@ desc = "APU noise length counter (observed in flash games)"
 addr = 0x4010
 access = "W"
 evidence = "nes"
-groups = ["apu"]
 desc = "APU DMC IRQ, loop, rate"
 fields = [
   { mask = 0b1000_0000, name = "DMC_IRQ", desc = "assert IRQ when sample completes" },
@@ -180,7 +165,6 @@ addr = 0x4011
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 desc = "APU DMC 7-bit direct load (observed in flash games)"
 fields = [
   { mask = 0b0111_1111, mask_name = "DMC_RAW_MASK", desc = "7-bit DAC direct load (bits 6-0)" },
@@ -191,7 +175,6 @@ addr = 0x4012
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 desc = "APU DMC sample address ($C000 + $40*n; flash games)"
 
 [reg.APU_DMC_LEN]
@@ -199,14 +182,12 @@ addr = 0x4013
 access = "W"
 evidence = "dump"
 proof = ["R16"]
-groups = ["apu"]
 desc = "APU DMC sample length ($10*n + 1; flash games)"
 
 [reg.APU_STATUS]
 addr = 0x4015
 access = "RW"
 evidence = "nes"
-groups = ["apu"]
 desc = "APU channel enable (W) / status and IRQ flags (R)"
 fields = [
   { mask = 0b1000_0000, name = "APU_DMC_IRQ", desc = "R: DMC IRQ flag active" },
@@ -222,14 +203,12 @@ fields = [
 addr = 0x4016
 access = "RW"
 evidence = "nes"
-groups = ["apu"]
 desc = "controller 1 strobe (W) / serial data (R)"
 
 [reg.JOY2_FRAME]
 addr = 0x4017
 access = "RW"
 evidence = "nes"
-groups = ["apu"]
 desc = "APU frame counter (W) / controller 2 data (R)"
 fields = [
   { mask = 0b1000_0000, name = "FRAME_5STEP", desc = "5-step APU frame sequencer" },

@@ -56,7 +56,6 @@ test:
 docs-check:
 	$(PYTHON) checks/cogload.py $(DOCS)
 	$(PYTHON) checks/links.py $(DOCS)
-	$(PYTHON) tools/consoles.py validate
 	$(PYTHON) tools/hwref.py check
 
 check: docs-check test verify-rom

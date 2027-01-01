@@ -13,11 +13,11 @@ Use this workflow to build persistent knowledge across sessions.
 ## Steps
 
 1. Read [docs/README.md](../../../docs/README.md), [disasm/README.md](../../../disasm/README.md) and `hwref/` first.
-2. Render mapped segments once with `vt369 disasm`, then read or grep `build/disasm/*.s`.
+2. Render mapped segments once with `tools/disasm.py DUMP --all`, then read or grep `build/disasm/*.s`.
 3. Inspect `Lxxxx` targets, RAM buffers and registers without ad-hoc binary scripts.
 4. Track active `VT_BASE_LO`/`HI` (8 KiB units) and the window size in `VT_PRG_CTRL`
    before mapping bank numbers.
-5. Run `vt369 disasm <dump> --all --lint` to flag misaligned labels and inline data.
+5. Look for `.byte` lines inside code; they mean a wrong range or label.
 6. Cross-check `$20xx` and `$4xxx` registers against [references](../../../docs/references.md).
 7. Keep VT369 behavior distinct from NES and VT03 until verified.
 
@@ -27,10 +27,9 @@ Check both direct and indexed 6502 writes (`abs`, `abs,X`, `abs,Y`) before
 claiming a register is unused. Confirm raw hits are real code, not tile
 or table bytes.
 
-Use `consoles.py regs` (supports `--reg NAME`
-and bitmask decoding) and `tools/hwref.py decode` to inspect register values.
-Use `vt369 disasm --offset` (auto-reading `opcode_swap`, or `--cpu vt3xx_spu`
-for SPU code) before adding a `.info` map.
+Start a new dump with `tools/survey.py` and its views.
+Name register values with `tools/hwref.py decode`.
+Use `tools/disasm.py --offset` (or `--cpu vt3xx_spu` for SPU code) before adding a `.info` map.
 
 ## Promoting findings
 
@@ -55,4 +54,4 @@ Keep an inline `;` comment on every `disasm/*/*.inc` equate; avoid duplicate
 labels across `*.inc` and `*.info`.
 
 After editing `hwref/` or maps, run `python3 tools/hwref.py generate`,
-re-render with `vt369 disasm --lint`, then run `make check` and `pre-commit`.
+re-render with `tools/disasm.py --all`, then run `make check` and `pre-commit`.

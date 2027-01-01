@@ -37,6 +37,6 @@ It drives LCDC, direct NTRAM/CGRAM, hardware UART, SD/MMC and SPI XIP DMA.
 Live probing dumped the 4 KiB `VT_ONDIE_ROM` (Fletcher-16 `0x0B86`), confirming VT369 silicon.
 It holds the [boot ROM](../../boot-rom.md) and the [SPU ROM](../../spu-rom.md).
 
-An anti-clone I²C IC (`$E0/$E1`) sits on Port B bits 6–7 ([regs/vt_gpio.inc](../../../src/inc/regs/vt_gpio.inc); verified on hardware).
+An anti-clone I²C IC (`$E0/$E1`) sits on Port B bits 6–7 ([vt_gpio.toml](../../../hwref/regs/vt_gpio.toml); verified on hardware).
 Regs `$08`/`$09` return `"MCS"`/`"DYS"`, and reg `$C1` loads 60 bytes of 6502 I/O wrappers to `$0106–$0141`.
 For specimen LCD and flash comparisons, see [panel](panel.md) and [firmware](firmware.md).

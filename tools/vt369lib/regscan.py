@@ -1,6 +1,6 @@
 """Interpret straight-line code in ROM dumps as hardware register accesses.
 
-consoles.py builds its masks, tuples, sequence and unlisted views on these blocks.
+tools/survey.py builds its views on these blocks.
 A block starts at an absolute I/O access and ends at the first branch, return or
 unknown opcode. A single image may mix opcode encodings, so callers can scan several.
 Instruction decoding lives in opcodes.py.

@@ -1,13 +1,6 @@
-schema_version = 2
-module = "vt_video"
 bus = "cpu"
 header = [
   "VT02+/VT36x extended PPU, CHR banking, sprite, and direct-window definitions.",
-  "Facts citing only R1/R14 are emulator models, unconfirmed on the console.",
-]
-regs_header = [
-  "VT02+/VT36x extended PPU, CHR banking, and sprite register addresses ($2008-$2030, $2050-$2051).",
-  "External references (R1 MAME, R3 NESdev, R13 VRT VT18, R14 NRS) live in docs/references.md.",
   "Facts citing only R1/R14 are emulator models, unconfirmed on the console.",
 ]
 

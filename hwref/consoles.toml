@@ -1,0 +1,108 @@
+# Consoles whose firmware we have as a dump, by MAME set name.
+# hwref/sources.toml lists their dumps, and MAME (R1) knows many more consoles.
+# tools/vt369lib/hwdb.py checks this file.
+#
+# soc: vt369, or a related chip: vt389 or vt4ffx.
+# opcode_swap: data bits exchanged in main-CPU opcodes, as in tools/vt369lib/opcodes.py.
+# internal_rom: on-die ROM revision, unknown without a dump of it.
+# evidence: strongest grounds for the entry; docs/references.md explains the labels.
+
+[240in1ar]
+soc = "vt369"
+opcode_swap = "d1_d4"
+flash_bus = "parallel"
+sd_slot = false
+protection_ic = false
+internal_rom = "unknown"
+evidence = "dump"
+note = "Parallel-ROM D1/D4 opcode-swapped board; dump confirms genuine VT369 SPU ($4162/$28xx/$21xx), ALU ($413x), VRAM DMA and extended video."
+
+[36pcase]
+soc = "vt369"
+opcode_swap = "d1_d4"
+flash_bus = "spi"
+sd_slot = false
+protection_ic = true
+internal_rom = "vt369_std"
+evidence = "dump"
+note = "D1/D4 opcode-swapped VT369 with 8-pin protection IC and standard internal ROM; uses both VT369 SPU ($4162/$28xx/$21xx) and $4FF0-$4FFA LCD init."
+
+[a6plus]
+soc = "vt369"
+opcode_swap = "none"
+flash_bus = "spi"
+sd_slot = true
+protection_ic = true
+internal_rom = "vt369_otp"
+evidence = "observed"
+note = "Verified on live hardware; FAT16/32 /GAMES boot stages into SPI NOR 0x100000; 4 KiB on-die ROM shares 2 KiB SPU ROM and adds SD/24C16 boot ROM."
+
+[denv150]
+soc = "vt369"
+opcode_swap = "none"
+flash_bus = "spi"
+sd_slot = false
+protection_ic = false
+internal_rom = "unknown"
+evidence = "dump"
+note = "Physical 16 MiB dump (upper 8 MiB blank 0xFF); firmware actively boots VT369 SPU ($4162 $0D) and embeds custom SPU code."
+
+[gb50_150]
+soc = "vt369"
+opcode_swap = "none"
+flash_bus = "spi"
+sd_slot = true
+protection_ic = false
+internal_rom = "unknown"
+evidence = "dump"
+note = "QSPI flash plus SD-card loader staging into 0x800000; PCB marked 389 while firmware prints VT369 and drives VT369 SPU, VRAM DMA, SDHC and UART."
+
+[gbox2020]
+soc = "vt4ffx"
+opcode_swap = "d6_d7_d1_d2"
+flash_bus = "parallel"
+sd_slot = false
+protection_ic = false
+internal_rom = "none"
+evidence = "dump"
+note = "VT4FFX SoC (not VT369): $4FFx LCD/ctrl registers with D6/D7+D1/D2 opcode swap; no VT369 SPU, OneBus or VRAM DMA observed."
+
+[hkb502]
+soc = "vt369"
+opcode_swap = "none"
+flash_bus = "spi"
+sd_slot = false
+protection_ic = false
+internal_rom = "vt369_std"
+evidence = "dump"
+note = "Minimal SPI VT369 multicart; ships with standard 4 KiB VT369 internal ROM."
+
+[lpgm240]
+soc = "vt369"
+opcode_swap = "d5_d6"
+flash_bus = "spi"
+sd_slot = false
+protection_ic = false
+internal_rom = "vt369_swap_d5_d6"
+evidence = "dump"
+note = "D5/D6 opcode-swapped VT369; ships with D5/D6-swapped boot ROM and unswapped 2 KiB SPU ROM."
+
+[rtvgc300]
+soc = "vt389"
+opcode_swap = "none"
+flash_bus = "parallel"
+sd_slot = false
+protection_ic = false
+internal_rom = "vt369_std"
+evidence = "dump"
+note = "PCB marked GB-NO13-Main-VT389-2; high-res interlaced menu; main dump confirms VT369 SPU ($4162/$28xx/$21xx), ALU ($413x), VRAM DMA, UART and LCDC (bundled MAME internal.bin is unverified)."
+
+[unk128vt]
+soc = "vt369"
+opcode_swap = "none"
+flash_bus = "spi"
+sd_slot = false
+protection_ic = false
+internal_rom = "unknown"
+evidence = "dump"
+note = "PCB marked GC31-369-20210702-V2; minimal SPI VT369 firmware matching hkb502 register profile."

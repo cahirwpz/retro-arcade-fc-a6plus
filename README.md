@@ -28,7 +28,7 @@ We reverse-engineer firmware and probe live hardware to build an evidence-backed
 ## Supported boards
 
 Reusable VT369 SoC docs live in `docs/`; board-specific notes live under `docs/boards/`.
-Only 2 of 100 audited consoles have a TF slot; the rest need a SPI flasher.
+Only 2 of the 100 consoles in MAME have a TF slot; others need a flasher.
 
 **Table 1.** Board profiles and console registry status
 
@@ -36,14 +36,14 @@ Only 2 of 100 audited consoles have a TF slot; the rest need a SPI flasher.
 | --- | --- | --- | --- |
 | `a6plus` (A6Plus) | 8 MiB SPI + TF `/GAMES` | [docs](docs/boards/a6plus/hardware.md), [maps](disasm/README.md) | Verified on one specimen |
 | `gb50_150` (GB-50) | 16 MiB QSPI + TF `/GAMES` | [docs](docs/boards/gb50_150/hardware.md), [maps](disasm/README.md) | Reference dump only |
-| Other VT369/VT36x | SPI or parallel flash | [consoles.json](docs/consoles.json) | 100 MAME sets audited |
+| Other VT369/VT36x | SPI or parallel flash | [consoles.toml](hwref/consoles.toml) | Eight more dumps studied |
 
 ## Start here
 
 New to this repository? Pick your starting track:
 
 - **Build homebrew:** install the toolchain ([Host setup](setup/README.md)), then read [docs](docs/README.md) and [ROM templates](src/README.md).
-- **Reverse-engineer a board:** explore the [console registry](docs/consoles.json), [disassembly maps](disasm/README.md) and [host tools](tools/README.md).
+- **Reverse-engineer a board:** explore the [dumped consoles](hwref/consoles.toml), [disassembly maps](disasm/README.md) and [host tools](tools/README.md).
 - **Help prove real silicon:** run our test ROM ([src](src/README.md)) or pick an open probe in [todo](docs/todo.md).
 - **Repository rules:** see [Working rules](AGENTS.md) for evidence labels and contribution boundaries.
 

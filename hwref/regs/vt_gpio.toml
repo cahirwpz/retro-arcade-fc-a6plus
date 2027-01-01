@@ -1,18 +1,13 @@
-schema_version = 2
-module = "vt_gpio"
 bus = "cpu"
 header = [
   "VT36x GPIO Ports A-F and pin-mux register addresses and bit definitions.",
-  "Logical LCD assignments live in docs/boards/a6plus/panel.md.",
-]
-regs_header = [
-  "VT36x GPIO Ports A-F and pin-mux register addresses ($4144-$415E, $41E4-$41EB).",
   "Every port has the same four registers (R14; matches the dump and live I2C):",
   "  +0 DIR   1 = output",
   "  +1 PULL  pull/mode control",
   "  +2 LATCH output latch, read back as written; never shows an input level",
   "  +3 PIN   R: pin level on inputs, latch on outputs; W: changes output bits only",
   "Ports P0 ($4140, mux $4154) and P5 ($41E0, mux $4159) have no A6Plus use (R14, R18-R23).",
+  "Logical LCD assignments live in docs/boards/a6plus/panel.md.",
 ]
 
 [shared_fields.port_a]

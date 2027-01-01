@@ -7,7 +7,7 @@ Each `.info` file defines one segment: its file offset, size and CPU address.
 The header comment says what it contains. Print the segments of a board with:
 
 ```sh
-vt369 disasm --board a6plus --list
+python3 tools/disasm.py --board a6plus --list
 ```
 
 ## Shared VT369 on-die ROM (`disasm/vt369/`)
@@ -29,12 +29,11 @@ Use `CPU "6502_plain"` for plain code on a board with an opcode swap.
 
 ## Usage
 
-Render listings via [vt369 disasm](../tools/README.md#disassembly) (`--board` auto-detects known dumps):
+[disasm.py](../tools/README.md#disassembly) recognizes our dumps and writes to `build/disasm/`:
 
 ```sh
-vt369 disasm roms/a6plus/w25q64jv.u3 --all --output-dir build/disasm/a6plus
-vt369 disasm roms/gb50_150/w25q128jvsiq.bin --all --output-dir build/disasm/gb50_150
-vt369 disasm roms/a6plus/vt369_mask.bin --all --output-dir build/disasm/vt369
+python3 tools/disasm.py roms/a6plus/w25q64jv.u3 --all
+python3 tools/disasm.py roms/a6plus/vt369_mask.bin --all
 ```
 
 Every `*.inc` equate line requires an inline `;` comment for pinned `da65`.

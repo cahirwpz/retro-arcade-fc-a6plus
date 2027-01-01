@@ -1,9 +1,8 @@
 ; Main-CPU view of the VT369 sound CPU (vt3xx_spu): mailbox bits for the stock SPU ROM.
-; memory.inc holds the shared RAM window, vector slots, mailbox and entry points.
+; vt369.inc holds the shared RAM window, vector slots, mailbox and entry points.
 ; See docs/spu.md for bus isolation and docs/spu-rom.md for the mailbox.
 
-.include "vt_sys.inc"
-.include "memory.inc"
+.include "vt369.inc"
 
 ; --- Stock SPU ROM mailbox bits (software convention, not hardware) ---
 VT_SPU_CH0_MASK   = %00000001   ; stock ROM mailbox channel 0 bit

@@ -1,7 +1,7 @@
 # Main CPU extensions
 
 VT369 main-CPU features beyond a standard 2A03: 3× clock speed, hardware multiply/divide and region flags.
-Register definitions live in [vt_sys.toml](../hwref/regs/vt_sys.toml) and [vt_alu.toml](../hwref/regs/vt_alu.toml) ([vt_sys.inc](../src/inc/vt_sys.inc), [vt_alu.inc](../src/inc/vt_alu.inc)).
+Register definitions live in [vt_sys.toml](../hwref/regs/vt_sys.toml) and [vt_alu.toml](../hwref/regs/vt_alu.toml).
 
 ## 3× CPU clock (`CPU5M`)
 

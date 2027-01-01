@@ -1,5 +1,3 @@
-schema_version = 2
-module = "vt_uart"
 bus = "cpu"
 header = [
   "VT369 debug UART registers ($4198-$419D; TX on Port A bit 7).",

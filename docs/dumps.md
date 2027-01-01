@@ -7,7 +7,7 @@ R17 comes from the owner's console.
 The rest match hashes in the MAME driver ([R1](references.md#sources), 2026-12-31).
 
 [sources.toml](../hwref/sources.toml) lists each dump with its R-number, board and hash.
-Add each new dump there before you cite it; its board must be in [consoles.json](consoles.json).
+Add each new dump there before you cite it; its board must be in [consoles.toml](../hwref/consoles.toml).
 
 ## What to record
 

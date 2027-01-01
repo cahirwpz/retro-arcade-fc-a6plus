@@ -1,15 +1,7 @@
 ; Shared equates, zero-page/RAM symbols, and cross-module declarations
 ; for the A6Plus VT369 interactive feature tester ROM.
 
-.include "memory.inc"
-.include "ppu.inc"
-.include "apu.inc"
-.include "mmc3.inc"
-.include "vt_video.inc"
-.include "vt_banking.inc"
-.include "vt_dma.inc"
-.include "vt_alu.inc"
-.include "vt_sys.inc"
+.include "vt369.inc"
 .include "vt_spu.inc"
 .include "console.inc"
 

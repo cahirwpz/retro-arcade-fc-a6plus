@@ -2,7 +2,7 @@
 
 Known `VT_PPU_MODE1` and `VT_EXT_VID0–2` combinations from [dumps](dumps.md), as starting points for tests.
 See [video](video.md) for what each mode means and [vt_video.toml](../hwref/regs/vt_video.toml) for the bits.
-Decode any value with `hwref.py decode` ([tools](../tools/README.md#hardware-registers)).
+Decode any value with `hwref.py decode` ([tools](../tools/README.md#hardware-reference)).
 
 **Table 1.** Video modes in reference dumps
 

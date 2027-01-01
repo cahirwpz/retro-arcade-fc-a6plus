@@ -1,11 +1,6 @@
-schema_version = 2
-module = "apu"
 bus = "cpu"
 header = [
   "Standard NES 2A03 APU and controller register addresses and bit definitions.",
-]
-regs_header = [
-  "Standard NES 2A03 APU and controller register addresses ($4000-$4013, $4015-$4017).",
 ]
 
 [shared_fields.sq_vol]

@@ -2,7 +2,6 @@
 
 How to update nametables, palettes and OAM faster than standard NES `PPUADDR`/`PPUDATA` loops.
 Register definitions live in [vt_dma.toml](../hwref/regs/vt_dma.toml) and [vt_video.toml](../hwref/regs/vt_video.toml).
-Generated `ca65` headers live in [vt_dma.inc](../src/inc/vt_dma.inc) and [vt_video.inc](../src/inc/vt_video.inc).
 
 ## Direct CPU-mapped PPU windows
 

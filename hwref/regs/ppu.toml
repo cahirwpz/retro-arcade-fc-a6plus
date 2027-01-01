@@ -1,11 +1,6 @@
-schema_version = 2
-module = "ppu"
 bus = "cpu"
 header = [
   "Standard NES 2C02 PPU register addresses, bits, PPU memory map, and OAM constants.",
-]
-regs_header = [
-  "Standard NES 2C02 PPU and OAM DMA register addresses ($2000-$2007, $4014).",
 ]
 
 [reg.PPUCTRL]
@@ -96,7 +91,7 @@ evidence = "nes"
 desc = "OAM DMA page trigger ($xx00-$xxFF -> OAM)"
 
 [[sections]]
-title = "PPU table sizes (addresses: memory.inc)"
+title = "PPU table sizes (addresses: memory.toml)"
 consts = [
   { name = "PATTERN_SIZE", value = 0x1000, format = "hex16", desc = "4 KiB per pattern table" },
   { name = "TILE_SIZE", value = 8, format = "dec", desc = "pixels per tile side" },

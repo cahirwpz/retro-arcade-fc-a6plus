@@ -1,10 +1,7 @@
-; Generated from hwref/regs/spu.toml by tools/hwref.py — do not edit.
-; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
-; VT369 sound CPU (vt3xx_spu) MMIO addresses, visible to the SPU only.
-; Include through ../spu_hw.inc, which adds the bits, memory map and opcode macros.
-; Every 16-bit port below puts its HIGH byte at the lower address.
-; Facts citing only R1/R14 are emulator models, unconfirmed on the console.
+; Generated from hwref/ by tools/hwref.py; do not edit.
+; Register addresses of the SPU bus, for da65.
 
+; --- Registers ---
 SPU_TMR_LO        = $2100 ; 16-bit sample timer reload low (65536 - N clocks at 10.74 MHz; R1, R14)
 SPU_TMR_HI        = $2101 ; 16-bit sample timer reload high
 SPU_TMR_CTRL      = $2102 ; timer control (b0 enable, b1 IRQ enable)

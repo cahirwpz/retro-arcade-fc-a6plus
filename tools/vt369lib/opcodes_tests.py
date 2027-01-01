@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vt369lib import disasm, opcodes
+import disasm
+from vt369lib import opcodes
 
 # How da65 writes the operand of each addressing mode, with N for a number
 DA65_OPERANDS = {"imp": "", "acc": "a", "imm": "#N", "ind": "(N)"}

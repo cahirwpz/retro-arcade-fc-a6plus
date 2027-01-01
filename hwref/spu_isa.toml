@@ -1,11 +1,9 @@
 # Instructions that the VT369 sound CPU (vt3xx_spu) adds to the 6502.
-# tools/vt369lib/spuisa.py checks this file, generates the ca65 macros in
-# src/inc/spu_isa.inc and gives the disassembler its SPU opcodes.
+# tools/hwref.py makes ca65 macros of them, and the disassembler decodes them.
 #
 # op: opcode, mode (operand form, which also sets the length), desc, note,
 #   sets (register that gets a new value: a, x or y),
-#   evidence, proof and downgrade as in checks/evidence.py.
-schema_version = 2
+#   evidence and proof (docs/references.md).
 
 [op.spu_bra]
 opcode = 0x80

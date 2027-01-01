@@ -1,6 +1,7 @@
-; Generated from hwref/regs/*.toml by tools/hwref.py — do not edit.
-; Aggregate main-CPU register addresses for da65 ASMINC.
+; Generated from hwref/ by tools/hwref.py; do not edit.
+; Register addresses of the CPU bus, for da65.
 
+; --- Registers ---
 PPUCTRL            = $2000 ; PPU control register (NMI enable, sprite/BG tables)
 PPUMASK            = $2001 ; PPU mask register (rendering enable, emphasis)
 PPUSTATUS          = $2002 ; PPU status register (bit 7 vblank; clears latch)

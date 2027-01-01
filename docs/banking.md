@@ -2,7 +2,6 @@
 
 How the VT369 layers outer flash bases, OneBus banking, MMC3 forwarding and CHR windows.
 Register definitions live in [vt_banking.toml](../hwref/regs/vt_banking.toml), [mmc3.toml](../hwref/regs/mmc3.toml) and [vt_video.toml](../hwref/regs/vt_video.toml).
-Generated `ca65` headers live in [vt_banking.inc](../src/inc/vt_banking.inc), [mmc3.inc](../src/inc/mmc3.inc) and [vt_video.inc](../src/inc/vt_video.inc).
 
 ## Layered PRG and CHR model
 

@@ -1,16 +1,7 @@
 ; Shared equates, zero-page/RAM symbols, and cross-module declarations
 ; for the A6Plus VT369 probe, 4 KiB mask ROM, and 8 MiB SPI NOR dumper ROM.
 
-.include "ppu.inc"
-.include "apu.inc"
-.include "mmc3.inc"
-.include "vt_video.inc"
-.include "vt_banking.inc"
-.include "vt_dma.inc"
-.include "vt_sys.inc"
-.include "vt_gpio.inc"
-.include "vt_sd.inc"
-.include "vt_spi.inc"
+.include "vt369.inc"
 .include "console.inc"
 
 ; Zero page (defined in main.s)

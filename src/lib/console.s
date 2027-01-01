@@ -1,7 +1,6 @@
 ; Shared PPU text rendering, vblank wait, and joypad polling helpers.
 
-.include "ppu.inc"
-.include "apu.inc"
+.include "vt369.inc"
 .include "console.inc"
 
 .segment "CODE"

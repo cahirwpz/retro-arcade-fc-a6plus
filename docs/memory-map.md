@@ -1,70 +1,32 @@
 # CPU, PPU and SPU memory map
 
 Address-space layout of the VT369 beyond standard NES regions.
-The tables come from [memory.toml](../hwref/memory.toml); edit that and run `make hwref`.
-`src/inc/memory.inc` defines the same names for code ([evidence labels](references.md#evidence)).
+[memory.toml](../hwref/memory.toml) lists every region with its range and [evidence](references.md#evidence).
+`src/inc/vt369.inc` and `src/inc/spu_hw.inc` define the same names for code.
 
-## Main CPU memory map
+## Main CPU
 
-<!-- begin generated from hwref/memory.toml: cpu -->
+The NES layout stays, and the VT369 fills its gaps:
 
-**Table 1.** Main CPU address space
+- **RAM:** `VT_RAM` is 4 KiB where the NES mirrors 2 KiB.
+- **On-die ROM:** `VT_ONDIE_ROM` follows it, with an [SPU](spu-rom.md) half and a [boot](boot-rom.md) half.
+- **Registers:** Extended [PPU](video.md) registers follow the NES ones.
+  [DMA](vram.md), [banking](banking.md), system and [storage](sd-dma.md) registers follow the APU.
+- **Shared RAM:** `VT_SPU_RAM` is the mailbox to the [SPU](spu.md).
+- **Windows:** `VT_WIN_NTRAM`, `VT_WIN_CGRAM` and `VT_WIN_OAM` reach [video memory](vram.md) without `PPUADDR`.
+- **Cartridge space:** `VT_WRAM` can also show a [ROM bank](banking.md), and `PRG_ROM` has four 8 KiB banks.
 
-| Range | Name | Role | Evidence |
-| --- | --- | --- | --- |
-| `$0000–$0FFF` | `VT_RAM` | 4 KiB internal RAM (the NES has the first 2 KiB) | Observed on hardware |
-| `$1000–$1FFF` | `VT_ONDIE_ROM` | 4 KiB on-die ROM ([SPU](spu-rom.md) + [boot](boot-rom.md)) | Observed on hardware |
-| `$2000–$2007` | `PPU_REGS` | RP2C02-compatible PPU registers | Observed on hardware |
-| `$2008–$207F` | `VT_PPU_REGS` | Extended [PPU](video.md), CHR [banking](banking.md) and LCDC | Dump; R16 |
-| `$2100–$2103` | `VT_SPU_PORTS` | Main-CPU SPU port, role unknown | Dump; R19, R20, R21, R22 |
-| `$3000–$3FFF` | `VT_WIN_NTRAM` | Direct window to PPU nametable RAM ([vram](vram.md)) | Dump; R16, R19 |
-| `$4000–$401F` | `APU_REGS` | RP2A03 APU, OAM DMA and pads | Observed on hardware |
-| `$4020–$403F` | `VT_DMA_REGS` | [VT DMA](vram.md); VT03 second APU removed | Dump; R16 |
-| `$4100–$41FF` | `VT_SYS_REGS` | [Banking](banking.md), [CPU](cpu.md), GPIO, I²C, [UART](uart.md), [ADC and serial](peripherals.md) | Dump; R16; partly observed |
-| `$4200–$43FF` | `VT_STORAGE_REGS` | [SD/MMC](sd-dma.md) and SPI NOR controllers | Dump; R16; SD part observed |
-| `$4800–$4FFF` | `VT_SPU_RAM` | 2 KiB RAM shared with the [SPU](spu.md) | Observed on hardware |
-| `$5000–$53FF` | `VT_WIN_CGRAM` | Direct window to RGB555 palette RAM ([video](video.md)) | Dump; R16 |
-| `$5800–$59FF` | `VT_WIN_OAM` | 512-byte OAM window, write-only ([vram](vram.md)) | Emulator; R14; a VT389 has it (R21) |
-| `$6000–$7FFF` | `VT_WRAM` | 8 KiB WRAM, or a [ROM bank](banking.md) | Observed on hardware; ROM bank: R19-R22 |
-| `$8000–$FFFF` | `PRG_ROM` | 4×8 KiB PRG ROM; MMC3 writes forward ([banking](banking.md)) | Observed on hardware |
+## PPU
 
-<!-- end generated from hwref/memory.toml: cpu -->
+Pattern tables, nametables and the 2bpp palette stay where the NES has them.
+Extended modes use `PPU_CGRAM` for 512 RGB555 [colours](video.md), which overlaps the NES palette.
+The split palette puts low and high colour bytes in `PPU_SPLIT_PAL_LO` and `PPU_SPLIT_PAL_HI`.
 
-## PPU memory map
+## SPU
 
-<!-- begin generated from hwref/memory.toml: ppu -->
-
-**Table 2.** PPU address space
-
-| Range | Name | Role | Evidence |
-| --- | --- | --- | --- |
-| `$0000–$1FFF` | `PPU_PATTERN` | Pattern tables, planes 0-1 in all modes | Observed on hardware; 2bpp |
-| `$2000–$2FFF` | `PPU_NTRAM` | 2 KiB nametable RAM, selectable mirroring | Observed on hardware; 2bpp |
-| `$3C00–$3FFF` | `PPU_CGRAM` | 512 RGB555 colours in extended modes | Dump; R19, R20, R21 |
-| `$3F00–$3F7F` | `PPU_SPLIT_PAL_LO` | Split palette, low bytes | Dump; R16, R21 |
-| `$3F00–$3F1F` | `PPU_PALETTE` | 2bpp palettes; backdrop entries mirror | Observed on hardware |
-| `$3F80–$3FFF` | `PPU_SPLIT_PAL_HI` | Split palette, high bytes | Dump; R16, R21 |
-| `$4000–$5FFF` | `PPU_PATTERN_HI` | VT03 4bpp pattern planes 2-3 | Unconfirmed; R3 |
-
-<!-- end generated from hwref/memory.toml: ppu -->
-
-## SPU memory map
-
-<!-- begin generated from hwref/memory.toml: spu -->
-
-**Table 3.** SPU address space
-
-| Range | Name | Role | Evidence |
-| --- | --- | --- | --- |
-| `$0000–$17FF` | `SPU_PRIV_RAM` | 6 KiB private RAM: zero page, stack, buffers | Observed on hardware; R3 lists 2 KiB |
-| `$1800–$1FFF` | `SPU_SHARED_RAM` | 2 KiB RAM shared with the main CPU | Observed on hardware |
-| `$2100–$2832` | `SPU_REGS` | Timer, summer, decoder, DAC and DSP registers | Dump; R17; partly observed |
-| `$4000–$47FF` | `SPU_ROM` | 2 KiB on-die [SPU ROM](spu-rom.md) | Observed on hardware |
-| `$FFFA–$FFFB` | `SPU_VEC_NMI` | NMI vector, read from VT_SPU_VEC_NMI | Emulator; R1 |
-| `$FFFC–$FFFD` | `SPU_VEC_RESET` | RESET vector, read from VT_SPU_VEC_RESET | Observed on hardware |
-| `$FFFE–$FFFF` | `SPU_VEC_IRQ` | Timer IRQ vector, read from VT_SPU_VEC_IRQ | Observed on hardware |
-
-<!-- end generated from hwref/memory.toml: spu -->
+The SPU has its own bus: `SPU_PRIV_RAM`, `SPU_SHARED_RAM`, `SPU_REGS` and `SPU_ROM`.
+The main CPU sees only the shared RAM, as `VT_SPU_RAM`, and the ROM, as `VT_SPU_ROM_IMAGE`.
+The main CPU sets the SPU vectors at the end of shared RAM.
 
 ## Differences from VT docs and emulators
 

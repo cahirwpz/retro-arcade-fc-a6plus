@@ -1,5 +1,3 @@
-schema_version = 2
-module = "vt389"
 bus = "cpu"
 header = [
   "Registers seen only on a VT389 board (R21); not known to exist on a VT369.",

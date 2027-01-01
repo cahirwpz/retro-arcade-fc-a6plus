@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import unittest
 
-from vt369lib import opcodes, regdb, regscan
+from vt369lib import hwdb, opcodes, regscan
 
-DB = regdb.load_all()
-CPU_CTRL = DB.by_name["VT_CPU_CTRL"].addr
-PRG_CTRL = DB.by_name["VT_PRG_CTRL"].addr
-UART_STAT = DB.by_name["VT_UART_STAT"].addr
-DMA_CTRL = DB.by_name["VT_DMA_CTRL"].addr
-DMA_GO = DB.by_name["OAMDMA"].addr
-ADPCM_HI = DB.by_name["SPU_ADPCM_ADDR_HI"].addr
-ADPCM_LO = DB.by_name["SPU_ADPCM_ADDR_LO"].addr
+REGS = hwdb.load().regs
+CPU_CTRL = REGS["VT_CPU_CTRL"]["addr"]
+PRG_CTRL = REGS["VT_PRG_CTRL"]["addr"]
+UART_STAT = REGS["VT_UART_STAT"]["addr"]
+DMA_CTRL = REGS["VT_DMA_CTRL"]["addr"]
+DMA_GO = REGS["OAMDMA"]["addr"]
+ADPCM_HI = REGS["SPU_ADPCM_ADDR_HI"]["addr"]
+ADPCM_LO = REGS["SPU_ADPCM_ADDR_LO"]["addr"]
 
 
 def asm(*parts: tuple[int, ...], swap: str = "none") -> bytes:

@@ -36,4 +36,4 @@ GB-50 shares the same VRT cc65 SD-loader lineage as [A6Plus](../a6plus/hardware.
 - **Shared VT369 stack:** Firmware drives `CPU5M`, OneBus, `VT_BASE`, SPU, VRAM DMA, LCDC, SDHC and UART.
 - **Same UART divider:** `bank_46:uart_init` writes `$057B` and prints `VT369 SDCARD TEST V1.4` and `COM 115200bps,DataBits:8,Stopbits:1`.
 - **Same updater hazard:** The loader reads `/GAMES/SDSYSTEM.BIN`. Back up flash and see [recovery](../../recovery.md) first.
-- **Disassembly maps:** Starter banks live in [disasm/gb50_150](../../../disasm/README.md) (`vt369 disasm --board gb50_150 --list`).
+- **Disassembly maps:** Starter banks live in [disasm/gb50_150](../../../disasm/README.md).

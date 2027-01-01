@@ -6,7 +6,7 @@ import functools
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from vt369lib import spuisa
+from vt369lib import hwdb
 
 SWAPS: dict[str, tuple[tuple[int, int], ...]] = {
     "none": (),
@@ -182,18 +182,18 @@ OPCODES: dict[int, tuple[str, str]] = {
 
 
 @functools.cache
-def spu_ops() -> tuple[spuisa.SpuOp, ...]:
-    """Instructions of hwref/spu_isa.toml, read on first use."""
-    ops, errors = spuisa.load()
-    if errors:
-        raise ValueError("invalid SPU instructions:\n  " + "\n  ".join(errors))
-    return ops
+def spu_ops() -> dict[str, dict]:
+    """Instructions of hwref/spu_isa.toml, by macro name."""
+    return hwdb.read("spu_isa.toml")["op"]
 
 
 @functools.cache
 def spu_opcodes() -> dict[int, tuple[int, str]]:
     """Map each SPU opcode to (6502 stand-in, macro name)."""
-    return {op.opcode: (MODES[op.mode].stand_in, op.name) for op in spu_ops()}
+    return {
+        op["opcode"]: (MODES[op["mode"]].stand_in, name)
+        for name, op in spu_ops().items()
+    }
 
 
 @dataclass(frozen=True)
@@ -211,7 +211,7 @@ class Instruction:
     def sets(self) -> str:
         """The register this instruction overwrites: "a", "x", "y" or nothing."""
         if self.mnemonic.startswith("spu_"):
-            return next(op.sets for op in spu_ops() if op.name == self.mnemonic)
+            return spu_ops()[self.mnemonic].get("sets", "")
         return "a" if self.mode == "acc" else MNEMONICS[self.mnemonic].sets
 
 
@@ -249,7 +249,7 @@ def decoder(
     if spu:
         if SWAPS[swap_name]:
             raise ValueError("SPU code is never opcode-swapped")
-        table |= {op.opcode: (op.name, op.mode) for op in spu_ops()}
+        table |= {op["opcode"]: (name, op["mode"]) for name, op in spu_ops().items()}
 
     def decode(data: bytes, offset: int) -> Instruction | None:
         form = table.get(data[offset]) if offset < len(data) else None

@@ -1,12 +1,7 @@
-schema_version = 2
-module = "vt_dma"
 bus = "cpu"
 header = [
   "VT02+/VT36x extended OAM and bulk VRAM DMA register definitions.",
   "Facts citing only R1/R14 are emulator models, unconfirmed on the console.",
-]
-regs_header = [
-  "VT02+/VT36x extended OAM and bulk VRAM DMA addresses ($4024, $4034, $412D, $4201).",
 ]
 
 [reg.VT_DMA_SRC_LO]

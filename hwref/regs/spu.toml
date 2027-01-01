@@ -1,15 +1,6 @@
-schema_version = 2
-module = "spu"
 bus = "spu"
-inc_name = "spu_defs"
 header = [
   "VT369 sound CPU (vt3xx_spu) MMIO bits and ADPCM slot offsets.",
-  "Included via spu_hw.inc, which adds the SPU custom instruction macros.",
-  "Facts citing only R1/R14 are emulator models, unconfirmed on the console.",
-]
-regs_header = [
-  "VT369 sound CPU (vt3xx_spu) MMIO addresses, visible to the SPU only.",
-  "Include through ../spu_hw.inc, which adds the bits, memory map and opcode macros.",
   "Every 16-bit port below puts its HIGH byte at the lower address.",
   "Facts citing only R1/R14 are emulator models, unconfirmed on the console.",
 ]

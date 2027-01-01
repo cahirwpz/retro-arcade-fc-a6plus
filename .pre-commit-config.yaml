@@ -46,18 +46,11 @@ repos:
         language: system
         types: [markdown]
 
-      - id: consoles
-        name: consoles
-        entry: .venv/bin/python3 tools/consoles.py validate
-        language: system
-        files: ^(docs/consoles\.json|tools/(consoles|vt369lib/.*)\.py)$
-        pass_filenames: false
-
       - id: hwref-check
         name: hwref-check
         entry: .venv/bin/python3 tools/hwref.py check
         language: system
-        files: ^(hwref/.*\.toml|src/inc/.*|tools/(hwref|vt369lib/.*)\.py|docs/(memory-map|references)\.md|docs/consoles\.json|disasm/vt369/.*)$
+        files: ^(hwref/.*\.toml|src/inc/.*|tools/(hwref|vt369lib/.*)\.py|disasm/vt369/.*)$
         pass_filenames: false
 
       - id: checks-unittest
@@ -71,5 +64,5 @@ repos:
         name: tools unittest
         entry: .venv/bin/python3 -m unittest discover -s tools -p '*_tests.py'
         language: system
-        files: ^tools/.*\.py$
+        files: ^(tools/.*\.py|hwref/.*\.toml|disasm/.*)$
         pass_filenames: false

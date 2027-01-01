@@ -1,14 +1,14 @@
 # VT3xx SPU (sound CPU)
 
 How to lay out code, data and audio on the VT369 sound coprocessor (`vt3xx_spu`).
-Register definitions live in [spu.toml](../hwref/regs/spu.toml) ([spu_hw.inc](../src/inc/spu_hw.inc) and [vt_spu.inc](../src/inc/vt_spu.inc)).
+Register definitions live in [spu.toml](../hwref/regs/spu.toml); main-CPU code includes [vt_spu.inc](../src/inc/vt_spu.inc).
 For the stock on-die ADPCM/synth driver instead of custom code, see [spu-rom](spu-rom.md).
 
 ## Memory regions and isolation
 
 Both CPUs have isolated buses bridged only by 2 KiB of shared RAM (`VT_SPU_RAM` ↔ `SPU_SHARED_RAM`).
 The SPU sees neither main RAM, PPU, APU nor storage.
-The main CPU sees neither SPU private RAM nor `SPU_REGS` ([addresses](memory-map.md#spu-memory-map)).
+The main CPU sees neither SPU private RAM nor `SPU_REGS` ([addresses](memory-map.md#spu)).
 
 - **Private RAM (`SPU_PRIV_RAM`, 6 KiB):** Zero page, stack (`$0100`) and SPU-private buffers.
 - **Shared RAM (`SPU_SHARED_RAM`, 2 KiB):** Uploaded SPU code, host mailbox and workspaces.

@@ -1,11 +1,11 @@
 # Stock firmware at run time
 
-Video modes and serial messages of the A6Plus reference firmware ([R16](../../../hwref/sources.toml)).
-See [video](../../video.md) and [uart](../../uart.md) for the VT369 side.
+Video modes and serial messages of the A6Plus reference firmware (`dump`, [R16]).
+See [video](../../video.md), [video-modes](../../video-modes.md) and [uart](../../uart.md) for the VT369 side.
 
 ## Video modes
 
-**Table 1.** Video modes observed in the reference dump
+**Table 1.** Video modes observed in the A6Plus reference dump ([R16])
 
 | Code | `VT_EXT_VID0` | `VT_EXT_VID1` | `VT_EXT_VID2` | `VT_PPU_MODE1` |
 | --- | --- | --- | --- | --- |
@@ -21,10 +21,12 @@ The firmware never touches `VT_PPU_MODE2`, `VT_BANK_MODE`, `VT_MAPPER_CTRL`, `VT
 
 ## UART messages
 
-The loader sets up UART TX before it launches a ROM ([init](init.md)).
-It prints these codes during boot and flashing:
+The loader configures UART TX before launching a ROM ([init](init.md)).
+It prints these progress codes during boot and flashing:
 
 - **Boot and FAT (`bank_3f:cc65_printf`):** `\r\n`, one dot per SD `ACMD41` retry and FAT16/32 sector metrics.
 - **SPI erase (`ram_6000:ram_uart_putc`):** `'6'` (iNES), `'0'` (`SDSYSTEM.BIN`), `'1'` (raw) and `'2'` (done).
 - **SPI write and launch:** `'8'` (iNES), `'3'` (raw), `'4'` (page pair done) and `'5'` (`launch_alt`).
 - **Unused helper (`bank_3e:uart_hexdump`):** Dead code dumps 256 bytes of `$7A00` in uppercase hex.
+
+[R16]: ../../../hwref/sources.toml "A6Plus reference flash dump"

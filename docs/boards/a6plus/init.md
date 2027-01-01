@@ -1,7 +1,7 @@
 # Stock firmware handoff and init
 
-Hardware state a launched ROM inherits at `RESET`, and which firmware stage sets it up.
-Launch handoff is observed on hardware; per-stage init roles come from reference [firmware](firmware.md) disassembly.
+Hardware state a launched ROM inherits at `RESET`, and which firmware stage configures it.
+Launch handoff is `observed` on hardware; per-stage init roles come from A6Plus [firmware](firmware.md) disassembly (`dump`, [R16]).
 
 ## Game launch handoff
 
@@ -14,14 +14,14 @@ It configures the game's mapper window and CHR bases ([banking](../../banking.md
 
 ## Stock firmware bring-up
 
-The stock firmware acts as a bare-metal BIOS and launcher via `VT_BASE_LO`/`HI`:
+Stock firmware acts as a bare-metal BIOS and launcher via `VT_BASE_LO`/`HI`:
 
 - **Stage 1 (`bank_3c`–`3f`, `VT_BASE=$0000`):** Compiled C (`cc65`) TF-card loader running on cold reset and SD launches.
 - **Stage 2 (`bank_7e`–`7f`, `VT_BASE=$0040`):** Assembly menu handling navigation, I²C stubs, self-test and built-in games.
 
-Group names such as `vt_sd` refer to the files in [regs](../../../hwref/regs).
+Group names such as `vt_sd` refer to files in [regs](../../../hwref/regs).
 
-**Table 1.** Hardware bring-up by stock firmware stage (observed in reference dump)
+**Table 1.** Hardware bring-up by stock firmware stage (`dump`, [R16])
 
 | Subsystem | Stage | Key registers | Responsibility |
 | --- | --- | --- | --- |
@@ -38,5 +38,7 @@ Group names such as `vt_sd` refer to the files in [regs](../../../hwref/regs).
 ## Firmware interrupts
 
 Both stages route NMI to `$0100`, route IRQ to `$0103` and disable APU IRQs.
-Stock code uses only OneBus scanline IRQs (`VT_IRQ_*`), never the MMC3 ones (`MMC3_IRQ_*`).
-Stage 1 (`bank_3f:$FEB8`) chains mid-frame splits to swap CHR; all VT36x peripherals are polled.
+Stock code uses only OneBus scanline IRQs (`VT_IRQ_*`), never `MMC3_IRQ_*`; all VT36x peripherals are polled.
+For stock video register sets and UART boot logs, see [runtime](runtime.md).
+
+[R16]: ../../../hwref/sources.toml "A6Plus reference flash dump"

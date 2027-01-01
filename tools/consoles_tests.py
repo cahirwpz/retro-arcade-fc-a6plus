@@ -4,14 +4,12 @@ from __future__ import annotations
 
 import io
 import json
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import consoles
 from vt369lib import opcodes, registry
 from vt369lib.registry_tests import sample_entry, sample_registry

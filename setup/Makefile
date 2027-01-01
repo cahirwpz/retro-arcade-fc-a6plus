@@ -25,7 +25,7 @@ endif
 
 .PHONY: all clean
 
-all: setup/build/packages.ok .venv/.installed $(BIN)/vt369 $(BIN)/ca65
+all: setup/build/packages.ok .venv/.installed .venv/.tools-path $(BIN)/vt369 $(BIN)/ca65
 
 # Removes the tools and this file's state; the next activate starts afresh.
 # The pre-commit hook stays, and fails until then.
@@ -69,6 +69,13 @@ setup/build/packages.ok: setup/check-packages.sh
 .venv/.installed: $(KEYS)/venv | setup/build/packages.ok
 	@python3 -m venv .venv
 	@$(BIN)/python3 -m pip -q install -U --force-reinstall -r requirements.txt
+	@touch $@
+
+# Lets checks/ import tools/vt369lib. The path is relative to site-packages, so
+# the checkout can move; a new Python version brings a new site-packages.
+.venv/.tools-path: .venv/.installed
+	@site=$$($(BIN)/python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))') && \
+	echo ../../../../tools > "$$site/vt369lib.pth"
 	@touch $@
 
 # ca65 stands for the five tools copied. + passes make's jobserver on to the

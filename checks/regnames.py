@@ -23,9 +23,7 @@ from pathlib import Path
 from markdown_it.token import Token
 from mdtools import line_of, read
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools"))
-from vt369lib import memmap, regdb  # noqa: E402
+from vt369lib import REPO_ROOT, memmap, regdb
 
 ADDRESS_MAP = "memory-map.md"
 _ADDR_RE = re.compile(r"\$([0-9A-Fa-f]{4})\b(?:[–-]\$?([0-9A-Fa-f]{4})\b)?")
@@ -94,7 +92,7 @@ def main(argv: list[str]) -> int:
     )
     parser.add_argument("paths", nargs="+", type=Path)
     args = parser.parse_args(argv)
-    names = address_names(regdb.load_all(), memmap.load(ROOT)[0])
+    names = address_names(regdb.load_all(), memmap.load(REPO_ROOT)[0])
     errors = []
     for arg in args.paths:
         for path in sorted(arg.rglob("*.md")) if arg.is_dir() else [arg]:

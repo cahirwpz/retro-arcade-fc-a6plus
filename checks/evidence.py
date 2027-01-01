@@ -23,10 +23,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools"))
-from vt369lib import memmap, regdb, spuisa  # noqa: E402
-from vt369lib.levels import LEVELS, Claim  # noqa: E402
+from vt369lib import REPO_ROOT, memmap, regdb, spuisa
+from vt369lib.levels import LEVELS, Claim
 
 Claims = dict[str, Claim]
 
@@ -198,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", metavar="REV", help="revision to compare with")
     args = parser.parse_args(argv)
-    errors = check(ROOT, args.base)
+    errors = check(REPO_ROOT, args.base)
     for error in errors:
         print(error, file=sys.stderr)
     return 1 if errors else 0

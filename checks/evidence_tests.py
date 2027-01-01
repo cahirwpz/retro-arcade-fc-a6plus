@@ -33,7 +33,7 @@ def claim(level: str, **kwargs: str) -> ev.Claim:
 
 class LevelTests(unittest.TestCase):
     def test_order_matches_the_documented_table(self) -> None:
-        page = (ev.ROOT / "docs/references.md").read_text(encoding="utf-8")
+        page = (ev.REPO_ROOT / "docs/references.md").read_text(encoding="utf-8")
         rows = [
             line.split("`")[1] for line in page.splitlines() if line.startswith("| `")
         ]
@@ -68,7 +68,7 @@ class LevelTests(unittest.TestCase):
 
     def test_repo_sources_use_each_number_once(self) -> None:
         text = "".join(
-            (ev.ROOT / "docs" / name).read_text(encoding="utf-8") for name in PAGES
+            (ev.REPO_ROOT / "docs" / name).read_text(encoding="utf-8") for name in PAGES
         )
         refs = [*ev._SOURCE_RE.findall(text), *ev._ROW_RE.findall(text)]
         self.assertEqual(len(refs), len(set(refs)))

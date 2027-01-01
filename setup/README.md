@@ -24,6 +24,7 @@ make check
 ```
 
 `source ./activate` creates `.venv`, builds pinned `cc65`, installs Git hooks and puts `vt369` on `PATH`.
+It also lets Python import `tools/vt369lib`, which `checks/` needs.
 When `wine`, `7zip` and `curl` are present, it also installs `nintendulator`.
 
 ## Next steps

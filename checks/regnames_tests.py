@@ -74,7 +74,7 @@ class RegnamesTests(unittest.TestCase):
 
     def test_names_come_from_regs(self) -> None:
         db = regdb.load_all()
-        memory, errors = memmap.load(regnames.ROOT)
+        memory, errors = memmap.load(regnames.REPO_ROOT)
         self.assertEqual(errors, [])
         ppu, other = regnames.address_names(db, memory)
         reg = db.by_name["VT_CPU_CTRL"]

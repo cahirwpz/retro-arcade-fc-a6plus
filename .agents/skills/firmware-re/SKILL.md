@@ -32,8 +32,9 @@ Skip `internal.bin` and SD `.img` files during flash surveys.
 Name register values with `tools/hwref.py decode`.
 
 Use `tools/disasm.py DUMP --offset OFF --size N --start-addr ADDR` (or `--cpu vt3xx_spu`) before adding a `.info` map.
-Treat VRT predecessor PDFs in gitignored `private/vrt/` as hypotheses only.
-Verify every PDF claim against VT369 dumps before documenting.
+
+Cross-check emulator models in `.venv/nintendulator/src/` (`OneBus_VT369.cpp`, `ADPCM_VT369.cpp`, `h_OneBus.cpp`).
+Treat gitignored `private/vrt/` PDFs and NintendulatorNRS (`R14`) as hypotheses until verified in dumps.
 
 ## Promoting findings
 

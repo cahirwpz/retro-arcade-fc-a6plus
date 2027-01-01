@@ -115,7 +115,6 @@
 ; ----------------------------------------------------------------------------
 .proc gfx_mode1_4bpp_ram
     jsr clear_screen
-    jsr load_16color_rgb555
 
     ; Fill $3400-$35FF with 16 packed-4bpp solid tiles (32 bytes each).
     lda #$00
@@ -198,6 +197,7 @@
     sta VT_EXT_VID2
     lda #$01
     sta VT_SPR_TILE_SRC
+    jsr load_16color_rgb555     ; needs $201E b3 = 1, or $5200 aliases $5000 (R14)
 
     jsr wait_vblank
     lda #0

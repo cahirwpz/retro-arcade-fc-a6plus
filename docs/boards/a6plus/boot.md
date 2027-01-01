@@ -51,6 +51,15 @@ On cache miss, RAM code suspends XIP and reprograms flash:
 - Writes the 48-byte `"GAMETABL"` tag to `+0xFF00` of the final block.
 - Restores XIP (`VT_XIP_STD`, then `VT_XIP_QUAD`), sets `VT_BASE=$0080` and runs `JMP ($FFFC)`.
 
+## UART boot codes
+
+The loader configures [UART](../../uart.md) TX before launch and prints progress codes (`dump`, [R16]):
+
+- **Boot and FAT:** `\r\n`, one dot per SD `ACMD41` retry and FAT16/32 sector metrics.
+- **SPI erase:** `'6'` (iNES), `'0'` (`SDSYSTEM.BIN`), `'1'` (raw) and `'2'` (done).
+- **SPI write and launch:** `'8'` (iNES), `'3'` (raw), `'4'` (page pair done) and `'5'` (alternate launch).
+- **Unused helper:** Dead code (`bank_3e:uart_hexdump`) dumps 256 bytes of `$7A00` in uppercase hex.
+
 ## Firmware updater hazards
 
 `/GAMES/SDSYSTEM.BIN` erases and streams raw flash from `0x000000`, wiping `bank_3f` with no checksum or fallback.

@@ -35,10 +35,12 @@ Group names such as `vt_sd` refer to files in [regs](../../../hwref/regs).
 | Debug UART | 1 only | `vt_uart`, `VT_GPIO_A_DIR`, `VT_PINMUX_A` | Start debug [UART](../../uart.md) TX on Port A bit 7 |
 | Pad and APU | 1 and 2 | `apu` | Poll `JOY1`/`JOY2_FRAME` pads; use primary [APU](hardware.md) only |
 
-## Firmware interrupts
+## Firmware interrupts and unused blocks
 
 Both stages route NMI to `$0100`, route IRQ to `$0103` and disable APU IRQs.
 Stock code uses only OneBus scanline IRQs (`VT_IRQ_*`), never `MMC3_IRQ_*`; all VT36x peripherals are polled.
-For stock video register sets and UART boot logs, see [runtime](runtime.md).
+
+Stock firmware never touches `VT_PPU_MODE2`, `VT_BANK_MODE`, `VT_MAPPER_CTRL`, `VT_EXT_ROM_BANK`, `VT_SPR_DMA_HI` or the math unit.
+For its observed video modes and split palette setup, see [video-modes](../../video-modes.md).
 
 [R16]: ../../../hwref/sources.toml "A6Plus reference flash dump"

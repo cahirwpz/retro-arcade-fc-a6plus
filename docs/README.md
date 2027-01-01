@@ -43,7 +43,7 @@ Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 
 | Page | Scope |
 | --- | --- |
-| [boards/a6plus/hardware.md](boards/a6plus/hardware.md) | A6Plus board overview ([init](boards/a6plus/init.md), [sd-card](boards/a6plus/sd-card.md), [boot](boards/a6plus/boot.md), [runtime](boards/a6plus/runtime.md), [firmware](boards/a6plus/firmware.md), [panel](boards/a6plus/panel.md)) |
+| [boards/a6plus/hardware.md](boards/a6plus/hardware.md) | A6Plus board overview ([init](boards/a6plus/init.md), [sd-card](boards/a6plus/sd-card.md), [boot](boards/a6plus/boot.md), [firmware](boards/a6plus/firmware.md), [panel](boards/a6plus/panel.md)) |
 | [boards/gb50_150/hardware.md](boards/gb50_150/hardware.md) | GB-50 Retro Station 16 MiB QSPI + SD-card board profile |
 | [boards/240in1ar/hardware.md](boards/240in1ar/hardware.md) | Touch-panel VT369 board |
 | [boards/36pcase/hardware.md](boards/36pcase/hardware.md) | SPI VT369 multicart |

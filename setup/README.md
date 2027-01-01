@@ -12,6 +12,7 @@ git lfs install
 ```
 
 For optional VT369 emulation (`nintendulator`), also install `wine`, `7zip` and `curl`.
+For card images (`make card`), install `mtools`.
 For optional plain-NES smoke tests (`make smoke-nes`), install `mame`.
 
 ## Activate and verify

@@ -1,6 +1,6 @@
 # Host tools
 
-Four Python scripts without dependencies, except `da65`.
+Four Python scripts without dependencies, except `da65` and `mtools`.
 Run each with `--help` for its options.
 
 Private dumps and output stay outside Git.

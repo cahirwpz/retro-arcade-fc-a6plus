@@ -44,8 +44,9 @@ The [stock loader](../docs/boards/a6plus/sd-card.md#running-homebrew) reads neit
 ## Multi-ROM SD card image
 
 `make card` runs [mkcard.py](../tools/mkcard.py) to build `build/card.img`.
-It packs both ROMs as content-hashed `/GAMES/DMPxxxx.NES` and
-`/GAMES/TSTxxxx.NES` to bust the `GAMETABL` flash cache.
+It needs `mtools`.
+
+Both ROMs get content-hashed names, `/GAMES/DUMxxxx.NES` and `/GAMES/TESxxxx.NES`, to bust the `GAMETABL` flash cache.
 `/MASKROM.BIN` and `/FLASH.BIN` slots and `A6PCFG01` LBAs are stamped
 automatically for `dumper.nes`.
 

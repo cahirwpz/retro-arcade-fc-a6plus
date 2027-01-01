@@ -23,10 +23,8 @@ hwref:
 	$(PYTHON) tools/hwref.py generate
 
 card: all
-	$(PYTHON) tools/mkcard.py --dumper-slots \
-		--rom DMP:$(BUILD)/dumper.nes \
-		--rom TST:$(BUILD)/tester.nes \
-		--output $(CARD_IMG) --force
+	$(PYTHON) tools/mkcard.py $(BUILD)/dumper.nes $(BUILD)/tester.nes \
+		--output $(CARD_IMG)
 
 verify-rom: all
 	$(MAKE) -C src verify BOARD=$(BOARD)

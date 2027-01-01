@@ -1,7 +1,7 @@
 # ADC and serial ports
 
 How to drive the VT369 analog input and its two serial output ports.
-Register definitions live in [vt_adc.toml](../regs/vt_adc.toml), [vt_serial.toml](../regs/vt_serial.toml) and [vt_gpio.toml](../regs/vt_gpio.toml).
+Register definitions live in [vt_adc.toml](../hwref/regs/vt_adc.toml), [vt_serial.toml](../hwref/regs/vt_serial.toml) and [vt_gpio.toml](../hwref/regs/vt_gpio.toml).
 
 Every role here comes from [reference dumps](dumps.md).
 None are tested on a console, and MAME (R1) only stubs these registers.

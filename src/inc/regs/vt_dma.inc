@@ -1,4 +1,4 @@
-; Generated from regs/vt_dma.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_dma.toml by tools/hwref.py — do not edit.
 ; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
 ; VT02+/VT36x extended OAM and bulk VRAM DMA addresses ($4024, $4034, $412D, $4201).
 

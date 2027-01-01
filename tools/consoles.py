@@ -53,7 +53,7 @@ BLOCK_VIEWS = ("masks", "tuples", "sequence", "unlisted")
 
 @functools.cache
 def _reg_db() -> regdb.RegDatabase:
-    """Load regs/*.toml on first use, so registry commands do not depend on it."""
+    """Load hwref/regs/*.toml on first use, so registry commands do not depend on it."""
     return regdb.load_all()
 
 
@@ -336,7 +336,7 @@ def survey_registers(
 
 
 def _io_pages(bus: str) -> tuple[tuple[int, int], ...]:
-    """256-byte pages that hold registers in regs/*.toml, minus PRG ROM overlaps."""
+    """256-byte pages that hold registers in hwref/regs/, minus PRG ROM overlaps."""
     pages = {
         reg.addr >> 8
         for mod in _reg_db().modules
@@ -375,7 +375,7 @@ def survey_blocks(
     masks: read-modify-write masks and polled bits per register.
     tuples: final value of each requested register written in one block.
     sequence: requested registers in access order, repeats included.
-    unlisted: registers missing from regs/ next to at least two listed ones.
+    unlisted: registers missing from hwref/regs/ next to at least two listed ones.
     """
     if view not in BLOCK_VIEWS:
         raise ValueError(f"unknown view {view!r}; known: {', '.join(BLOCK_VIEWS)}")
@@ -681,7 +681,9 @@ def build_parser() -> argparse.ArgumentParser:
     rg.add_argument(
         "--id", help="restrict to one console id (or set id for a single file)"
     )
-    rg.add_argument("--group", help="register group in regs/*.toml (default video)")
+    rg.add_argument(
+        "--group", help="register group in hwref/regs/*.toml (default video)"
+    )
     rg.add_argument(
         "--reg",
         action="append",
@@ -703,7 +705,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="values",
         help="values: clustered writes (default); masks: RMW masks and polled bits; "
         "tuples: registers set together; sequence: write order; "
-        "unlisted: registers missing from regs/ (ignores --group and --reg)",
+        "unlisted: registers missing from hwref/regs/ (ignores --group and --reg)",
     )
     rg.add_argument(
         "--limit", type=int, default=20, help="rows per table in block views"

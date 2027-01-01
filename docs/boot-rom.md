@@ -4,7 +4,7 @@ What the VT369 runs at power-on, before any code from external flash.
 It fills `VT_BOOT_ROM`, the upper half of the 4 KiB `VT_ONDIE_ROM`.
 The lower half holds the [SPU ROM](spu-rom.md).
 
-Register and bit names come from [vt_sys](../regs/vt_sys.toml), [vt_spi](../regs/vt_spi.toml) and [vt_i2c](../regs/vt_i2c.toml).
+Register and bit names come from [vt_sys](../hwref/regs/vt_sys.toml), [vt_spi](../hwref/regs/vt_spi.toml) and [vt_i2c](../hwref/regs/vt_i2c.toml).
 
 **Table 1.** Boot ROM stages ([R17](dumps.md))
 

@@ -1,7 +1,7 @@
 # Extended video modes
 
 How to lay out tiles, palettes and 128-sprite OAM beyond 2bpp NES PPU rendering.
-Register definitions live in [vt_video.toml](../regs/vt_video.toml) (generating [vt_video.inc](../src/inc/vt_video.inc)).
+Register definitions live in [vt_video.toml](../hwref/regs/vt_video.toml) (generating [vt_video.inc](../src/inc/vt_video.inc)).
 Roles come from [dumps](dumps.md), MAME (R1) and NintendulatorNRS (R14); [tester](../src/README.md) checks remain open.
 
 Screen data in R19 and R20 decodes correctly with the 8bpp, tile-base and palette layouts below.

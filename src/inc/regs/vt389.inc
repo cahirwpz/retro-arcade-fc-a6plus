@@ -1,4 +1,4 @@
-; Generated from regs/vt389.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt389.toml by tools/hwref.py — do not edit.
 ; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
 ; Registers seen only on a VT389 board (R21); not known to exist on a VT369.
 ; See docs/boards/rtvgc300/hardware.md for how they fit together.

@@ -19,7 +19,7 @@ The stock firmware acts as a bare-metal BIOS and launcher via `VT_BASE_LO`/`HI`:
 - **Stage 1 (`bank_3c`–`3f`, `VT_BASE=$0000`):** Compiled C (`cc65`) TF-card loader running on cold reset and SD launches.
 - **Stage 2 (`bank_7e`–`7f`, `VT_BASE=$0040`):** Assembly menu handling navigation, I²C stubs, self-test and built-in games.
 
-Group names such as `vt_sd` refer to the files in [regs](../../../regs).
+Group names such as `vt_sd` refer to the files in [regs](../../../hwref/regs).
 
 **Table 1.** Hardware bring-up by stock firmware stage (observed in reference dump)
 

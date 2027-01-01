@@ -1,4 +1,4 @@
-; Generated from regs/spu.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/spu.toml by tools/hwref.py — do not edit.
 ; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
 ; VT369 sound CPU (vt3xx_spu) MMIO addresses, visible to the SPU only.
 ; Include through ../spu_hw.inc, which adds the bits, memory map and opcode macros.

@@ -1,7 +1,7 @@
 # SD card sector DMA
 
 How to read and write SDHC sectors with the VT369 SD/MMC controller.
-Register definitions live in [vt_sd.toml](../regs/vt_sd.toml).
+Register definitions live in [vt_sd.toml](../hwref/regs/vt_sd.toml).
 Both directions work on a live console through `src/roms/dumper/`.
 
 ## Transfer one sector

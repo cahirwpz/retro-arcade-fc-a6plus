@@ -1,4 +1,4 @@
-; Generated from regs/ppu.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/ppu.toml by tools/hwref.py — do not edit.
 ; Standard NES 2C02 PPU register addresses, bits, PPU memory map, and OAM constants.
 
 .ifndef __PPU_INC__

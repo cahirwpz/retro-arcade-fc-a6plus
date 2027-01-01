@@ -101,7 +101,7 @@ class GitTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        (self.root / "regs").mkdir()
+        (self.root / "hwref/regs").mkdir(parents=True)
         write_pages(self.root)
         self.git("init", "-q")
 
@@ -120,7 +120,7 @@ class GitTests(unittest.TestCase):
             f'access = "W"\ndesc = "d"\n{reg}\n'
             f'fields = [{{ mask = 1, name = "DEMO_BIT", desc = "b"{bit} }}]\n'
         )
-        (self.root / "regs/demo.toml").write_text(text, encoding="utf-8")
+        (self.root / "hwref/regs/demo.toml").write_text(text, encoding="utf-8")
 
     def commit(self) -> None:
         self.git("add", "-A")

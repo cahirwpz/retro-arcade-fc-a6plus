@@ -1,4 +1,4 @@
-; Generated from regs/vt_spi.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_spi.toml by tools/hwref.py — do not edit.
 ; VT36x SPI XIP and SPI NOR flash controller register definitions.
 
 .ifndef __VT_SPI_INC__

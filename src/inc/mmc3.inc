@@ -1,4 +1,4 @@
-; Generated from regs/mmc3.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/mmc3.toml by tools/hwref.py — do not edit.
 ; MMC3 (NES mapper 4) compatibility write ports and bit definitions (R10).
 ; Excluded from src/inc/regs/ because $8000-$FFFF overlap PRG ROM in da65.
 ; On VT02+/VT369, writes forward to $4101-$4108 and $2012-$2017 when

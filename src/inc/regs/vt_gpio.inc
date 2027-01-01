@@ -1,4 +1,4 @@
-; Generated from regs/vt_gpio.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_gpio.toml by tools/hwref.py — do not edit.
 ; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
 ; VT36x GPIO Ports A-F and pin-mux register addresses ($4144-$415E, $41E4-$41EB).
 ; Every port has the same four registers (R14; matches the dump and live I2C):

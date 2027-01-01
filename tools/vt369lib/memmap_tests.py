@@ -1,4 +1,4 @@
-"""Synthetic unit tests for tools/vt369lib/memmap.py and its use by reggen.py."""
+"""Synthetic unit tests for tools/vt369lib/memmap.py and its use by hwgen.py."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vt369lib import memmap, reggen
+from vt369lib import hwgen, memmap
 
 
 def region(name: str, bus: str, start: int, end: int, extra: str = "") -> str:
@@ -38,13 +38,13 @@ class MemmapTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for sub in ("regs", "docs", "disasm/vt369", "src/inc"):
+        for sub in ("hwref/regs", "docs", "disasm/vt369", "src/inc"):
             (self.root / sub).mkdir(parents=True)
         (self.root / "disasm/vt369/spu_ram.inc").write_text("SROM_X = $18A4 ; x\n")
 
     def load(self, *parts: str) -> tuple[memmap.MemoryMap, list[str]]:
         text = "schema_version = 2\n" + "\n".join(parts)
-        (self.root / "regs" / memmap.SOURCE).write_text(text)
+        (self.root / "hwref" / memmap.SOURCE).write_text(text)
         return memmap.load(self.root)
 
     def test_no_file_means_no_outputs(self) -> None:
@@ -90,17 +90,16 @@ class MemmapTests(unittest.TestCase):
                 _, errors = self.load(*parts)
                 self.assertIn(want, "\n".join(errors))
 
-    def _tree(self, addr: int = 0x4100) -> tuple[Path, Path]:
+    def _tree(self, addr: int = 0x4100) -> None:
         self.load(REGISTERS)
-        (self.root / "regs/demo.toml").write_text(MODULE.format(addr=addr))
+        (self.root / "hwref/regs/demo.toml").write_text(MODULE.format(addr=addr))
         (self.root / "docs/memory-map.md").write_text(PAGE)
-        return self.root / "regs", self.root / "src/inc"
 
     def test_check_catches_edits_to_the_page_and_the_header(self) -> None:
-        dirs = self._tree()
-        self.assertTrue(reggen.check_outputs(*dirs))
-        reggen.generate_outputs(*dirs)
-        self.assertEqual(reggen.check_outputs(*dirs), [])
+        self._tree()
+        self.assertTrue(hwgen.check_outputs(self.root))
+        hwgen.generate_outputs(self.root)
+        self.assertEqual(hwgen.check_outputs(self.root), [])
         row = "| `$4100–$41FF` | `IO` | Io | Dump; R16; partly |"
         for name in ("docs/memory-map.md", "src/inc/memory.inc"):
             with self.subTest(name=name):
@@ -109,19 +108,19 @@ class MemmapTests(unittest.TestCase):
                 if name.endswith(".md"):
                     self.assertIn(row, good)
                 path.write_text(good.replace("41FF", "42FF"))
-                self.assertIn("stale generated file", reggen.check_outputs(*dirs)[0])
+                self.assertIn("stale generated file", hwgen.check_outputs(self.root)[0])
                 path.write_text(good)
 
     def test_registers_must_sit_in_a_register_region(self) -> None:
-        dirs = self._tree(addr=0x4300)
-        self.assertIn("holds DEMO ($4300)", reggen.check_outputs(*dirs)[0])
-        with self.assertRaisesRegex(ValueError, "invalid memory map"):
-            reggen.generate_outputs(*dirs)
+        self._tree(addr=0x4300)
+        self.assertIn("holds DEMO ($4300)", hwgen.check_outputs(self.root)[0])
+        with self.assertRaisesRegex(ValueError, "invalid hardware reference"):
+            hwgen.generate_outputs(self.root)
 
     def test_page_needs_its_markers(self) -> None:
-        dirs = self._tree()
+        self._tree()
         (self.root / "docs/memory-map.md").write_text("# Map\n")
-        self.assertIn("markers", reggen.check_outputs(*dirs)[0])
+        self.assertIn("markers", hwgen.check_outputs(self.root)[0])
 
 
 if __name__ == "__main__":

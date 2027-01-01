@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the evidence labels of regs/*.toml: their proof and how they change.
+"""Check the evidence labels in hwref/: their proof and how they change.
 
 Usage: evidence.py [--base REV]
 
@@ -112,20 +112,21 @@ def _git(root: Path, *args: str) -> str | None:
     return proc.stdout if proc.returncode == 0 else None
 
 
-def checkout_regs(root: Path, ref: str, schema_version: int, dest: Path) -> bool:
-    """Write the regs/*.toml of a Git revision to dest; return False without it.
+def checkout_hwref(root: Path, ref: str, schema_version: int, dest: Path) -> bool:
+    """Write the hwref/ of a Git revision below dest; return False without a revision.
 
     Files with another schema_version are left out: their labels followed other rules.
     """
-    names = _git(root, "ls-tree", "--name-only", ref, "./regs/")
+    names = _git(root, "ls-tree", "-r", "--name-only", ref, "./hwref/")
     if names is None:
         return False
-    dest.mkdir(parents=True, exist_ok=True)
     version = re.compile(rf"^schema_version = {schema_version}$", re.MULTILINE)
     for name in names.split():
         text = _git(root, "show", f"{ref}:./{name}") if name.endswith(".toml") else None
         if text and version.search(text):
-            (dest / Path(name).name).write_text(text, encoding="utf-8")
+            path = dest / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
     return True
 
 
@@ -164,8 +165,8 @@ def region_claims(memory: memmap.MemoryMap) -> Claims:
 
 
 def load_claims(root: Path) -> tuple[Claims, list[str]]:
-    """Read every claim below root/regs, and what is wrong with reading them."""
-    db, errors = regdb.load_all_with_errors(root / "regs")
+    """Read every claim below root/hwref, and what is wrong with reading them."""
+    db, errors = regdb.load_all_with_errors(root / regdb.REGS_DIR)
     memory, memory_errors = memmap.load(root)
     claims, label_errors = register_claims(db)
     return claims | region_claims(memory), errors + memory_errors + label_errors
@@ -176,13 +177,13 @@ def check(root: Path, base: str | None = None) -> list[str]:
     claims, errors = load_claims(root)
     errors += check_proof(claims, sources(root))
     with tempfile.TemporaryDirectory() as td:
-        old_dir = Path(td) / "regs"
-        found = checkout_regs(root, base or "HEAD", regdb.SCHEMA_VERSION, old_dir)
+        old = Path(td)
+        found = checkout_hwref(root, base or "HEAD", regdb.SCHEMA_VERSION, old)
         if base and not found:
             errors.append(f"cannot read Git revision {base!r}")
-        if found and any(old_dir.iterdir()):
+        if found and any(old.iterdir()):
             # The old tree lacks disasm/, so only its claims count, not its errors.
-            errors += compare(load_claims(old_dir.parent)[0], claims)
+            errors += compare(load_claims(old)[0], claims)
     return sorted(set(errors))
 
 

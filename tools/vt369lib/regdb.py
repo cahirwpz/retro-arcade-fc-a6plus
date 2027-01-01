@@ -1,7 +1,7 @@
-"""Read regs/*.toml into a RegDatabase, look registers up and decode their values.
+"""Read hwref/regs/*.toml into a RegDatabase, look registers up and decode their values.
 
 load_all_with_errors() reports every problem it finds; load_all() raises them
-as one ValueError. regs/memory.toml holds no registers: memmap.py reads it.
+as one ValueError.
 """
 
 from __future__ import annotations
@@ -13,10 +13,11 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from vt369lib import REPO_ROOT, memmap
+from vt369lib import REPO_ROOT
 from vt369lib.levels import LEVELS, Claim
 
-DEFAULT_REGS_DIR = REPO_ROOT / "regs"
+REGS_DIR = Path("hwref/regs")  # below the repository root
+DEFAULT_REGS_DIR = REPO_ROOT / REGS_DIR
 # 2: evidence needs proof, and fields may carry their own evidence.
 SCHEMA_VERSION = 2
 
@@ -181,7 +182,7 @@ def _check_expr(expr: str, known: set[str]) -> None:
 
 
 class _Parser:
-    """Collect schema errors while parsing a single regs/<module>.toml file."""
+    """Collect schema errors while parsing a single hwref/regs/<module>.toml file."""
 
     def __init__(self, errors: list[str]) -> None:
         self.errors = errors
@@ -557,14 +558,14 @@ class _Parser:
 def load_all_with_errors(
     regs_dir: Path = DEFAULT_REGS_DIR,
 ) -> tuple[RegDatabase, list[str]]:
-    """Parse and validate all regs/*.toml files, returning (db, errors)."""
+    """Parse and validate all hwref/regs/*.toml files, returning (db, errors)."""
     errors: list[str] = []
     if not regs_dir.is_dir():
         return RegDatabase((), {}, {}, {}), [
             f"register directory not found: {regs_dir}"
         ]
 
-    toml_files = sorted(p for p in regs_dir.glob("*.toml") if p.name != memmap.SOURCE)
+    toml_files = sorted(regs_dir.glob("*.toml"))
     if not toml_files:
         errors.append(f"no .toml files found in {regs_dir}")
 
@@ -613,7 +614,7 @@ def load_all_with_errors(
 
 
 def load_all(regs_dir: Path = DEFAULT_REGS_DIR) -> RegDatabase:
-    """Load and validate regs/*.toml, raising ValueError on any schema error."""
+    """Load and validate hwref/regs/*.toml, raising ValueError on any schema error."""
     db, errors = load_all_with_errors(regs_dir)
     if errors:
         raise ValueError("invalid register definitions:\n  " + "\n  ".join(errors))

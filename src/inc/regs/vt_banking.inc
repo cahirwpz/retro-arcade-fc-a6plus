@@ -1,4 +1,4 @@
-; Generated from regs/vt_banking.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_banking.toml by tools/hwref.py — do not edit.
 ; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
 ; VT02+/VT36x OneBus PRG banking, IRQ, mirroring, and outer-base addresses ($4100-$4161).
 ; External references (R1 MAME, R3 NESdev, R13 VRT VT18, R14 NRS) live in docs/references.md.

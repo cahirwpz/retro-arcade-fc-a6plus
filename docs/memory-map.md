@@ -1,12 +1,12 @@
 # CPU, PPU and SPU memory map
 
 Address-space layout of the VT369 beyond standard NES regions.
-The tables come from [memory.toml](../regs/memory.toml); edit that and run `make regs`.
+The tables come from [memory.toml](../hwref/memory.toml); edit that and run `make hwref`.
 `src/inc/memory.inc` defines the same names for code ([evidence labels](references.md#evidence)).
 
 ## Main CPU memory map
 
-<!-- begin generated from regs/memory.toml: cpu -->
+<!-- begin generated from hwref/memory.toml: cpu -->
 
 **Table 1.** Main CPU address space
 
@@ -28,11 +28,11 @@ The tables come from [memory.toml](../regs/memory.toml); edit that and run `make
 | `$6000–$7FFF` | `VT_WRAM` | 8 KiB WRAM, or a [ROM bank](banking.md) | Observed on hardware; ROM bank: R19-R22 |
 | `$8000–$FFFF` | `PRG_ROM` | 4×8 KiB PRG ROM; MMC3 writes forward ([banking](banking.md)) | Observed on hardware |
 
-<!-- end generated from regs/memory.toml: cpu -->
+<!-- end generated from hwref/memory.toml: cpu -->
 
 ## PPU memory map
 
-<!-- begin generated from regs/memory.toml: ppu -->
+<!-- begin generated from hwref/memory.toml: ppu -->
 
 **Table 2.** PPU address space
 
@@ -46,11 +46,11 @@ The tables come from [memory.toml](../regs/memory.toml); edit that and run `make
 | `$3F80–$3FFF` | `PPU_SPLIT_PAL_HI` | Split palette, high bytes | Dump; R16, R21 |
 | `$4000–$5FFF` | `PPU_PATTERN_HI` | VT03 4bpp pattern planes 2-3 | Unconfirmed; R3 |
 
-<!-- end generated from regs/memory.toml: ppu -->
+<!-- end generated from hwref/memory.toml: ppu -->
 
 ## SPU memory map
 
-<!-- begin generated from regs/memory.toml: spu -->
+<!-- begin generated from hwref/memory.toml: spu -->
 
 **Table 3.** SPU address space
 
@@ -64,7 +64,7 @@ The tables come from [memory.toml](../regs/memory.toml); edit that and run `make
 | `$FFFC–$FFFD` | `SPU_VEC_RESET` | RESET vector, read from VT_SPU_VEC_RESET | Observed on hardware |
 | `$FFFE–$FFFF` | `SPU_VEC_IRQ` | Timer IRQ vector, read from VT_SPU_VEC_IRQ | Observed on hardware |
 
-<!-- end generated from regs/memory.toml: spu -->
+<!-- end generated from hwref/memory.toml: spu -->
 
 ## Differences from VT docs and emulators
 

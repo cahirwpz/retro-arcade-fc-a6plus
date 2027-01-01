@@ -1,4 +1,4 @@
-; Generated from regs/vt_gpio.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_gpio.toml by tools/hwref.py — do not edit.
 ; VT36x GPIO Ports A-F and pin-mux register addresses and bit definitions.
 ; Logical LCD assignments live in docs/boards/a6plus/panel.md.
 

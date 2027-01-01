@@ -1,4 +1,4 @@
-"""Evidence levels of regs/*.toml, and the claim that carries one.
+"""Evidence levels of the facts in hwref/, and the claim that carries one.
 
 LEVELS lists the labels from weakest to strongest; nothing else defines the order.
 checks/evidence.py enforces them, and docs/references.md explains them to readers.

@@ -1,7 +1,7 @@
 # VT389 board (`rtvgc300`)
 
 Hardware seen in the `rtvgc300` dump (R21), whose PCB is marked VT389.
-Do not assume these [vt389.toml](../../../regs/vt389.toml) registers exist on an A6Plus.
+Do not assume these [vt389.toml](../../../hwref/regs/vt389.toml) registers exist on an A6Plus.
 
 The routines behind these facts are labelled in [disasm/rtvgc300](../../../disasm/README.md).
 Nothing on this page is tested on a console.

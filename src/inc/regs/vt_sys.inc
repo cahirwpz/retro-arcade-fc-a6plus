@@ -1,4 +1,4 @@
-; Generated from regs/vt_sys.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_sys.toml by tools/hwref.py — do not edit.
 ; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
 ; VT36x system, CPU mode, OTP/trim, boot, and SPU reset addresses ($4119-$41CE).
 ; External references (R1 MAME, R3 NESdev, R13 VRT VT18, R14 NRS) live in docs/references.md.

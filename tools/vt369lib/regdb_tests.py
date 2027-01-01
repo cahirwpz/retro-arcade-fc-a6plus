@@ -110,9 +110,10 @@ fields = [
 """
 
 
-def write_samples(rdir: Path) -> None:
+def write_samples(root: Path) -> None:
     """Write one register file per kind: main CPU, without addresses, and SPU."""
-    rdir.mkdir()
+    rdir = root / regdb.REGS_DIR
+    rdir.mkdir(parents=True)
     (rdir / "demo_vid.toml").write_text(SAMPLE_CPU_TOML, encoding="utf-8")
     (rdir / "demo_map.toml").write_text(SAMPLE_NO_REGS_TOML, encoding="utf-8")
     (rdir / "demo_spu.toml").write_text(SAMPLE_SPU_TOML, encoding="utf-8")
@@ -121,11 +122,10 @@ def write_samples(rdir: Path) -> None:
 class RegdbTests(unittest.TestCase):
     def test_decode_and_groups(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            rdir = Path(tmp) / "regs"
-            write_samples(rdir)
+            write_samples(Path(tmp))
 
             # Bitmask decoding across buses, shared fields, whole-byte modes & unknown
-            db = regdb.load_all(rdir)
+            db = regdb.load_all(Path(tmp) / regdb.REGS_DIR)
             self.assertEqual(
                 regdb.decode_value(db, "cpu", 0x2010, 0x95),
                 "DEMO_EN | DEMO_MODE_1 | DEMO_PAGE_MSK=$05",

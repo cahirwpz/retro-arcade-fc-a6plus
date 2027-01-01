@@ -1,7 +1,7 @@
 # VT3xx SPU (sound CPU)
 
 How to lay out code, data and audio on the VT369 sound coprocessor (`vt3xx_spu`).
-Register definitions live in [spu.toml](../regs/spu.toml) ([spu_hw.inc](../src/inc/spu_hw.inc) and [vt_spu.inc](../src/inc/vt_spu.inc)).
+Register definitions live in [spu.toml](../hwref/regs/spu.toml) ([spu_hw.inc](../src/inc/spu_hw.inc) and [vt_spu.inc](../src/inc/vt_spu.inc)).
 For the stock on-die ADPCM/synth driver instead of custom code, see [spu-rom](spu-rom.md).
 
 ## Memory regions and isolation

@@ -1,4 +1,4 @@
-; Generated from regs/ppu.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/ppu.toml by tools/hwref.py — do not edit.
 ; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
 ; Standard NES 2C02 PPU and OAM DMA register addresses ($2000-$2007, $4014).
 

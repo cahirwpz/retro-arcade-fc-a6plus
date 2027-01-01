@@ -5,7 +5,7 @@ Secondary audience: **hardware hackers** probing boards, reversing firmware or r
 
 Familiarity with 6502 assembly and NES hardware ([NESdev Wiki](https://www.nesdev.org/wiki/Nesdev_Wiki)) is assumed.
 Pages directly under `docs/` describe the VT369 itself; board facts live under `docs/boards/<id>/`.
-Registers and memory regions live in `regs/*.toml` (generating `src/inc/`); RAM maps live in `disasm/*/*_ram.inc`.
+Registers and memory regions live in `hwref/` (generating `src/inc/`); RAM maps live in `disasm/*/*_ram.inc`.
 
 Check [evidence labels](references.md#evidence) before trusting any claim on live hardware.
 

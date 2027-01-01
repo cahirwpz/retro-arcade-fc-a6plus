@@ -1,4 +1,4 @@
-; Generated from regs/spu.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/spu.toml by tools/hwref.py — do not edit.
 ; VT369 sound CPU (vt3xx_spu) MMIO bits and ADPCM slot offsets.
 ; Included via spu_hw.inc, which adds the SPU custom instruction macros.
 ; Facts citing only R1/R14 are emulator models, unconfirmed on the console.

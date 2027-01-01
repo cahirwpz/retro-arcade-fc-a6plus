@@ -1,4 +1,4 @@
-; Generated from regs/vt_adc.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_adc.toml by tools/hwref.py — do not edit.
 ; VT369 analog-to-digital converter ($41B0-$41B9).
 ; Roles come from R19 and R21; the A6Plus firmware never uses it. See docs/peripherals.md.
 

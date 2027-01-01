@@ -1,4 +1,4 @@
-; Generated from regs/vt_video.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_video.toml by tools/hwref.py — do not edit.
 ; VT02+/VT36x extended PPU, CHR banking, sprite, and direct-window definitions.
 ; Facts citing only R1/R14 are emulator models, unconfirmed on the console.
 

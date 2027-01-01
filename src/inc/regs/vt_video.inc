@@ -1,4 +1,4 @@
-; Generated from regs/vt_video.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_video.toml by tools/hwref.py — do not edit.
 ; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
 ; VT02+/VT36x extended PPU, CHR banking, and sprite register addresses ($2008-$2030, $2050-$2051).
 ; External references (R1 MAME, R3 NESdev, R13 VRT VT18, R14 NRS) live in docs/references.md.

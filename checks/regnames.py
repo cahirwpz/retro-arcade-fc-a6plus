@@ -4,11 +4,11 @@
 Usage: regnames.py FILE.md|DIR...
 
 Prints `file:line: address: detail` for each violation and exits 1 if any.
-A directory stands for every `.md` file below it. regs/*.toml owns the addresses,
+A directory stands for every `.md` file below it. hwref/regs/*.toml owns the addresses,
 so a page must write `VT_CPU_CTRL`, not `$411C`, and `VT_WRAM`, not `$6000-$7FFF`.
 Flagged are:
   - the address of a register, or a range with a register at both ends
-  - a range that is exactly one region of regs/memory.toml
+  - a range that is exactly one region of hwref/memory.toml
   - the first address of a window region, such as `$5000`
 memory-map.md is about addresses, so it may use any range. Write PPU addresses as
 PPU `$2000`. Code blocks do not count, nor do registers that overlap PRG ROM (MMC3).

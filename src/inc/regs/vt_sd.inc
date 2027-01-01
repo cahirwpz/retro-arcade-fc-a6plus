@@ -1,4 +1,4 @@
-; Generated from regs/vt_sd.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_sd.toml by tools/hwref.py — do not edit.
 ; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
 ; VT36x SD/MMC controller and SD Read/Write DMA register definitions.
 ; SD/MMC and Read/Write DMA ($4213, $4310-$4347) are live-verified on hardware.

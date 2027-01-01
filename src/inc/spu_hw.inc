@@ -1,7 +1,7 @@
 ; VT369 sound CPU (:soc:soundcpu) memory map, SPU-only MMIO, and opcode macros.
 ; For SPU-side assembly only (do not include from main-CPU code; main-CPU
 ; shared RAM and mailbox equates live in vt_spu.inc).
-; Equates are generated from regs/spu.toml and regs/memory.toml.
+; Equates are generated from hwref/regs/spu.toml and hwref/memory.toml.
 ; See docs/spu.md for bus isolation, timer IRQ flow, and evidence notes.
 
 .include "spu_defs.inc"

@@ -1,4 +1,4 @@
-; Generated from regs/vt_banking.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_banking.toml by tools/hwref.py — do not edit.
 ; VT02+/VT36x OneBus PRG banking, scanline IRQ, mirroring, and outer-base definitions.
 ; Facts citing only R1/R14 are emulator models, unconfirmed on the console.
 

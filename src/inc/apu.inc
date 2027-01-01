@@ -1,4 +1,4 @@
-; Generated from regs/apu.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/apu.toml by tools/hwref.py — do not edit.
 ; Standard NES 2A03 APU and controller register addresses and bit definitions.
 
 .ifndef __APU_INC__

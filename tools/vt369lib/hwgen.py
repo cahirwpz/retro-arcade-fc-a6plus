@@ -1,8 +1,8 @@
-"""Render the files generated from regs/*.toml, and compare them with the disk.
+"""Render the files generated from hwref/, and compare them with the disk.
 
   src/inc/regs/*.inc  register addresses for da65 and ca65, and cpu_all.inc
   src/inc/*.inc       ca65 headers with bits, values and presets
-memmap.py renders the outputs of regs/memory.toml.
+memmap.py renders the outputs of hwref/memory.toml.
 """
 
 from __future__ import annotations
@@ -11,8 +11,8 @@ from pathlib import Path
 
 from vt369lib import REPO_ROOT, memmap, regdb
 
-DEFAULT_INC_DIR = REPO_ROOT / "src" / "inc"
-GENERATED_PREFIX = "; Generated from regs/"
+INC_DIR = Path("src/inc")  # below the repository root
+GENERATED_PREFIX = "; Generated from hwref/"
 
 
 def _align_equates(rows: list[tuple[str, str, str]]) -> list[str]:
@@ -31,7 +31,7 @@ def _render_addr_file(
     comments: tuple[str, ...],
     regs: list[regdb.RegisterSpec],
 ) -> str:
-    lines = [f"{GENERATED_PREFIX}{source} by tools/regs.py — do not edit."]
+    lines = [f"{GENERATED_PREFIX}regs/{source} by tools/hwref.py — do not edit."]
     lines.extend(f"; {line}" if line else ";" for line in comments)
     lines.append("")
     rows = [
@@ -52,7 +52,9 @@ def _append_block(lines: list[str], block: regdb.BlockSpec) -> None:
 def render_ca65_inc(mod: regdb.ModuleSpec) -> str:
     """Render a guarded ca65 header with bitmasks, presets, and module constants."""
     guard = f"__{mod.inc_name.upper()}_INC__"
-    lines = [f"{GENERATED_PREFIX}{mod.source_name} by tools/regs.py — do not edit."]
+    lines = [
+        f"{GENERATED_PREFIX}regs/{mod.source_name} by tools/hwref.py — do not edit."
+    ]
     lines.extend(f"; {line}" if line else ";" for line in mod.header)
     lines.extend(["", f".ifndef {guard}", f"{guard} = 1"])
 
@@ -81,10 +83,8 @@ def render_ca65_inc(mod: regdb.ModuleSpec) -> str:
     return "\n".join(lines)
 
 
-def expected_outputs(
-    db: regdb.RegDatabase, inc_dir: Path = DEFAULT_INC_DIR
-) -> dict[Path, str]:
-    """Return a map of generated output Path -> expected UTF-8 content."""
+def _register_outputs(db: regdb.RegDatabase, inc_dir: Path) -> dict[Path, str]:
+    """Render the headers of every register module."""
     outputs: dict[Path, str] = {}
     regs_inc_dir = inc_dir / "regs"
     asminc_note = (
@@ -110,10 +110,9 @@ def expected_outputs(
 
 
 def _memory_outputs(
-    db: regdb.RegDatabase, regs_dir: Path, inc_dir: Path
+    db: regdb.RegDatabase, root: Path
 ) -> tuple[dict[Path, str], list[str]]:
     """Render the memory map, checked against the registers; return (files, errors)."""
-    root = regs_dir.parent
     memory, errors = memmap.load(root)
     regs = [r for m in db.modules if m.emit_regs_inc for r in m.regs]
     errors += memmap.check_registers(memory, [(r.name, r.bus, r.addr) for r in regs])
@@ -123,7 +122,7 @@ def _memory_outputs(
     if errors or not memory.regions:
         return {}, errors
     headers = memmap.render_headers(memory, GENERATED_PREFIX)
-    outputs = {inc_dir / name: text for name, text in headers.items()}
+    outputs = {root / INC_DIR / name: text for name, text in headers.items()}
     page = root / "docs" / "memory-map.md"
     if page.is_file():
         try:
@@ -131,6 +130,15 @@ def _memory_outputs(
         except ValueError as exc:
             errors.append(str(exc))
     return outputs, errors
+
+
+def expected_outputs(root: Path) -> tuple[dict[Path, str], list[str]]:
+    """Validate root/hwref and render it; return ({path: text}, errors)."""
+    db, errors = regdb.load_all_with_errors(root / regdb.REGS_DIR)
+    if errors:
+        return {}, errors
+    memory, errors = _memory_outputs(db, root)
+    return _register_outputs(db, root / INC_DIR) | memory, errors
 
 
 def _is_generated_file(path: Path) -> bool:
@@ -141,45 +149,30 @@ def _is_generated_file(path: Path) -> bool:
         return False
 
 
-def check_outputs(
-    regs_dir: Path = regdb.DEFAULT_REGS_DIR,
-    inc_dir: Path = DEFAULT_INC_DIR,
-) -> list[str]:
-    """Validate regs/*.toml, and that generated files match disk."""
-    db, errors = regdb.load_all_with_errors(regs_dir)
-    if errors:
-        return errors
-    expected = expected_outputs(db, inc_dir)
-    memory, problems = _memory_outputs(db, regs_dir, inc_dir)
+def check_outputs(root: Path = REPO_ROOT) -> list[str]:
+    """Validate hwref/, and that generated files match the disk."""
+    expected, problems = expected_outputs(root)
     if problems:
         return problems
-    expected |= memory
     for path, content in sorted(expected.items()):
         if not path.is_file():
             problems.append(f"missing generated file: {path}")
         elif path.read_text(encoding="utf-8") != content:
             problems.append(
-                f"stale generated file: {path} (run: python3 tools/regs.py generate)"
+                f"stale generated file: {path} (run: python3 tools/hwref.py generate)"
             )
-    for scan_dir in (inc_dir, inc_dir / "regs"):
-        if scan_dir.is_dir():
-            for existing in sorted(scan_dir.glob("*.inc")):
-                if existing not in expected and _is_generated_file(existing):
-                    problems.append(f"orphaned generated file: {existing}")
+    inc_dir = root / INC_DIR
+    for existing in sorted([*inc_dir.glob("*.inc"), *inc_dir.glob("regs/*.inc")]):
+        if existing not in expected and _is_generated_file(existing):
+            problems.append(f"orphaned generated file: {existing}")
     return problems
 
 
-def generate_outputs(
-    regs_dir: Path = regdb.DEFAULT_REGS_DIR,
-    inc_dir: Path = DEFAULT_INC_DIR,
-) -> tuple[int, list[Path]]:
-    """Validate regs/*.toml and write all generated files."""
-    db = regdb.load_all(regs_dir)
-    expected = expected_outputs(db, inc_dir)
-    memory, errors = _memory_outputs(db, regs_dir, inc_dir)
+def generate_outputs(root: Path = REPO_ROOT) -> tuple[int, list[Path]]:
+    """Validate hwref/ and write all generated files."""
+    expected, errors = expected_outputs(root)
     if errors:
-        raise ValueError("invalid memory map:\n  " + "\n  ".join(errors))
-    expected |= memory
+        raise ValueError("invalid hardware reference:\n  " + "\n  ".join(errors))
     written: list[Path] = []
     for path, content in sorted(expected.items()):
         path.parent.mkdir(parents=True, exist_ok=True)

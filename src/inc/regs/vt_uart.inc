@@ -1,4 +1,4 @@
-; Generated from regs/vt_uart.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_uart.toml by tools/hwref.py — do not edit.
 ; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
 ; VT369 debug UART registers ($4198-$419D; TX on Port A bit 7).
 ; See docs/uart.md for baud dividers and live-hardware verification.

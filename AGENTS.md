@@ -10,7 +10,7 @@ These rules apply to everyone who changes this repository, human or agent.
 | --- | --- |
 | Repository rules | This file, `checks/` |
 | Hardware, firmware and formats | [docs/README.md](docs/README.md), `docs/` |
-| Hardware registers | `regs/` (SSoT), generated `src/inc/` |
+| Hardware facts | `hwref/` (SSoT), generated `src/inc/` |
 | Disassembly maps | [disasm/README.md](disasm/README.md), `disasm/` |
 | Host tools | [tools/README.md](tools/README.md), docstrings |
 | Console code | [src/README.md](src/README.md), `src/` |
@@ -50,8 +50,8 @@ After read-only questions, propose those updates rather than editing silently.
 
 - Target homebrew authors first and hardware hackers second; assume 6502/NES fluency.
 - Lead with hardware mental models, memory/data formats and workflows over dry register lists.
-- Use register and bit names from `regs/`, never addresses.
-- Define registers in `regs/<concern>.toml` and regenerate `src/inc/` via `tools/regs.py`; keep RAM in `disasm/*/*_ram.inc`.
+- Use register and bit names from `hwref/`, never addresses.
+- Define facts in `hwref/`, run `make hwref`, explain in `docs/`; keep RAM in `disasm/*/*_ram.inc`.
 - Keep one concern per page: SoC facts in `docs/*.md`, board and firmware facts in `docs/boards/<id>/`.
 - Write candidly: state verified vs. unverified limits and help newcomers.
 

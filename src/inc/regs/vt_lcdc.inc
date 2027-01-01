@@ -1,4 +1,4 @@
-; Generated from regs/vt_lcdc.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_lcdc.toml by tools/hwref.py — do not edit.
 ; Shared by da65 (ASMINC) and ca65; keep an inline ';' comment on every equate.
 ; VT369 LCD controller (LCDC) geometry, scaling, and timing registers ($2040-$2049).
 ; See docs/boards/a6plus/panel.md for active board panel timings.

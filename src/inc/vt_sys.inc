@@ -1,4 +1,4 @@
-; Generated from regs/vt_sys.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_sys.toml by tools/hwref.py — do not edit.
 ; VT36x CPU clock/mode, region, AV/backlight, OTP/trim, boot strap, and SPU reset.
 ; Facts citing only R1/R14 are emulator models, unconfirmed on the console.
 

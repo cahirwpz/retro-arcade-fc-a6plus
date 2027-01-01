@@ -1,4 +1,4 @@
-; Generated from regs/memory.toml by tools/regs.py — do not edit.
+; Generated from hwref/memory.toml by tools/hwref.py — do not edit.
 ; VT369 address space as the SPU sees it.
 
 .ifndef __SPU_MEMORY_INC__

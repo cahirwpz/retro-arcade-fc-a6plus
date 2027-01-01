@@ -1,4 +1,4 @@
-"""Synthetic unit tests for tools/vt369lib/reggen.py."""
+"""Synthetic unit tests for tools/vt369lib/hwgen.py."""
 
 from __future__ import annotations
 
@@ -6,17 +6,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vt369lib import reggen
+from vt369lib import hwgen
 from vt369lib.regdb_tests import write_samples
 
 
-class ReggenTests(unittest.TestCase):
+class HwgenTests(unittest.TestCase):
     def test_generate_and_check(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            rdir = Path(tmp) / "regs"
-            idir = Path(tmp) / "inc"
-            write_samples(rdir)
-            total, written = reggen.generate_outputs(rdir, idir)
+            root = Path(tmp)
+            idir = root / hwgen.INC_DIR
+            write_samples(root)
+            total, written = hwgen.generate_outputs(root)
             self.assertEqual(total, len(written))
             self.assertTrue((idir / "regs" / "demo_vid.inc").is_file())
             self.assertTrue((idir / "regs" / "demo_spu.inc").is_file())
@@ -41,30 +41,30 @@ class ReggenTests(unittest.TestCase):
             self.assertNotIn('.include "regs/', map_inc)
 
             # Freshness check passes
-            self.assertEqual(reggen.check_outputs(rdir, idir), [])
+            self.assertEqual(hwgen.check_outputs(root), [])
 
             # Modifying a generated file triggers stale refusal
             (idir / "demo_vid.inc").write_text("; tampered\n", encoding="utf-8")
-            problems = reggen.check_outputs(rdir, idir)
+            problems = hwgen.check_outputs(root)
             self.assertTrue(any("stale generated file" in p for p in problems))
 
             # Restore and create an orphaned generated file
-            reggen.generate_outputs(rdir, idir)
+            hwgen.generate_outputs(root)
             orphan = idir / "old_orphan.inc"
             orphan.write_text(
-                f"{reggen.GENERATED_PREFIX}old.toml by tools/regs.py\n",
+                f"{hwgen.GENERATED_PREFIX}old.toml by tools/hwref.py\n",
                 encoding="utf-8",
             )
-            problems = reggen.check_outputs(rdir, idir)
+            problems = hwgen.check_outputs(root)
             self.assertTrue(any("orphaned generated file" in p for p in problems))
             orphan.unlink()
 
             # Hand-written file without generated banner is ignored by orphan check
             (idir / "handwritten.inc").write_text("; hand written\n", encoding="utf-8")
-            self.assertEqual(reggen.check_outputs(rdir, idir), [])
+            self.assertEqual(hwgen.check_outputs(root), [])
 
-    def test_repo_regs_valid_and_fresh(self) -> None:
-        self.assertEqual(reggen.check_outputs(), [])
+    def test_repo_hwref_valid_and_fresh(self) -> None:
+        self.assertEqual(hwgen.check_outputs(), [])
 
 
 if __name__ == "__main__":

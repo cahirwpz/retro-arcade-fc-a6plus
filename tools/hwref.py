@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Validate regs/*.toml, generate ca65/da65 .inc headers, and decode register values.
+"""Validate the hardware reference in hwref/, generate files from it, decode values.
 
 Subcommands:
-  generate  Render src/inc/regs/*.inc, src/inc/regs/cpu_all.inc, and src/inc/*.inc
-            from regs/*.toml, and the memory map from regs/memory.toml.
-  check     Validate regs/*.toml and verify all generated .inc files are up to date.
-  decode    Decode an 8-bit register value using bitmasks from regs/*.toml.
+  generate  Render src/inc/**/*.inc and the tables in docs/memory-map.md from hwref/.
+  check     Validate hwref/ and verify that all generated files are up to date.
+  decode    Decode an 8-bit register value using bitmasks from hwref/regs/*.toml.
 """
 
 from __future__ import annotations
@@ -14,7 +13,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from vt369lib import regdb, reggen
+from vt369lib import REPO_ROOT, hwgen, regdb
 
 
 def _parse_byte(text: str) -> int:
@@ -34,11 +33,10 @@ def _parse_byte(text: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--regs-dir", type=Path, default=regdb.DEFAULT_REGS_DIR)
-    parser.add_argument("--inc-dir", type=Path, default=reggen.DEFAULT_INC_DIR)
+    parser.add_argument("--root", type=Path, default=REPO_ROOT, help="repository root")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("generate", help="Generate .inc files from regs/*.toml")
-    sub.add_parser("check", help="Validate regs/*.toml and check freshness")
+    sub.add_parser("generate", help="Generate headers and tables from hwref/")
+    sub.add_parser("check", help="Validate hwref/ and check freshness")
     p_dec = sub.add_parser("decode", help="Decode an 8-bit register value")
     p_dec.add_argument("reg", help="register name or hex address (VT_EXT_VID1, $201D)")
     p_dec.add_argument("value", help="8-bit value ($0F, 0x0F, %%00001111)")
@@ -47,22 +45,22 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.command == "generate":
-            total, written = reggen.generate_outputs(args.regs_dir, args.inc_dir)
+            total, written = hwgen.generate_outputs(args.root)
             print(f"OK: {total} generated files verified ({len(written)} updated)")
             return 0
         if args.command == "check":
-            problems = reggen.check_outputs(args.regs_dir, args.inc_dir)
+            problems = hwgen.check_outputs(args.root)
             if problems:
                 for item in problems:
-                    print(f"regs: {item}", file=sys.stderr)
+                    print(f"hwref: {item}", file=sys.stderr)
                 return 1
-            db = regdb.load_all(args.regs_dir)
+            db = regdb.load_all(args.root / regdb.REGS_DIR)
             print(
                 f"OK: {len(db.modules)} register modules ({len(db.by_name)} registers) "
                 "validated and up to date"
             )
             return 0
-        db = regdb.load_all(args.regs_dir)
+        db = regdb.load_all(args.root / regdb.REGS_DIR)
         reg = regdb.resolve_reg(db, args.reg, bus=args.bus)
         val = _parse_byte(args.value)
         decoded = regdb.decode_value(db, reg.bus, reg.addr, val)
@@ -70,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{reg.name} (${reg.addr:04X}, {reg.bus}) = ${val:02X}{suffix}")
         return 0
     except ValueError as exc:
-        print(f"regs: {exc}", file=sys.stderr)
+        print(f"hwref: {exc}", file=sys.stderr)
         return 1
 
 

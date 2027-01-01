@@ -12,7 +12,7 @@ Use this workflow to build persistent knowledge across sessions.
 
 ## Steps
 
-1. Read [docs/README.md](../../../docs/README.md), [disasm/README.md](../../../disasm/README.md) and `regs/*.toml` first.
+1. Read [docs/README.md](../../../docs/README.md), [disasm/README.md](../../../disasm/README.md) and `hwref/` first.
 2. Render mapped segments once with `vt369 disasm`, then read or grep `build/disasm/*.s`.
 3. Inspect `Lxxxx` targets, RAM buffers and registers without ad-hoc binary scripts.
 4. Track active `VT_BASE_LO`/`HI` (8 KiB units) and the window size in `VT_PRG_CTRL`
@@ -29,7 +29,7 @@ or table bytes.
 
 For multi-entry regions, decode local entry titles with `vt369 games`
 into gitignored `build/` files. Use `consoles.py regs` (supports `--reg NAME`
-and bitmask decoding) and `tools/regs.py decode` to inspect register values.
+and bitmask decoding) and `tools/hwref.py decode` to inspect register values.
 Use `vt369 disasm --offset` (auto-reading `opcode_swap`, or `--cpu vt3xx_spu`
 for SPU code) before adding a `.info` map.
 
@@ -38,8 +38,8 @@ for SPU code) before adding a `.info` map.
 Record confirmed discoveries in their single owner file. After a read-only
 question, propose the patch instead of editing silently.
 
-- Hardware register addresses, bitmasks, values and evidence tags go in `regs/<concern>.toml`.
-  Run `python3 tools/regs.py generate` instead of editing generated `src/inc/` files.
+- Hardware register addresses, bitmasks, values and evidence tags go in `hwref/regs/<concern>.toml`.
+  Run `python3 tools/hwref.py generate` instead of editing generated `src/inc/` files.
 - Mark dump findings `dump`, cite the dump's R-number and leave out program logic ([dumps](../../../docs/dumps.md)).
 - RAM layouts live only in `disasm/<board>/*_ram.inc` (or `disasm/vt369/` for on-die ROMs).
 - Code and data ranges or labels go in `disasm/<board>/<segment>.info`.
@@ -55,5 +55,5 @@ Never commit raw bytes, generated listings or commercial game names.
 Keep an inline `;` comment on every `disasm/*/*.inc` equate; avoid duplicate
 labels across `*.inc` and `*.info`.
 
-After editing `regs/*.toml` or maps, run `python3 tools/regs.py generate`,
+After editing `hwref/` or maps, run `python3 tools/hwref.py generate`,
 re-render with `vt369 disasm --lint`, then run `make check` and `pre-commit`.

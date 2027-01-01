@@ -1,4 +1,4 @@
-; Generated from regs/vt_serial.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/vt_serial.toml by tools/hwref.py — do not edit.
 ; VT369 serial transmitter ($4188-$418A) and legacy 3-wire port ($4113-$412C).
 ; Roles come from R18-R23; the A6Plus firmware never uses them. See docs/peripherals.md.
 

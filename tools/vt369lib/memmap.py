@@ -1,6 +1,6 @@
-"""Check regs/memory.toml and render the address-space map from it.
+"""Check hwref/memory.toml and render the address-space map from it.
 
-reggen.py calls this module to write the outputs and to compare them.
+hwgen.py calls this module to write the outputs and to compare them.
   src/inc/memory.inc      main-CPU and PPU regions, SPU mailbox and ROM entry points
   src/inc/spu_memory.inc  SPU regions
   docs/memory-map.md      the tables between the `generated` markers
@@ -31,7 +31,7 @@ OPTIONAL = {"doc": str, "proof": list, "note": str, "downgrade": str}
 OPTIONAL |= {"mirror": str, "part_of": str, "in_table": bool}
 IDENT_RE = re.compile(r"[A-Z][A-Z0-9_]*")
 _EQUATE_RE = re.compile(r"^([A-Z][A-Z0-9_]*)\s*=\s*\$([0-9A-Fa-f]+)", re.M)
-_MARKER = "<!-- {edge} generated from regs/memory.toml: {bus} -->"
+_MARKER = "<!-- {edge} generated from hwref/memory.toml: {bus} -->"
 
 
 @dataclass(frozen=True)
@@ -175,8 +175,8 @@ def _entry_symbols(raw: dict, spu_rom: Path, errors: list[str]) -> list[Symbol]:
 
 
 def load(root: Path) -> tuple[MemoryMap, list[str]]:
-    """Parse root/regs/memory.toml; without the file the map is empty."""
-    path = root / "regs" / SOURCE
+    """Parse root/hwref/memory.toml; without the file the map is empty."""
+    path = root / "hwref" / SOURCE
     if not path.is_file():
         return MemoryMap(), []
     try:
@@ -237,7 +237,7 @@ def render_headers(memory: MemoryMap, prefix: str) -> dict[str, str]:
     def symbols(items: tuple[Symbol, ...]) -> list[tuple[str, int, str]]:
         return [(s.name, s.addr, s.desc) for s in items]
 
-    banner = f"{prefix}{SOURCE} by tools/regs.py — do not edit."
+    banner = f"{prefix}{SOURCE} by tools/hwref.py — do not edit."
     return {
         "memory.inc": _header(
             banner,

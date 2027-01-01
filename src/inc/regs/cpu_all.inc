@@ -1,4 +1,4 @@
-; Generated from regs/*.toml by tools/regs.py — do not edit.
+; Generated from hwref/regs/*.toml by tools/hwref.py — do not edit.
 ; Aggregate main-CPU register addresses for da65 ASMINC.
 
 PPUCTRL            = $2000 ; PPU control register (NMI enable, sprite/BG tables)

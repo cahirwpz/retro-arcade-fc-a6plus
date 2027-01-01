@@ -1,45 +1,48 @@
-# ADC and serial ports
+# ADC and serial LCD ports
 
-How to drive the VT369 analog input and its two serial output ports.
+Auxiliary VT369 I/O seen in non-A6Plus [reference dumps](references.md#reference-dumps): an ADC and two serial TFT LCD ports.
+A6Plus firmware never uses these blocks (its panel uses a parallel 8080 bus).
 Register definitions live in [vt_adc.toml](../hwref/regs/vt_adc.toml), [vt_serial.toml](../hwref/regs/vt_serial.toml) and [vt_gpio.toml](../hwref/regs/vt_gpio.toml).
 
-## Analog input
+## Analog input (touch and battery sense)
 
-Reference dumps (`240in1ar` [R19], `rtvgc300` [R21]) run one conversion like this:
+`240in1ar` ([R19]) reads a 4-wire resistive touch panel on Port D (`$39` X, `$38` Y).
+`rtvgc300` ([R21]) reads channel `$38` to monitor battery supply voltage.
 
-1. Write `$06` or `$07` (undecoded setup values) to `VT_ADC_SETUP0`, then pick an input channel in `VT_ADC_CHANNEL`.
-2. Write `$01`, pause briefly, then write `$05` (undecoded start bits) to `VT_ADC_CTRL`.
-3. Poll `VT_ADC_START` until it reads 1.
-4. Read `VT_ADC_RES_HI` and XOR with `$80` to convert signed two's complement to 0–255.
+1. Write `$06` or `$07` (undecoded setup) to `VT_ADC_SETUP0`, then select the channel in `VT_ADC_CHANNEL`.
+2. Write `VT_ADC_EN` (`$01`) to `VT_ADC_CTRL`, pause briefly, then write `VT_ADC_EN | VT_ADC_START` (`$05`).
+3. Poll `VT_ADC_START` in `VT_ADC_CTRL` until it reads 1.
+4. Read signed 16-bit `VT_ADC_RES_LO`/`HI`; XOR `VT_ADC_RES_HI` with `$80` to map it to 0–255.
 
-## Serial transmitter
+## Serial TFT transmitter (`VT_SER_*`)
 
-`VT_SER_CFG`, `VT_SER_DATA` and `VT_SER_STAT` form a transmit-only serial port ([R19], [R21]):
+`240in1ar` ([R19]) and `rtvgc300` ([R21]) drive `VT_SER_*` before `VT_LCDC_REG*` to init serial RGB TFT panels:
 
-1. Write `$73` (undecoded pin-mux value) to `VT_PINMUX_B` and clear `VT_MUX_I2C_HW`.
-2. Write the configuration bytes to `VT_SER_CFG`.
+1. Write `$73` (undecoded pin-mux) to `VT_PINMUX_B` and clear `VT_MUX_I2C_HW`.
+2. Write undecoded setup bytes (`$D0` then `$9C`/`$92`, or `$9F`/`$97`) to `VT_SER_CFG`.
 3. Poll `VT_SER_READY` before each byte written to `VT_SER_DATA`.
 
-Payloads go out as pairs: an address byte, then a value byte.
+Payloads go out as 16-bit `(register, value)` command pairs.
 
-## Legacy 3-wire port
+## Legacy 3-wire LCD port
 
-`VT_LGPIO_DATA` transmits 16-bit words, MSB first (reference dumps [R18], [R21]–[R23]).
-`VT_LGPIO_DIR` selects output pins.
+GB-50 ([R18]), `rtvgc300` ([R21]), `denv150` ([R22]) and `lpgm240` ([R23]) send 16-bit LCD commands via `VT_LGPIO_DATA`:
 
-- **Bit-banged:** Set direction `$0D` (CS, CLK, SDA outputs) and clear `VT_LSER_SHIFT`.
+- **Bit-banged:** Set `VT_LGPIO_DIR` to `$0D` (CS, CLK, SDA outputs) and clear `VT_LSER_SHIFT`.
   Pull `VT_LGPIO_CS` low, place each bit on `VT_LGPIO_SDA` and raise `VT_LGPIO_CLK`.
-- **Shift hardware:** Set direction `$01` and mode `$06` (undecoded shift-mode bits).
-  Write the byte to `VT_SHIFT_FIRST`, then write `VT_BANK6000` eight times to clock it out.
+- **Clocked writes:** Set `VT_LGPIO_DIR` to `$01` and `VT_LSER_MODE` to `$06` (undecoded bits).
+  Write the byte to `VT_SHIFT_FIRST`, then run `ASL A` and write `VT_BANK6000` eight times.
 
 ## Caveats
 
-- Every role here comes from [reference dumps](references.md#reference-dumps) (`dump` evidence); none is tested on silicon ([todo](todo.md)).
-- MAME ([R1]) only stubs these registers.
+- All roles carry `dump` evidence and remain unverified on silicon ([todo](todo.md)).
+  MAME ([R1]) only stubs these registers.
+- Bitfields of `VT_ADC_SETUP0/1`, `VT_SER_CFG` and `VT_LSER_MODE` remain undecoded.
 - `VT_BANK6000` doubles as the [`$6000` ROM bank register](banking.md).
 
 [R1]: ../hwref/sources.toml "MAME VT369 driver"
 [R18]: ../hwref/sources.toml "GB-50 reference flash dump"
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
 [R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"
+[R22]: ../hwref/sources.toml "denv150 reference flash dump"
 [R23]: ../hwref/sources.toml "lpgm240 reference flash dump"

@@ -35,7 +35,7 @@ Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 | [uart.md](uart.md) | How do I emit one-wire TX UART logs? |
 | [sd-dma.md](sd-dma.md) | How do I read and write SD card sectors? |
 | [boot-rom.md](boot-rom.md) | What runs before the external flash? |
-| [peripherals.md](peripherals.md) | How do I read the ADC and drive the serial output ports? |
+| [peripherals.md](peripherals.md) | How do non-A6Plus boards use the ADC and serial LCD ports? |
 | [recovery.md](recovery.md) | How do I de-brick a VT369 board via 24C16 I²C or 3.3 V SPI? |
 
 ## Supported boards and provenance

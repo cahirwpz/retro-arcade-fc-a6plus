@@ -45,7 +45,7 @@ $6000-$7FFF   +----------------------------------+
               |                                  |
 $8000-$FFFF   +----------------------------------+
               |                                  |
-              | 32 KiB   PRG_ROM (4 x 8 KiB)     | Banked external SPI NOR (VT_BASE + OneBus)
+              | 32 KiB   PRG_ROM (4 x 8 KiB)     | Banked external flash (VT_BASE + OneBus)
               |                                  |
               +----------------------------------+
 ```
@@ -58,7 +58,7 @@ See [vram](vram.md) for direct windows and DMA, [banking](banking.md) for `VT_WR
 PPU logical space ($0000-$5FFF)
 Logical range    Size    Region                   Backing physical / system resource
 $0000-$1FFF   +----------------------------------+
-              |  8 KiB   PPU_PATTERN             | Banked external SPI NOR (2bpp planes 0-1)
+              |  8 KiB   PPU_PATTERN             | Banked external flash (2bpp planes 0-1)
               |          ($0000/$1000 tables)    |
 $2000-$2FFF   +----------------------------------+
               |  4 KiB   PPU_NTRAM               | 2 KiB internal NTRAM SRAM, mirrored
@@ -100,7 +100,7 @@ $FFFA-$FFFF   +----------------------------------+
               +----------------------------------+
 
 Separate read-only flash bus (not mapped into $0000-$FFFF):
-  extdata ($000000-$FFFFFF, 24-bit) -> External SPI NOR starting at VT_BASE (spu_ldabank_*)
+  extdata ($000000-$FFFFFF, 24-bit) -> External flash starting at VT_BASE (spu_ldabank_*)
 ```
 
 See [spu](spu.md) (host bridge), [spu-core](spu-core.md) (custom code) and [spu-rom](spu-rom.md) (stock ROM).

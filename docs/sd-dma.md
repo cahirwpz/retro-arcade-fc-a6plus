@@ -4,7 +4,7 @@ How to initialize a 4-bit SD-mode card and transfer 512-byte sectors on VT369.
 Register definitions live in [vt_sd.toml](../hwref/regs/vt_sd.toml) and [vt_gpio.toml](../hwref/regs/vt_gpio.toml).
 
 Commands follow the [SD Physical Layer Simplified Specification] (Part 1, §4.2.3, §4.7.4, §4.9; [R12]).
-Both commands and sector read/write DMA are `observed` on live A6Plus silicon ([R27]).
+Both commands and sector read/write DMA are `observed` ([R27]).
 
 ## Sector read and write DMA
 

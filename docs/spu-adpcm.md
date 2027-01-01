@@ -4,7 +4,7 @@ How the VT369 SPU ADPCM decoder (`SPU_ADPCM_*`) works, and how to encode hardwar
 Both [spu-rom](spu-rom.md) and custom SPU drivers ([spu-core](spu-core.md)) share this hardware block.
 Register and slot-offset definitions live in [spu.toml](../hwref/regs/spu.toml).
 
-Slot layout, `SPU_ADPCM_DEC_EN`, nibble increment and `2×` gain are `observed` on A6Plus ([R27]).
+Slot layout, `SPU_ADPCM_DEC_EN`, nibble increment and `2×` gain are `observed` ([R27]).
 The 16-row step table and four filters come from NintendulatorNRS ([R14]) and MAME ([R1], `emulator`).
 
 ## Frame and RAM slot layout
@@ -113,7 +113,7 @@ Write the slot's low byte to `SPU_ADPCM_ADDR_LO` to start, poll `SPU_ADPCM_STAT`
 
 ## Caveats
 
-- **2× silicon gain:** On A6Plus ([R27]), `filter=1, step=0, nibble=1, volume=$40` returned `$0700` (twice [R14]'s `$0380`).
+- **2× silicon gain:** With `filter=1, step=0, nibble=1, volume=$40`, the decoder returns `$0700` ([R27], twice [R14]'s `$0380`).
   Full silicon verification of all 16 step rows and four filters remains [open](todo.md).
 - **Mode bits:** Clearing `SPU_ADPCM_DEC_EN` (`$18`) left the ADPCM slot untouched and returned `0` ([R27]).
   `SPU_ADPCM_ADDR_HI` bits 6–5 remain `unconfirmed` ([todo](todo.md)).

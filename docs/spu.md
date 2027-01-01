@@ -10,7 +10,7 @@ Shared-RAM and control definitions live in [memory.toml](../hwref/memory.toml) a
 
 **Table 1.** Audio options from the main CPU
 
-| Path | Capabilities | Live A6Plus status |
+| Path | Capabilities | Evidence |
 | --- | --- | --- |
 | NES APU | 2A03 channels (no DPCM in ext video, NintendulatorNRS [R14]) | `observed` audible |
 | Stock `SPU_ROM` ([spu-rom](spu-rom.md)) | 4-ch one-shot ADPCM from flash; no custom SPU code | `dump` ([R17]); not run yet |
@@ -72,7 +72,7 @@ Both cores communicate strictly by polling software-defined bytes in `VT_SPU_RAM
 
 - **Startup port:** Four dumps ([R19]–[R22]) write `$04` to `VT_SPU_2102` before SPU startup (`unconfirmed`).
   Console runs ([R27]) booted without writing it.
-- **DAC output:** A tone written to both `SPU_DAC0_*` and `SPU_DAC1_*` is audible on the A6Plus ([R27]).
+- **DAC output:** A tone written to both `SPU_DAC0_*` and `SPU_DAC1_*` is audible ([R27]).
   Each DAC alone remains [open](todo.md).
   Non-SPU loaders ([R16], `gb50_150` [R18]) hold `VT_SPU_CTRL = $00` and configure `VT_SYS_4165`.
 

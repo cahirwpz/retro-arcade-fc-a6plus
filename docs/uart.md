@@ -31,8 +31,8 @@ To initialize it yourself:
 
 ## Baud rate and clock
 
-A6Plus ([R16]) and GB-50 ([R18]) dumps write `$7B` and `$05` to `VT_UART_BAUD_LO`/`HI`.
-GB-50 ([R18]) prints its serial settings as `115200 8N1`.
+Two dumps ([R16], [R18]) write `$7B` and `$05` to `VT_UART_BAUD_LO`/`HI`.
+One of them ([R18]) prints its serial settings as `115200 8N1`.
 Both the divider formula and the UART input clock are `unconfirmed` ([todo](todo.md)).
 
 ## Caveats

@@ -13,7 +13,7 @@ Live hardware readback confirmed how the owner's specimen compares below.
 | MAME machine | `a6plus` |
 | Flash file | `w25q64jv.u3` |
 | CRC32 | `c62f9570` |
-| Size and SHA-1 | See R16 in [dumps](../../dumps.md) |
+| SHA-1 | See R16 in [sources.toml](../../../hwref/sources.toml) |
 
 The supplied file matches the MAME entry (R1).
 It holds 6502 code and proprietary data, so it stays outside Git.

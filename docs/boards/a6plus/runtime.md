@@ -1,6 +1,6 @@
 # Stock firmware at run time
 
-Video modes and serial messages of the A6Plus reference firmware ([R16](../../dumps.md)).
+Video modes and serial messages of the A6Plus reference firmware ([R16](../../../hwref/sources.toml)).
 See [video](../../video.md) and [uart](../../uart.md) for the VT369 side.
 
 ## Video modes

@@ -7,7 +7,7 @@ See [init](init.md) for launch handoff and [spu](../../spu.md) / [spu-rom](../..
 ## Stage 0: on-die boot ROM
 
 The VT369 first runs its [on-die boot ROM](../../boot-rom.md), which starts the SPI flash.
-A dump of the owner's console confirmed it (Fletcher-16 `0x0B86`, [R17](../../dumps.md)).
+A dump of the owner's console confirmed it (Fletcher-16 `0x0B86`, [R17](../../../hwref/sources.toml)).
 
 No 24C16 sits on the PCB.
 One on the TF slot can take over the boot ([recovery](../../recovery.md)).

@@ -51,4 +51,4 @@ Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 | [todo.md](todo.md) | Open silicon behavior and hardware probing tasks |
 | [references.md](references.md) | External sources and evidence labels for all claims |
 | [runs.md](runs.md) | Runs on the owner's console that back `observed` facts |
-| [dumps.md](dumps.md) | Reference dumps, their hashes and what we record from them |
+| [dumps.md](dumps.md) | What we record from reference dumps, and what we leave out |

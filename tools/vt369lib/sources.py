@@ -18,9 +18,9 @@ from vt369lib import REPO_ROOT, doctable, registry
 SCHEMA_VERSION = 1
 SOURCE = "sources.toml"
 ON_DIE_ROM_BYTES = 4096
-PARTS = {"flash": "Flash", "on_die_rom": "On-die ROM"}  # wording in docs/dumps.md
+PARTS = ("flash", "on_die_rom")
 # Page in docs/: key of its generated block
-PAGES = {"references.md": "documents", "dumps.md": "dumps", "runs.md": "runs"}
+PAGES = {"references.md": "documents", "runs.md": "runs"}
 _REF_RE = re.compile(r"R[1-9]\d*")
 
 Check = tuple[Callable[[object], bool], str]
@@ -136,24 +136,12 @@ def _table(title: str, head: str, rows: list[tuple[str, ...]]) -> str:
     return "\n".join([f"**Table 1.** {title}", "", *lines])
 
 
-def _size(count: int) -> str:
-    mib, rest = divmod(count, 1024 * 1024)
-    return f"{count // 1024} KiB" if rest else f"{mib} MiB"
-
-
 def render(root: Path) -> tuple[dict[Path, str], list[str]]:
     """Return {page: text} for the pages that list sources, and errors."""
     found, errors = load(root)
     if errors or not found:
         return {}, errors
-    dumps, errors = _with_consoles(found, root)
-    dump_rows = [
-        (
-            *(ref, f"`{d['console']['id']}`", d["console"]["soc"].upper()),
-            *(PARTS[d["part"]], _size(d["bytes"]), f"`{d['sha1']}`"),
-        )
-        for ref, d in dumps.items()
-    ]
+    errors = _with_consoles(found, root)[1]
     runs = {ref: raw for ref, raw in found.items() if raw["kind"] == "run"}
     run_rows = [
         (ref, str(r["date"]), r["program"], r["shows"]) for ref, r in runs.items()
@@ -161,9 +149,6 @@ def render(root: Path) -> tuple[dict[Path, str], list[str]]:
     blocks = {
         "documents": "\n\n".join(
             _document(ref, raw) for ref, raw in found.items() if "cite" in raw
-        ),
-        "dumps": _table(
-            "Dumps cited as sources", "Ref, Board, SoC, Part, Size, SHA-1", dump_rows
         ),
         "runs": _table(
             "Runs cited as sources", "Ref, Date, Program, What it showed", run_rows

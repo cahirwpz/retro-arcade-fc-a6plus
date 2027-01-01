@@ -46,4 +46,4 @@ That setting is untested on the console, so a [rerun](todo.md) must try all four
 
 Use the OneBus scanline IRQ (`VT_IRQ_*`), as R16 does, rather than the MMC3 one (`MMC3_IRQ_*`).
 `VT_PRG_IRQ_HSYNC` selects HSYNC vs. A12 clocking; R14 also models a 24-cycle delay under `VT_CPU_EXT2421` ([open](todo.md)).
-A latch of N splits after N + 1 lines ([R19](dumps.md)).
+A latch of N splits after N + 1 lines ([R19](../hwref/sources.toml)).

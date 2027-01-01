@@ -1,6 +1,6 @@
 # Every source that the docs and hwref/ cite, by R-number. Never reuse a number.
 # tools/vt369lib/sources.py checks this file and generates the source list in
-# docs/references.md and the tables in docs/dumps.md and docs/runs.md.
+# docs/references.md and the table in docs/runs.md. Dumps are listed only here.
 #
 # kind: what the source can prove (docs/references.md, Evidence).
 #   document, emulator: cite and note are Markdown, with links relative to docs/;

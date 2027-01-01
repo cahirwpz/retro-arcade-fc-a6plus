@@ -6,7 +6,7 @@ The lower half holds the [SPU ROM](spu-rom.md).
 
 Register and bit names come from [vt_sys](../hwref/regs/vt_sys.toml), [vt_spi](../hwref/regs/vt_spi.toml) and [vt_i2c](../hwref/regs/vt_i2c.toml).
 
-**Table 1.** Boot ROM stages ([R17](dumps.md))
+**Table 1.** Boot ROM stages ([R17](../hwref/sources.toml))
 
 | Range | Stage | Key registers |
 | --- | --- | --- |

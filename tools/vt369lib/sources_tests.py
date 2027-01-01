@@ -52,10 +52,15 @@ class SourcesTests(unittest.TestCase):
         self.assertIn(
             "**R2.** [a](b), read 2026-12-31.\nN.\n", self.page("references.md")
         )
-        dumps = self.page("dumps.md")
-        row = f"| R9 | `testboard` | VT369 | Flash | 4 MiB | `{'a' * 40}` |\n"
-        self.assertIn(row + "| R10 | `testboard` | VT369 | On-die ROM | 4 KiB", dumps)
         self.assertIn("| R11 | 2026-12-30 | `x` | y |", self.page("runs.md"))
+
+    def test_dumps_take_size_and_soc_from_the_registry(self) -> None:
+        self.write(RUN, ON_DIE, FLASH, DOCUMENT)
+        dumps = sources.reference_dumps(self.root)
+        self.assertEqual(
+            {r: d["bytes"] for r, d in dumps.items()}, {"R9": 4 << 20, "R10": 4096}
+        )
+        self.assertEqual(dumps["R9"]["console"]["soc"], "vt369")
 
     def test_stale_pages_fail(self) -> None:
         self.write(RUN, FLASH, DOCUMENT)

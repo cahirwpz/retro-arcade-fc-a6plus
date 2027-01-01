@@ -31,7 +31,7 @@ Elsewhere, **strong inference** means several matching clues without confirmatio
 ## Sources
 
 The list comes from [sources.toml](../hwref/sources.toml); edit that and run `make hwref`.
-It also holds the [reference dumps](dumps.md) and [console runs](runs.md).
+It also lists the [reference dumps](dumps.md) and [console runs](runs.md).
 
 <!-- begin generated from hwref/sources.toml: documents -->
 

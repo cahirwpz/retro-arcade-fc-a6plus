@@ -1,6 +1,6 @@
 # rtvgc300 bank $826 (file 0x104C000-0x104DFFF -> CPU $C000-$DFFF)
 # Maps only routines that show hardware behavior; the rest stays unmapped.
-# Shows: SPU start sequence.
+# Shows: stock SPU ROM init, start steps, and ADPCM play/stop/status/volume caller API.
 
 GLOBAL {
     CPU         "6502";
@@ -12,8 +12,13 @@ GLOBAL {
 
 ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
 
+LABEL { NAME "spu_rom_init";    ADDR $CA2B; COMMENT "Hold reset, set timer/VT_SPU_2102, clear mailbox, copy vectors from VT_SPU_ROM_IMAGE"; };
 LABEL { NAME "spu_start_steps"; ADDR $CA98; COMMENT "Write $01, $05 and $0D to VT_SPU_CTRL"; };
+LABEL { NAME "spu_rom_play";    ADDR $CAA8; COMMENT "Load 24-bit flash ptr and ADPCM slot, trigger and wait for VT_SPU_ROM_ACT"; };
+LABEL { NAME "spu_rom_stop";    ADDR $CB10; COMMENT "Set VT_SPU_ROM_STOP, wait for VT_SPU_ROM_ACT to clear, then release"; };
+LABEL { NAME "spu_rom_active";  ADDR $CB21; COMMENT "Read VT_SPU_ROM_ACT channel bitmask"; };
+LABEL { NAME "spu_rom_set_vol"; ADDR $CB25; COMMENT "Write channel volume to ADPCM slot +2"; };
 
-RANGE { START $C000; END $CA97; TYPE ByteTable; };
-RANGE { START $CA98; END $CAA7; TYPE Code; };
-RANGE { START $CAA8; END $DFFF; TYPE ByteTable; };
+RANGE { START $C000; END $CA2A; TYPE ByteTable; };
+RANGE { START $CA2B; END $CB28; TYPE Code; };
+RANGE { START $CB29; END $DFFF; TYPE ByteTable; };

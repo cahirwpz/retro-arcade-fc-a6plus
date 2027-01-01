@@ -1,7 +1,8 @@
 # SPU ROM driver
 
-How to prepare ADPCM samples and play audio with the 2 KiB [SPU](spu.md) ROM (`SPU_ROM`).
-Mailbox definitions live in [memory.toml](../hwref/memory.toml), decoder fields in [spu.toml](../hwref/regs/spu.toml), and SPU RAM labels in [spu_ram.inc](../disasm/vt369/spu_ram.inc).
+How to prepare ADPCM samples and call the 2 KiB on-die [SPU](spu.md) ROM (`SPU_ROM`).
+The ROM exposes a software mailbox API inside `VT_SPU_RAM` ([memory.toml](../hwref/memory.toml), [spu_ram.inc](../disasm/vt369/spu_ram.inc)).
+Decoder fields live in [spu.toml](../hwref/regs/spu.toml).
 
 ## ADPCM sample format
 
@@ -19,33 +20,83 @@ The hardware decoder consumes contiguous **25-byte frames** from flash (`extdata
 
 Step-adjustment bits 7–6 and predictor equations are modeled by NintendulatorNRS ([R14]) in [spu.toml](../hwref/regs/spu.toml).
 
-## Starting and triggering playback
+## Shared-RAM mailbox API
 
-Set SPU vectors in shared RAM before releasing reset:
+All addresses below sit in `VT_SPU_RAM` (SPU `SPU_SHARED_RAM`; `dump`, A6Plus on-die ROM [R17]).
 
-1. Point `VT_SPU_VEC_RESET` to `VT_SPU_ROM_RESET` and `VT_SPU_VEC_NMI` to `VT_SPU_ROM_NOP`.
-2. Point `VT_SPU_VEC_IRQ` to `VT_SPU_ROM_IRQ_ADPCM` (4 ADPCM channels) or `VT_SPU_ROM_IRQ_SYNTH` (4 synth voices).
-3. Write negative 16-bit timer reload (`VT_SPU_ROM_TMR_LO`/`HI`), per-channel pitch (`timer × (pitch + 1) / 256`) and `VT_SPU_ROM_MODE` (`VT_SPU_OUT_MONO` or `STEREO`).
-4. Release reset by writing `VT_SPU_RUN` to `VT_SPU_CTRL`.
+**Table 1.** Stock `SPU_ROM` mailbox registers (`dump`, [R17])
 
-To start a sample on channel 0–3:
+| Symbol | Dir | Role |
+| --- | --- | --- |
+| `VT_SPU_RAM+$00..$1F` | R/W | Four 8-byte ADPCM slots (`+2` volume, `+3/+4` prev/last, `+5` pos) |
+| `VT_SPU_ROM_CH_PTR` | R/W | Four 24-bit flash pointers (4-byte stride; SPU advances in place) |
+| `VT_SPU_ROM_BUSY` | SPU→CPU | `1` while the timer IRQ runs; poll `0` before editing active slots |
+| `VT_SPU_ROM_TMR_LO`/`HI` | CPU→SPU | Negative 16-bit timer reload, read on reset and `$80` command |
+| `VT_SPU_ROM_PITCH` | CPU→SPU | 4× pitch (`timer × (pitch + 1) / 256`); reset overwrites to `$FF` |
+| `VT_SPU_ROM_TRIG` | CPU→SPU | Rising-edge channel start bits (`VT_SPU_CH0_MASK`–`CH3_MASK`) |
+| `VT_SPU_ROM_ACT` | SPU→CPU | Active channel bitmask; acknowledges start and stop |
+| `VT_SPU_ROM_STOP` | CPU→SPU | Level-sensitive channel stop bits |
+| `VT_SPU_ROM_MODE` | CPU→SPU | `VT_SPU_OUT_MONO` or `STEREO`; reset overwrites to mono |
+| `VT_SPU_ROM_CMD`/`DSP` | CPU→SPU | Main-loop command byte and 35-byte `SPU_DSP_BASE` payload |
 
-1. Write the 24-bit flash address to `VT_SPU_ROM_CH_PTR` (4-byte stride).
-   Write `$30` (48 nibbles) to slot `+5` to force a fresh frame fetch.
-2. Set the channel's bit in `VT_SPU_ROM_TRIG` (rising-edge only; never resets pointers or slots).
-3. Poll `VT_SPU_ROM_ACT` for active channels and `VT_SPU_ROM_BUSY` (`1` during IRQ), or stop via `VT_SPU_ROM_STOP`.
+## Boot and playback handshake
+
+1. Hold `VT_SPU_HOLD_RESET`, clear `TRIG`/`ACT`/`STOP`/`BUSY`, and write `VT_SPU_ROM_TMR_LO`/`HI`.
+2. Point `VT_SPU_VEC_RESET` to `VT_SPU_ROM_RESET`, `VEC_NMI` to `ROM_NOP`, and `VEC_IRQ` to `ROM_IRQ_ADPCM` or `ROM_IRQ_SYNTH`.
+   (Copying 12 bytes from `VT_SPU_ROM_IMAGE` to `VT_SPU_RAM + $7F4` fills ADPCM vectors in one loop.)
+3. Release reset by writing `VT_SPU_RUN` to `VT_SPU_CTRL`.
+4. **After** reset completes, write `VT_SPU_ROM_MODE` and `VT_SPU_ROM_PITCH` (`srom_reset` resets them to mono and `$FF`).
+
+`TRIG` is rising-edge and `STOP` is level-sensitive; poll `ACT` and clear each back to `0`.
+This handshake matches `SPU_ROM` ([R17]) and a caller on VT389 `rtvgc300` ([R21]):
+
+```asm
+; Start channel 0 (volume $3F, 24-bit flash offset in sample_ptr[0..2])
+    lda sample_ptr+0
+    sta VT_SPU_ROM_CH_PTR+0
+    lda sample_ptr+1
+    sta VT_SPU_ROM_CH_PTR+1
+    lda sample_ptr+2
+    sta VT_SPU_ROM_CH_PTR+2
+    lda #$3F
+    sta VT_SPU_RAM+2            ; slot +2: volume (0..$7F)
+    lda #$00
+    sta VT_SPU_RAM+3            ; slot +3: prev sample = 0
+    sta VT_SPU_RAM+4            ; slot +4: last sample = 0
+    lda #$30
+    sta VT_SPU_RAM+5            ; slot +5: 48 -> force fresh frame fetch
+    lda #VT_SPU_CH0_MASK
+    sta VT_SPU_ROM_TRIG
+@wait_start:
+    lda VT_SPU_ROM_ACT
+    and #VT_SPU_CH0_MASK
+    beq @wait_start
+    lda #$00
+    sta VT_SPU_ROM_TRIG         ; clear so next start sees a rising edge
+
+; Stop channel 0
+    lda #VT_SPU_CH0_MASK
+    sta VT_SPU_ROM_STOP
+@wait_stop:
+    lda VT_SPU_ROM_ACT
+    and #VT_SPU_CH0_MASK
+    bne @wait_stop
+    lda #$00
+    sta VT_SPU_ROM_STOP         ; clear so channel 0 can play again
+```
 
 ## DSP and timer commands
 
-Writing a changed value to `VT_SPU_ROM_CMD` triggers a main-loop register copy:
+Writing a new value to `VT_SPU_ROM_CMD` triggers a main-loop register copy:
 
 - **`$80`:** Copies `VT_SPU_ROM_DSP` byte 0 to `SPU_DSP_BASE` and restarts the timer (4× faster if nonzero).
-- **Any other value:** Copies the remaining 34 bytes of `VT_SPU_ROM_DSP` to the registers following `SPU_DSP_BASE`.
+- **Any other value:** Copies bytes 1–34 of `VT_SPU_ROM_DSP` to the registers after `SPU_DSP_BASE`.
 
 ## Caveats
 
-All details come from the A6Plus on-die ROM dump ([R17]); live audio playback is [open](todo.md).
+All details come from the on-die ROM dump ([R17]); live audio playback is [open](todo.md).
 
+- **Unused ROM paths:** No studied dump calls `VT_SPU_ROM_CMD`, `SPU_DSP_BASE` or `VT_SPU_ROM_IRQ_SYNTH`; only ADPCM appears.
 - **Synth mix bug:** The summer reads four words from `$1848`, skipping ADPCM channel 3 (`$1846`).
 - **Synth release bug:** Voices 2–3 track levels at `$1858`/`$1878`, but release modifies `$1848`/`$1858`.
 - **Unknown synth format:** Synth voice waveform and slot formats are unverified ([todo](todo.md)).
@@ -53,3 +104,4 @@ All details come from the A6Plus on-die ROM dump ([R17]); live audio playback is
 
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
 [R17]: ../hwref/sources.toml "A6Plus on-die ROM dump"
+[R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"

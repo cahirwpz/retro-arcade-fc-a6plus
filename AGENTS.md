@@ -1,6 +1,6 @@
 # Working rules
 
-These rules apply to everyone who changes this repository, human or agent.
+These rules apply to every contributor, human or agent.
 
 ## Concerns
 
@@ -10,7 +10,7 @@ These rules apply to everyone who changes this repository, human or agent.
 | --- | --- |
 | Repository rules | This file, `checks/` |
 | Hardware, firmware and formats | [docs/README.md](docs/README.md), `docs/` |
-| Hardware facts | `hwref/` (SSoT), generated `src/inc/` |
+| Hardware facts | `hwref/` (`make hwref`) |
 | Disassembly maps | [disasm/README.md](disasm/README.md), `disasm/` |
 | Host tools | [tools/README.md](tools/README.md), docstrings |
 | Console code | [src/README.md](src/README.md), `src/` |
@@ -24,26 +24,33 @@ Never commit firmware, dumps, extracted files, commercial game names,
 artwork, audio, vendor SDKs or serials. Treat the retail PCB as IP.
 Commit no photos, layouts, schematics, BOMs or designator/trace maps.
 
-Keep private inputs outside Git or in gitignored directories. Unit tests
-use synthetic fixtures only. Do not copy external source code without
-checking its license.
+Keep private inputs outside Git or in gitignored directories. Do not copy
+external source code without checking its license.
 
 Use [dumps](docs/dumps.md#what-to-record) only to learn the hardware. Never record
 a commercial program's algorithms, tuning values or data.
 
+## One source per fact
+
+- Define each fact once; generate or link every other copy.
+- Keep data in `hwref/`, `docs/consoles.json` or `disasm/`, never in code or hand-written tables.
+- Never edit generated files or parse Markdown as data.
+- Data files describe hardware, not tool settings.
+- Put firmware locations in `.info` maps and RAM in `*_ram.inc`, not in docs.
+- Extend a shared module before repeating its logic.
+- Back rules with checks where possible.
+
 ## Evidence and writing
 
-- Each fact has one owner page; other pages link to it.
-- When a finding changes, update its owner and search docs for stale values.
-- Separate console observations, dumps and guesses with [evidence labels](docs/references.md#evidence).
-- Cite each source by R-number, with its date, revision or hash.
-- Number tables and put a caption directly above.
+- When a finding changes, search for stale values.
+- Label each finding with its [evidence](docs/references.md#evidence).
+- Cite sources by R-number from `hwref/sources.toml`.
 - Write short, active sentences; split documents instead of loosening checks.
 
 Keep open questions only in [todo](docs/todo.md); move results to the owner page.
 
-Consult `docs/` and existing analysis maps before inspecting raw dumps.
-Fold verified ranges, labels, RAM layouts and register roles back into their owner files.
+Consult `docs/` and `disasm/` before inspecting raw dumps.
+Fold verified findings back into their owner files.
 After read-only questions, propose those updates rather than editing silently.
 
 ## Documentation
@@ -51,23 +58,22 @@ After read-only questions, propose those updates rather than editing silently.
 - Target homebrew authors first and hardware hackers second; assume 6502/NES fluency.
 - Lead with hardware mental models, memory/data formats and workflows over dry register lists.
 - Use register and bit names from `hwref/`, never addresses.
-- Define facts in `hwref/`, run `make hwref`, explain in `docs/`; keep RAM in `disasm/*/*_ram.inc`.
 - Keep one concern per page: SoC facts in `docs/*.md`, board and firmware facts in `docs/boards/<id>/`.
-- Write candidly: state verified vs. unverified limits and help newcomers.
+- Write candidly and help newcomers.
 
 ## Tools and checks
 
 Use Python's standard library for host tools. Run `source ./activate` in
 new shells and keep setup in `.venv` without `sudo`.
 
-Use repo tools and generated outputs before writing ad-hoc scripts.
+Use repo tools before writing ad-hoc scripts.
 When a raw-dump query repeats, propose extending the tool or map.
 
 Use ca65 and ld65 for clean-room 6502 code. Do not assume NES mapper behavior
 equals VT369 behavior.
 
 Run `make check` and keep `pre-commit` hooks green before committing.
-Test each format and each refusal with synthetic data.
+Test each format and each refusal, with synthetic data only.
 
 Never modify a source dump or a physical card from a host tool.
 Pin external setup dependencies.

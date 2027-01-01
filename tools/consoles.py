@@ -6,7 +6,8 @@ Subcommands:
   scan      Fingerprint local read-only dumps in roms/<id>/ and optionally update
             docs/consoles.json.
   summary   Summarize registered consoles by SoC, deployment method, or evidence.
-  regs      Survey clustered hardware register writes across local ROM dumps.
+  regs      Survey hardware register writes, bit masks, register tuples, write
+            order or unlisted registers across local ROM dumps.
 """
 
 from __future__ import annotations
@@ -16,10 +17,12 @@ import functools
 import json
 import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 import boards
 import regs as regdb
+import regscan
 from opcodes import SWAPS, swap_opcode
 from registry import (
     DEFAULT_REGISTRY,
@@ -45,6 +48,9 @@ SPU_21XX_ADDRS = (
     + tuple(range(0x2120, 0x2124))
     + tuple(range(0x2128, 0x2130))
 )
+
+
+BLOCK_VIEWS = ("masks", "tuples", "sequence", "unlisted")
 
 
 @functools.cache
@@ -331,6 +337,88 @@ def survey_registers(
     return result
 
 
+def _io_pages(bus: str) -> tuple[tuple[int, int], ...]:
+    """256-byte pages that hold registers in regs/*.toml, minus PRG ROM overlaps."""
+    pages = {
+        reg.addr >> 8
+        for mod in _reg_db().modules
+        if mod.bus == bus and mod.emit_regs_inc
+        for reg in mod.regs
+    }
+    return tuple((page << 8, page << 8 | 0xFF) for page in sorted(pages))
+
+
+def _tally(hits: Iterable[tuple[str, int]], limit: int) -> dict[str, dict]:
+    """Count hit texts and keep the lowest offset of each, most frequent first."""
+    seen: dict[str, dict] = {}
+    for text, off in hits:
+        entry = seen.setdefault(text, {"count": 0, "first_offset": f"{off:#x}"})
+        entry["count"] += 1
+    ranked = sorted(seen.items(), key=lambda kv: (-kv[1]["count"], kv[0]))
+    return dict(ranked[:limit])
+
+
+def _label(addr: int, bus: str) -> str:
+    reg = _reg_db().by_bus_addr.get((bus, addr))
+    return reg.name if reg is not None else f"${addr:04X}"
+
+
+def survey_blocks(
+    data: bytes,
+    view: str,
+    *,
+    regs: tuple[int, ...] = (),
+    swaps: Iterable[str] = ("none",),
+    bus: str = "cpu",
+    limit: int = 20,
+) -> dict[str, dict]:
+    """Summarize straight-line code blocks for one of BLOCK_VIEWS.
+
+    masks: read-modify-write masks and polled bits per register.
+    tuples: final value of each requested register written in one block.
+    sequence: requested registers in access order, repeats included.
+    unlisted: registers missing from regs/ next to at least two listed ones.
+    """
+    if view not in BLOCK_VIEWS:
+        raise ValueError(f"unknown view {view!r}; known: {', '.join(BLOCK_VIEWS)}")
+    if view != "unlisted" and not regs:
+        raise ValueError("at least one register address is required")
+    ranges = _io_pages(bus)
+    if view != "unlisted":
+        ranges = tuple((a, a) for a in sorted(set(regs)))
+    blocks = regscan.scan_blocks(
+        data,
+        ranges,
+        swaps=swaps,
+        spu=bus == "spu",
+        min_distinct={"masks": 1, "unlisted": 3}.get(view, 2),
+    )
+    if view in ("masks", "unlisted"):
+        listed = {addr for b, addr in _reg_db().by_bus_addr if b == bus}
+        hits: dict[int, list[tuple[str, int]]] = {}
+        for block in blocks:
+            if view == "unlisted" and len(block.addrs() & listed) < 2:
+                continue
+            for acc in block.accesses:
+                if acc.kind in "MP" if view == "masks" else acc.addr not in listed:
+                    hits.setdefault(acc.addr, []).append((acc.text(), acc.offset))
+        return {f"${a:04X}": _tally(hits[a], limit) for a in sorted(hits)}
+
+    rows: dict[str, list[tuple[str, int]]] = {}
+    for block in blocks:
+        writes = [a for a in block.accesses if a.kind in "WM"]
+        if view == "tuples":
+            last = {a.addr: a.text() for a in writes}
+            pairs = sorted(last.items())
+        else:
+            pairs = [(a.addr, a.text()) for a in writes]
+        if len({addr for addr, _ in pairs}) < 2:
+            continue
+        text = " ".join(f"{_label(a, bus)}={v}" for a, v in pairs)
+        rows.setdefault(block.encoding, []).append((text, block.offset))
+    return {enc: _tally(hits, limit) for enc, hits in sorted(rows.items())}
+
+
 def cmd_validate(args: argparse.Namespace) -> int:
     doc = load_registry(args.registry)
     errors = validate_registry(doc)
@@ -517,6 +605,24 @@ def cmd_regs(args: argparse.Namespace) -> int:
         if not is_spu:
             swap_opcode(0, eff_swap)
         data = rom_path.read_bytes()
+        if args.view != "values":
+            # Swapped boards also run plain code (VT_ROM_CRYPT), so scan both.
+            boards_out.append(
+                {
+                    "id": cid,
+                    "opcode_swap": eff_swap,
+                    "spu": is_spu,
+                    args.view: survey_blocks(
+                        data,
+                        args.view,
+                        regs=regs,
+                        swaps=(eff_swap, "none"),
+                        bus="spu" if is_spu else "cpu",
+                        limit=args.limit,
+                    ),
+                }
+            )
+            continue
         hits = survey_registers(
             data,
             regs,
@@ -592,6 +698,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--swap",
         choices=sorted(SWAPS),
         help="override opcode_swap from consoles.json",
+    )
+    rg.add_argument(
+        "--view",
+        choices=("values", *BLOCK_VIEWS),
+        default="values",
+        help="values: clustered writes (default); masks: RMW masks and polled bits; "
+        "tuples: registers set together; sequence: write order; "
+        "unlisted: registers missing from regs/ (ignores --group and --reg)",
+    )
+    rg.add_argument(
+        "--limit", type=int, default=20, help="rows per table in block views"
     )
     rg.add_argument(
         "--window",

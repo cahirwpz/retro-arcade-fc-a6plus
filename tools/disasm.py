@@ -30,23 +30,11 @@ DISASM_DIR = REPO_ROOT / "disasm"
 VT369_DISASM_DIR = DISASM_DIR / "vt369"
 
 SPU_CPU = "vt3xx_spu"
+# Main-CPU code in plain opcodes, whatever the board's opcode_swap says.
+PLAIN_CPU = "6502_plain"
 DEFAULT_ASMINCS = {
     "6502": "src/inc/regs/cpu_all.inc",
     SPU_CPU: "src/inc/regs/spu.inc",
-}
-# SPU opcode: (6502 stand-in with the same length and operand, macro name)
-_SPU_OPCODES = {
-    0x34: (0xEA, "spu_plx"),
-    0x3C: (0xEA, "spu_ply"),
-    0x5A: (0xEA, "spu_setdbk"),
-    0x62: (0x6D, "spu_adcx"),
-    0x7A: (0xEA, "spu_getdbk"),
-    0x80: (0x50, "spu_bra"),
-    0xA7: (0xB1, "spu_ldabank_idy"),
-    0xB7: (0xB9, "spu_ldabank_aby"),
-    0xBF: (0xBD, "spu_ldabank_abx"),
-    0xC2: (0xEA, "spu_phx"),
-    0xD2: (0xEA, "spu_phy"),
 }
 
 _TOKEN_RE = re.compile(
@@ -332,6 +320,8 @@ def resolve_opcode_swap(
         if swap is not None and swap != "none":
             raise ValueError("SPU code (vt3xx_spu) is never opcode-swapped")
         return "none"
+    if cpu == PLAIN_CPU and swap is None:
+        return "none"
     if swap is not None:
         if swap == "unknown":
             raise ValueError("specify a concrete opcode swap, not 'unknown'")
@@ -377,7 +367,7 @@ def _restore_spu_opcodes(listing: str, swapped: dict[int, int]) -> str:
         # The macro name implies the addressing mode, so keep the address only.
         operand = re.sub(r"^a:|^\(|\),y$|,[xy]$", "", match["operand"])
         text = chr(opcode) if 0x20 < opcode < 0x7F else "."
-        head = f"{match['label']:<8}{_SPU_OPCODES[opcode][1]} {operand}".rstrip()
+        head = f"{match['label']:<8}{opcodes.SPU_OPCODES[opcode][1]} {operand}".rstrip()
         lines[i] = (
             f"{head:<48}; {match['addr']} {opcode:02X}{match['rest']}{text}"
             f"{match['text'][1:]}"
@@ -554,7 +544,7 @@ class Disassembler:
         data, changed = _map_opcodes(
             self.data[start : start + segment.input_size],
             segment,
-            (lambda op: _SPU_OPCODES.get(op, (op,))[0])
+            (lambda op: opcodes.SPU_OPCODES.get(op, (op,))[0])
             if spu
             else (lambda op: opcodes.swap_opcode(op, swap)),
         )

@@ -312,7 +312,7 @@ class DisasmMapTests(unittest.TestCase):
                 image, "spu", disasm_dir=root / "disasm", cwd=root, allow_unknown=True
             )
         self.assertNotRegex(listing, r"\.byte\s+\$C2")
-        for op, (_, macro) in disasm._SPU_OPCODES.items():
+        for op, (_, macro) in opcodes.SPU_OPCODES.items():
             with self.subTest(opcode=hex(op)):
                 where = f"{0x4000 + 3 * op:04X} {op:02X}"
                 self.assertRegex(listing, rf"{macro}\b.*; {where}")
@@ -380,6 +380,14 @@ class DisasmMapTests(unittest.TestCase):
             ]:
                 with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                     render_range(img, allow_unknown=True, **kwargs)
+
+    def test_plain_cpu_ignores_the_board_swap(self):
+        resolve = disasm.resolve_opcode_swap
+        self.assertEqual(resolve(None, console="240in1ar"), "d1_d4")
+        plain = {"console": "240in1ar", "cpu": disasm.PLAIN_CPU}
+        self.assertEqual(resolve(None, **plain), "none")
+        # An explicit --swap still wins.
+        self.assertEqual(resolve(None, swap="d1_d4", **plain), "d1_d4")
 
     def test_render_range_auto_opcode_swap_and_spu_cpu(self):
         with tempfile.TemporaryDirectory() as td:

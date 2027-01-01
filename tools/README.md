@@ -84,6 +84,15 @@ python3 tools/consoles.py regs roms/ --group video
 `mkcard.py` builds MBR + FAT16 card images with content-hashed `/GAMES/*.NES` names.
 `consoles.py` validates [consoles.json](../docs/consoles.json), fingerprints dumps and surveys decoded register writes (`regs`).
 
+`regs --view` decodes straight-line code instead:
+
+- `masks`: read-modify-write masks and polled bits.
+- `tuples`: values set together.
+- `sequence`: write order.
+- `unlisted`: addresses missing from `regs/`.
+
+Views scan plain and swapped opcodes, because some boards run both.
+
 ## Hardware registers
 
 ```sh

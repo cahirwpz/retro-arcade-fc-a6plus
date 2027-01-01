@@ -20,3 +20,42 @@ class SwapOpcodeTests(unittest.TestCase):
     def test_rejects_unknown_swap(self) -> None:
         with self.assertRaises(ValueError):
             opcodes.swap_opcode(0x8D, "bogus_swap")
+
+
+class DecoderTests(unittest.TestCase):
+    def test_documented_set(self) -> None:
+        self.assertEqual(len(opcodes.OPCODES), 151)
+        self.assertEqual(opcodes.length(0x02), 1)
+
+    def test_decodes_each_encoding(self) -> None:
+        for swap in opcodes.SWAPS:
+            decode = opcodes.decoder(swap)
+            for op, (name, mode) in opcodes.OPCODES.items():
+                with self.subTest(swap=swap, opcode=hex(op)):
+                    data = bytes([opcodes.swap_opcode(op, swap), 0x34, 0x12])
+                    insn = decode(data, 0)
+                    self.assertEqual((insn.mnemonic, insn.mode), (name, mode))
+                    self.assertEqual(insn.end, opcodes.length(op))
+
+    def test_operand_and_register_effects(self) -> None:
+        decode = opcodes.decoder()
+        self.assertEqual(decode(b"\xad\x34\x12", 0).operand, 0x1234)
+        self.assertEqual(decode(b"\x0a", 0).sets, "a")
+        self.assertEqual(decode(b"\x06\x00", 0).sets, "")
+        self.assertEqual(decode(b"\xc9\x00", 0).sets, "")
+        self.assertEqual(decode(b"\xe8", 0).sets, "x")
+
+    def test_refuses_unknown_and_truncated_code(self) -> None:
+        decode = opcodes.decoder()
+        self.assertIsNone(decode(b"\x02", 0))
+        self.assertIsNone(decode(b"\xad\x34", 0))
+        self.assertIsNone(decode(b"", 0))
+
+    def test_spu_opcodes(self) -> None:
+        decode = opcodes.decoder(spu=True)
+        for op, (stand_in, macro) in opcodes.SPU_OPCODES.items():
+            insn = decode(bytes([op, 1, 2]), 0)
+            self.assertEqual(insn.mnemonic, macro)
+            self.assertEqual(insn.end, opcodes.length(stand_in))
+        with self.assertRaisesRegex(ValueError, "never opcode-swapped"):
+            opcodes.decoder("d1_d4", spu=True)

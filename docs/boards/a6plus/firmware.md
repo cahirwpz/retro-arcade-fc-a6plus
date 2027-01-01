@@ -1,28 +1,16 @@
 # Reference flash firmware
 
 Hardware-hacking reference for the A6Plus SPI NOR dump and its physical flash layout.
+It describes [R16](../../../hwref/sources.toml), the file `w25q64jv.u3` of MAME set `a6plus` (R1); it stays outside Git.
+
 Homebrew authors only touch the 1 MiB staging window (`0x100000–0x1FFFFF`, see [boot](boot.md#staging-and-gametabl-cache)).
 Live hardware readback confirmed how the owner's specimen compares below.
-
-## Reference identity
-
-**Table 1.** Reference fingerprint (R1)
-
-| Field | Value |
-| --- | --- |
-| MAME machine | `a6plus` |
-| Flash file | `w25q64jv.u3` |
-| CRC32 | `c62f9570` |
-| SHA-1 | See R16 in [sources.toml](../../../hwref/sources.toml) |
-
-The supplied file matches the MAME entry (R1).
-It holds 6502 code and proprietary data, so it stays outside Git.
 
 ## Physical flash map
 
 Offsets below are raw SPI NOR byte addresses in `w25q64jv.u3` (observed).
 
-**Table 2.** Physical regions in the 8 MiB reference dump
+**Table 1.** Physical regions in the 8 MiB reference dump
 
 | Range | Size | Role |
 | --- | --- | --- |

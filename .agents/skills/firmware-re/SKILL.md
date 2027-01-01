@@ -27,18 +27,27 @@ Check both direct and indexed 6502 writes (`abs`, `abs,X`, `abs,Y`) before
 claiming a register is unused. Confirm raw hits are real code, not tile
 or table bytes.
 
-Start a new dump with `tools/survey.py` and its views.
+Start a new dump with `tools/survey.py DUMP --view values --reg REG`.
+Skip `internal.bin` and SD `.img` files during flash surveys.
 Name register values with `tools/hwref.py decode`.
-Use `tools/disasm.py --offset` (or `--cpu vt3xx_spu` for SPU code) before adding a `.info` map.
+
+Survey across all available dumps (including `--spu` and `--view unlisted`) before generalizing.
+One board's firmware often uses a minority driver pattern.
+
+Use `tools/disasm.py DUMP --offset OFF --size N --start-addr ADDR` (or `--cpu vt3xx_spu`) before adding a `.info` map.
+
+Cross-check emulator models against unpacked NintendulatorNRS source in `.venv/nintendulator/src/`.
+Treat gitignored `private/vrt/` PDFs and NintendulatorNRS (`R14`) as hypotheses until verified in dumps.
 
 ## Promoting findings
 
 Record confirmed discoveries in their single owner file. After a read-only
 question, propose the patch instead of editing silently.
+Fold hardware behavior verified in disassembly or `src/` probes into `docs/`, `disasm/` and `hwref/` together.
 
 - Hardware register addresses, bitmasks, values and evidence tags go in `hwref/regs/<concern>.toml`.
   Run `python3 tools/hwref.py generate` instead of editing generated `src/inc/` files.
-- Mark dump findings `dump`, cite the dump's R-number and leave out program logic ([dumps](../../../docs/dumps.md)).
+- Mark dump findings `dump`, cite the dump's R-number and leave out program logic ([reference dumps](../../../docs/references.md#reference-dumps)).
 - RAM layouts live only in `disasm/<board>/*_ram.inc` (or `disasm/vt369/` for on-die ROMs).
 - Code and data ranges or labels go in `disasm/<board>/<segment>.info`.
 - New banks add a `disasm/<board>/<segment>.info` file, whose header says what it shows.

@@ -1,56 +1,112 @@
-# Extended video modes
+# Video modes, palettes and pixel packing
 
-How to lay out tiles, palettes and 128-sprite OAM beyond 2bpp NES PPU rendering.
-Register definitions live in [vt_video.toml](../hwref/regs/vt_video.toml) (generating [vt_video.inc](../src/inc/vt_video.inc)).
-Roles come from [dumps](dumps.md), MAME (R1) and NintendulatorNRS (R14); [tester](../src/README.md) checks remain open.
+Global VT369 video modes, RGB555 palettes and shared chunky pixel formats.
+See [backgrounds](backgrounds.md) for BG nametables and [sprites](sprites.md) for sprite sizes and 128-sprite OAM.
+Register bitfields live in [vt_video.toml](../hwref/regs/vt_video.toml).
 
-Screen data in R19 and R20 decodes correctly with the 8bpp, tile-base and palette layouts below.
-See [video-modes](video-modes.md) for known combinations.
+## Available video modes
 
-## Tile layout and addressing
+Four registers (`VT_PPU_MODE1`, `VT_EXT_VID0–2`) control global depth, palette layout and OAM mode:
 
-Unlike NES planar 2bpp tiles, VT369 extended modes fetch linear chunky pixels from ROM.
-`VT_TILE_BASE0–3` set separate BG and sprite bases in 8 KiB banks from `VT_BASE`.
-`VT_VID2_TILEBASE` selects those bases; clearing it falls back to `VT_CHR_BANK0`/`VT_CHR_BANK2`.
+**Table 1.** VT369 video modes available to homebrew
 
-- **Packed 4bpp (8×8):** 32 bytes per tile, 4 bytes per row, two pixels per byte.
-  Low nibble is left, high nibble is right; colour 0 is transparent across 16-colour subpalettes.
-- **Packed 8bpp (8×8):** 64 bytes per tile, indexing all 256 colours directly (colour 0 transparent).
-- **Large sprites (`VT_VID1_SPR_W16`/`H16`):** The two bits form one size field: `8×8`, `16×8`, `8×16` or `16×16`.
-- **NTRAM sprites:** `VT_SPR_TILE_SRC` fetches 32-byte 4bpp sprite tiles from NTRAM (`$3400–$39FF`).
-  Keep BG off (`PPUMASK=$10`) under horizontal mirroring because `$3400` aliases nametable 0.
+| Mode | BG layer | Sprite layer | Palette | Evidence |
+| --- | --- | --- | --- | --- |
+| 2bpp NES | 2bpp planar (CHR) | 64 × 2bpp planar | 2C02 NES | `observed` |
+| 2bpp + RGB555 split | 2bpp planar (CHR) | 64 × 2bpp planar | 128 split RGB555 | `dump` ([R16]) |
+| 4bpp NTRAM sprites | Off (aliases NT0) | 64 × 4bpp in NTRAM | 512 linear RGB555 | `dump` ([R16]) |
+| Packed 4bpp ROM | 4bpp chunky (ROM) | 64 or 128 × 4bpp | 512 linear RGB555 | `dump` ([R19], [R20]) |
+| Packed 8bpp + 4bpp spr | 8bpp chunky (ROM) | 128 × 4bpp planar | 512 linear RGB555 | `dump` ([R20]) |
+| Packed 8bpp full | 8bpp chunky (ROM) | 64 or 128 × 8bpp | 512 linear RGB555 | `dump` ([R19], [R21]) |
+| High-res 8bpp | `16×16` 8bpp (`512×480`, [R14]) | 64 or 128 × 8bpp | 512 linear RGB555 | `dump` ([R19]) |
+| Legacy VT03 4bpp | 4bpp planar | 64 × 4bpp, 16 px | 128 split | `unconfirmed` ([R3]) |
 
-Background tile numbers come in three widths:
+BG depth, sprite depth, nametable width and sprite size mix freely once `VT_VID2_EXT` is set.
 
-- **8 bits:** `VT_VID0_BG_1K` set; attributes do not extend the tile number.
-- **10 bits:** `VT_VID0_BG_1K` clear; the 2-bit attribute supplies tile bits 9–8 (R19).
-- **16 bits:** `VT_NT_FORMAT` bit 0 set; each nametable is 2 KiB of little-endian words (R20).
+## Shared chunky pixel packing
 
-Raster splits can move `VT_TILE_BASE0` to show more unique tiles.
+Extended modes replace NES 2bpp bitplanes ([NESdev pattern tables]) with linear chunky rows.
+Pad ROM tile sheets to **8 KiB banks** (`VT_TILE_BASE0–3`).
+Colour index `0` is always transparent (BG entry `0` is the backdrop).
 
-## Palettes
+```python
+# Flash byte offset for any packed BG or sprite tile
+flash_addr = (vt_base + tile_base) * 0x2000 + tile_index * (width * height * bpp // 8)
 
-Both RGB555 layouts store 16-bit little-endian words (R 14–10, G 9–5, B 4–0):
+def pack_4bpp(pixels, width, height):  # pixels[y][x] in 0..15 -> low nibble left
+    out = bytearray()
+    for y in range(height):
+        for x in range(0, width, 2):
+            out.append((pixels[y][x] & 0x0F) | ((pixels[y][x + 1] & 0x0F) << 4))
+    return bytes(out)
 
-- **Linear 512-entry RGB555 (`VT_VID2_EXT` set):** `VT_WIN_CGRAM_BG` and `VT_WIN_CGRAM_SPR` hold 256 colours each.
-  Write `VT_EXT_VID2` before loading them, or both halves alias in R14.
-  DMA to PPU `$3C00` and `$3E00` loads the same colours (R19–R21).
-- **Split 128-entry RGB555 (`VT_VID2_EXT` clear, `VT_PPU_COLCOMP` set):** Works even in 2bpp NES mode.
-  `PPU_SPLIT_PAL_LO` holds low bytes; `PPU_SPLIT_PAL_HI` holds high bytes.
-  Dumps confirm the byte split, not the format (RGB555 in R14; VT03 12-bit in R1).
+def pack_8bpp(pixels, width, height):  # pixels[y][x] in 0..255 -> 1 byte/pixel
+    return bytes(pixels[y][x] & 0xFF for y in range(height) for x in range(width))
+```
 
-## 128-sprite planar OAM
+## Palettes (RGB555)
 
-`VT_VID1_SPR_128` and `VT_VID2_NEW_SPR` replace interleaved 256-byte OAM with 512 planar bytes.
-Shadow OAM uses four 128-byte arrays: Y (`+$000`), tile (`+$080`), attributes (`+$100`) and X (`+$180`).
-`VT_VID1_SPR_NEG` turns attribute bit 7 into Y bit 8 and bit 6 into X bit 8.
+Every colour is a 16-bit little-endian RGB555 word (`0_RRRRR_GGGGG_BBBBB`):
 
-Write `VT_EXT_VID1` and `VT_EXT_VID2` before uploading.
-Clear `VT_SPR_HIGH` and `OAMADDR`, then upload with two `OAMDMA` writes in a row.
-R1 and R14 also start a 512-byte copy on a `VT_SPR_DMA_HI` write.
+```python
+def pack_rgb555(r5, g5, b5):  # 5-bit channels 0..31 -> (lo, hi)
+    w = ((r5 & 0x1F) << 10) | ((g5 & 0x1F) << 5) | (b5 & 0x1F)
+    return w & 0xFF, (w >> 8) & 0xFF
+```
 
-## Leaving an extended mode
+- **Linear 512-entry (`VT_VID2_EXT` set):** 256 BG words (`VT_WIN_CGRAM_BG`, PPU `$3C00`) + 256 sprite words (`VT_WIN_CGRAM_SPR`, PPU `$3E00`).
+  Write `VT_EXT_VID2` before loading colours, or both halves alias in NintendulatorNRS ([R14]).
+- **Split 128-entry (`VT_VID2_EXT` clear, `VT_PPU_COLCOMP` set):** Works in 2bpp NES mode.
+  Write 128 low bytes to `PPU_SPLIT_PAL_LO` and 128 high bytes to `PPU_SPLIT_PAL_HI`.
 
-Blank the PPU, clear `VT_PPU_MODE1`, `VT_EXT_VID1`, `VT_EXT_VID2` and `VT_SPR_TILE_SRC`, and set `VT_EXT_VID0` to `VT_VID0_NES`.
-Restore `VT_CHR_OUTER` and `VT_CHR_MASK` to place CHR after PRG ([banking](banking.md); `$00`/`$24` for 32 KiB each).
-For direct NTRAM/CGRAM writes and bulk VRAM DMA, see [vram](vram.md).
+## Mode recipes
+
+```asm
+; --- 2bpp NES + 128-entry split RGB555 palette (R16) ---
+    lda #VT_PPU_COLCOMP                       ; $80
+    sta VT_PPU_MODE1
+    lda #VT_VID0_NES                          ; $88
+    sta VT_EXT_VID0
+    lda #$00
+    sta VT_EXT_VID1
+    sta VT_EXT_VID2
+
+; --- 8bpp BG (10-bit tiles) + 128 planar 8bpp sprites (R19) ---
+;     (4bpp sprites: swap VT_VID0_SPR_8BPP -> VT_VID0_SPR_4BPP, R20)
+;     (8-bit BG: OR VT_VID0_BG_1K; 16x16 sprites: OR VT_VID1_SPR_W16 | H16)
+    lda #VT_PPU_COLCOMP                       ; $80 (bits 4-1 unneeded, R20)
+    sta VT_PPU_MODE1
+    lda #(VT_VID0_BG_8BPP | VT_VID0_SPR_8BPP) ; $22
+    sta VT_EXT_VID0
+    lda #(VT_VID1_SPR_128 | VT_VID1_SPR_NEG)  ; $09
+    sta VT_EXT_VID1
+    lda #(VT_VID2_EXT | VT_VID2_NEW_SPR | VT_VID2_BIT1 | VT_VID2_TILEBASE) ; $0F
+    sta VT_EXT_VID2                           ; set before loading CGRAM or OAM
+
+; --- Return to plain 2bpp NES mode ---
+    lda #$00
+    sta PPUMASK                               ; blank PPU first
+    sta VT_PPU_MODE1
+    sta VT_EXT_VID1
+    sta VT_EXT_VID2
+    sta VT_SPR_TILE_SRC
+    lda #VT_VID0_NES                          ; $88; then restore VT_CHR_OUTER/MASK
+    sta VT_EXT_VID0
+```
+
+## Caveats
+
+- Extended video modes come from [reference dumps](references.md#reference-dumps) ([R16], [R19]–[R21]), MAME ([R1]) and [R14].
+  Live silicon checks remain [open](todo.md).
+- Split-palette format differs across emulators (RGB555 in [R14]; 12-bit YUV in VT18 [R13] and [R1]).
+- `VT_VID2_BIT1` is set in most dump recipes; `VT_VID2_BIT4` (APU mute in [R14]) and `VT_VID0_HIRES` remain [open](todo.md).
+
+[NESdev pattern tables]: https://www.nesdev.org/wiki/PPU_pattern_tables "NESdev Wiki: PPU pattern tables"
+[R1]: ../hwref/sources.toml "MAME VT369 driver"
+[R3]: ../hwref/sources.toml "NESdev VTxx / VT02+ / VT03 docs"
+[R13]: ../hwref/sources.toml "VRT VT18 Data Sheet Rev A9"
+[R14]: ../hwref/sources.toml "NintendulatorNRS"
+[R16]: ../hwref/sources.toml "A6Plus reference flash dump"
+[R19]: ../hwref/sources.toml "240in1ar reference flash dump"
+[R20]: ../hwref/sources.toml "36pcase reference flash dump"
+[R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"

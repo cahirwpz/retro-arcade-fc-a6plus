@@ -4,7 +4,7 @@
 __VT_SERIAL_INC__ = 1
 
 ; ===== hwref/regs/vt_serial.toml =====
-; VT369 serial transmitter ($4188-$418A) and legacy 3-wire port ($4113-$412C).
+; VT369 serial TFT LCD transmitter ($4188-$418A) and legacy 3-wire LCD port ($4113-$412C).
 ; Roles come from R18-R23; the A6Plus firmware never uses them. See docs/peripherals.md.
 
 ; --- Registers ---
@@ -14,7 +14,7 @@ VT_LSER_MODE   = $4118 ; port mode ($06 shift hardware, b1 clear for bit-banging
 VT_LSER_4123   = $4123 ; written with $4121 before serial output (R18, R21-R23; role unknown)
 VT_LGPIO_DIR   = $412B ; direction for $412C, 1 = output (R18, R21-R23)
 VT_LGPIO_DATA  = $412C ; legacy port pins (R18, R21-R23)
-VT_SER_CFG     = $4188 ; transmitter setup ($D0 then $92, or $9F; R19, R21; bit roles unknown)
+VT_SER_CFG     = $4188 ; serial TFT LCD transmitter setup ($D0 then $9C/$92, or $9F/$97; R19, R21; bit roles unknown)
 VT_SER_DATA    = $4189 ; transmit byte; sent as address, data pairs (R19, R21)
 VT_SER_STAT    = $418A ; transmitter status (R19, R21)
 

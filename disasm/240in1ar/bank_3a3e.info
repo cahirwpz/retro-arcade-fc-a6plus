@@ -1,7 +1,7 @@
 # 240in1ar bank $3A3E (file 0x747C000-0x747DFFF -> CPU $C000-$DFFF)
 # Plain 6502 code on an opcode-swapped board.
 # Maps only routines that show hardware behavior; the rest stays unmapped.
-# Shows: touch-panel ADC reads.
+# Shows: touch-panel ADC reads and serial TFT LCD init before VT_LCDC_REG0.
 
 GLOBAL {
     CPU         "6502_plain";
@@ -13,7 +13,11 @@ GLOBAL {
 
 ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
 
-LABEL { NAME "touch_read_x"; ADDR $C000; COMMENT "Drive Port D, convert ADC input $39 and poll VT_ADC_START"; };
+LABEL { NAME "touch_read_x";     ADDR $C000; COMMENT "Drive Port D, convert ADC input $39 and poll VT_ADC_START"; };
+LABEL { NAME "serial_lcd_init";  ADDR $C170; COMMENT "Mux Port B ($73), set VT_SER_CFG ($D0/$92), send 5 pairs before VT_LCDC_REG0"; };
+LABEL { NAME "serial_lcd_pairs"; ADDR $C1EB; COMMENT "5 x (register, value) serial TFT LCD command pairs"; };
 
 RANGE { START $C000; END $C046; TYPE Code; };
-RANGE { START $C047; END $DFFF; TYPE ByteTable; };
+RANGE { START $C047; END $C16F; TYPE ByteTable; };
+RANGE { START $C170; END $C1EA; TYPE Code; };
+RANGE { START $C1EB; END $DFFF; TYPE ByteTable; };

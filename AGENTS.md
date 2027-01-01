@@ -9,6 +9,7 @@ These rules apply to everyone who changes this repository, human or agent.
 | Concern | Owner |
 | --- | --- |
 | Repository rules | This file, `checks/` |
+| Documentation rules | [docs/writing.md](docs/writing.md) |
 | Hardware, firmware and formats | [docs/README.md](docs/README.md), `docs/` |
 | Hardware facts | `hwref/`, generated `src/inc/` (`make hwref`) |
 | Disassembly maps | [disasm/README.md](disasm/README.md), `disasm/` |
@@ -27,7 +28,7 @@ Commit no photos, layouts, schematics, BOMs or designator/trace maps.
 Keep private inputs outside Git or in gitignored directories. Do not copy
 external source code without checking its license.
 
-Use [dumps](docs/dumps.md#what-to-record) only to learn the hardware. Never record
+Use [reference dumps](docs/references.md#reference-dumps) only to learn the hardware. Never record
 a commercial program's algorithms, tuning values or data.
 
 ## One source per fact
@@ -55,11 +56,8 @@ After read-only questions, propose those updates rather than editing silently.
 
 ## Documentation
 
-- Target homebrew authors first and hardware hackers second; assume 6502/NES fluency.
-- Lead with hardware mental models, memory/data formats and workflows over dry register lists.
-- Use register and bit names from `hwref/`, never addresses.
-- Keep one concern per page: SoC facts in `docs/*.md`, board and firmware facts in `docs/boards/<id>/`.
-- Write candidly: state verified vs. unverified limits and help newcomers.
+Follow [docs/writing.md](docs/writing.md) whenever writing or editing documentation.
+Keep `docs/` self-sufficient for homebrew authors and hardware hackers; optional examples live in `src/`.
 
 ## Tools and checks
 

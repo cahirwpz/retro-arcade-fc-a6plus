@@ -2,20 +2,20 @@
 
 Hardware-hacking and repair notes for the A6Plus display panel and replacement candidates.
 Stock firmware initializes the LCD before game handoff ([init](init.md)), so homebrew inherits a live screen.
-Register definitions live in [vt_lcdc.toml](../../../hwref/regs/vt_lcdc.toml) and [vt_gpio.toml](../../../hwref/regs/vt_gpio.toml) ([vt_lcdc.inc](../../../src/inc/vt_lcdc.inc), [vt_gpio.inc](../../../src/inc/vt_gpio.inc)).
+Register definitions live in [vt_lcdc.toml](../../../hwref/regs/vt_lcdc.toml) and [vt_gpio.toml](../../../hwref/regs/vt_gpio.toml).
 
 **Table 1.** Owner's specimen, 2026-12-29
 
 | Item | Finding | Evidence |
 | --- | --- | --- |
-| Flex marking | `FT32QV02BT3C24` | Observed |
-| Connector | 24-contact FPC ZIF | Observed |
-| Pitch | About 0.5 mm | Photo with ruler; estimate |
-| Active matrix | 240 × 320, landscape use | Strong inference from R1 dump |
-| Diagonal | 3.2 inch | Candidate; measure |
-| Controller | ST7789 family; ST7789V candidate | Strong inference |
-| Host interface | MCU 8080, 16-bit RGB565 | Strong inference |
-| Physical FPC pinout | Unknown | Not measured |
+| Flex marking | `FT32QV02BT3C24` | `observed` |
+| Connector | 24-contact FPC ZIF | `observed` |
+| Pitch | About 0.5 mm (photo with ruler) | `unconfirmed` |
+| Active matrix | 240 × 320, landscape (A6Plus dump [R16]) | `dump` |
+| Diagonal | 3.2 inch (candidate; measure) | `unconfirmed` |
+| Controller | ST7789 family; ST7789V candidate (strong inference) | `unconfirmed` |
+| Host interface | MCU 8080, 16-bit RGB565 (strong inference) | `unconfirmed` |
+| Physical FPC pinout | Unknown (not measured) | `unconfirmed` |
 
 The specimen shows fixed vertical lines across games; reseating its FPC does not change them.
 That suggests internal panel damage, though no physical failure analysis confirms the cause.
@@ -23,15 +23,15 @@ That suggests internal panel damage, though no physical failure analysis confirm
 ## Firmware initialization model
 
 Two routines parse LCD tables at `0x07c263` and `0x0fe5b7` (owner dump: `0x07c263`, `0x0feb6a`).
-Table 2 lists the main commands of both; flash identity lives in [firmware](firmware.md).
+Table 2 lists their main commands; flash identity lives in [firmware](firmware.md).
 
 During init, helpers bit-bang a 16-bit 8080 bus across Ports A, B, C, E and F.
-Afterward, firmware switches pin-muxes to the VT369 LCDC for continuous scanout and enables the backlight (`VT_BL_CTRL`).
+Afterward, firmware switches pin-muxes to the VT369 LCDC for continuous scanout and enables backlight (`VT_BL_CTRL`).
 Physical bus width and signal polarity await board measurement ([todo](../../todo.md)).
 
-The decoded command signature—power setup, porch control and two 14-byte gamma curves—matches the ST7789 family (R4).
+The decoded command signature—power setup, porch control and two 14-byte gamma curves—matches the ST7789V datasheet ([R4]).
 
-**Table 2.** Selected observed ST7789 command facts
+**Table 2.** Selected ST7789 init commands (`dump`, [R16])
 
 | Command | Data (hex) | Meaning |
 | --- | --- | --- |
@@ -49,7 +49,12 @@ Both tables describe a landscape QVGA panel; do not infer a 321-pixel width from
 
 ## Replacement
 
-Ronbo RB032D24N18B and EYA E32018S are candidates (R6, R7).
-Both list QVGA, ST7789V and a 24-contact 0.5 mm FPC, but neither is verified as drop-in.
+Ronbo RB032D24N18B ([R6]) and EYA E32018S ([R7]) are unverified candidates.
+Both list QVGA, ST7789V and a 24-contact 0.5 mm FPC, but neither is confirmed drop-in.
 
 Verify supply rails, LED wiring, contact side, exact pinout and flex geometry before connecting a candidate.
+
+[R4]: ../../../hwref/sources.toml "Sitronix ST7789V datasheet"
+[R6]: ../../../hwref/sources.toml "Ronbo RB032D24N18B panel"
+[R7]: ../../../hwref/sources.toml "EYA E32018S panel"
+[R16]: ../../../hwref/sources.toml "A6Plus reference flash dump"

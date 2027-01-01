@@ -81,7 +81,7 @@ LABEL { NAME "menu_pad_edges";     ADDR $F378; COMMENT "Reduce pad state to new 
 LABEL { NAME "i2c_sig_table_2";    ADDR $F3A1; COMMENT "3-byte obfuscated signature table (+$28)"; };
 LABEL { NAME "oam_dma_sync";       ADDR $F3A4; COMMENT "Trigger OAM DMA; calls I2C stub $012E"; };
 LABEL { NAME "menu_load_page";     ADDR $F3BA; COMMENT "Apply MENU_PAGE_ID video regs, CHR base, palette and nametable"; };
-LABEL { NAME "menu_dma_nametable"; ADDR $F405; COMMENT "DMA 1 KiB page nametable to PPU $2000 ($4034=$01)"; };
+LABEL { NAME "menu_dma_nametable"; ADDR $F405; COMMENT "DMA 1 KiB page nametable to PPU $2000 ($4034=$01; unaligned $9540/$A020, $4024 latched)"; };
 LABEL { NAME "menu_dma_ext_pal";   ADDR $F443; COMMENT "Uncalled: DMA 512-byte RGB555 palette to PPU $3C00"; };
 LABEL { NAME "menu_load_palette";  ADDR $F474; COMMENT "Copy 32-byte page palette to PPU $3F00 after vblank"; };
 LABEL { NAME "menu_dma_512";       ADDR $F4A8; COMMENT "Uncalled: DMA 512 bytes to PPU page Y from menu_vram_ptr_tbl"; };

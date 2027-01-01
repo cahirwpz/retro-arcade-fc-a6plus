@@ -1,0 +1,21 @@
+# GB-50 bank $27E (file 0x04FC000-0x04FDFFF -> CPU $C000-$DFFF)
+# Maps only routines that show hardware behavior; the rest stays unmapped.
+# Shows: legacy 3-wire serial TFT LCD init via VT_LGPIO_DATA and VT_SHIFT_FIRST/VT_BANK6000.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $C000;
+    INPUTOFFS   $04FC000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
+
+LABEL { NAME "legacy_lcd_init";   ADDR $DE22; COMMENT "Set VT_LSER_MODE=$06, VT_LGPIO_DIR=$01, send LCD pair and init MMC3 CHR"; };
+LABEL { NAME "legacy_lcd_cmd";    ADDR $DE8B; COMMENT "Pull VT_LGPIO_CS low, send ($05, $77) via legacy_shift_byte, raise CS"; };
+LABEL { NAME "legacy_shift_byte"; ADDR $DEA0; COMMENT "Write VT_SHIFT_FIRST, then 8 x (ASL A; STA VT_BANK6000)"; };
+
+RANGE { START $C000; END $DE21; TYPE ByteTable; };
+RANGE { START $DE22; END $DECE; TYPE Code; };
+RANGE { START $DECF; END $DFFF; TYPE ByteTable; };

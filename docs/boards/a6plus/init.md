@@ -1,12 +1,12 @@
 # Stock firmware handoff and init
 
-Hardware state a launched ROM inherits at `RESET`, and which firmware stage sets it up.
-Launch handoff is observed on hardware; per-stage init roles come from reference [firmware](firmware.md) disassembly.
+Hardware state a launched ROM inherits at `RESET`, and which firmware stage configures it.
+Launch handoff is `observed` on hardware; per-stage init roles come from A6Plus [firmware](firmware.md) disassembly (`dump`, [R16]).
 
 ## Game launch handoff
 
 Before launch, the RAM stub disables VT36x video and DMA extensions (`VT_PPU_MODE1`, `VT_SPR_TILE_SRC`, `VT_DMA_CTRL`, `VT_DMA_EXT`).
-It configures the game's mapper window and CHR bases ([banking](../../banking.md), [video](../../video.md#leaving-an-extended-mode)), clears RAM and runs `JMP ($FFFC)`.
+It configures the game's mapper window and CHR bases ([banking](../../banking.md), [video](../../video.md#mode-recipes)), clears RAM and runs `JMP ($FFFC)`.
 
 - **Inherited live:** Active ST7789 display, LCDC scanout, backlight, AV routing, SPI XIP and live TX [UART](../../uart.md).
 - **Owned by your ROM:** Full 6502 control, standard NES/MMC3 registers and any VT369 extensions you enable.
@@ -14,14 +14,14 @@ It configures the game's mapper window and CHR bases ([banking](../../banking.md
 
 ## Stock firmware bring-up
 
-The stock firmware acts as a bare-metal BIOS and launcher via `VT_BASE_LO`/`HI`:
+Stock firmware acts as a bare-metal BIOS and launcher via `VT_BASE_LO`/`HI`:
 
 - **Stage 1 (`bank_3c`–`3f`, `VT_BASE=$0000`):** Compiled C (`cc65`) TF-card loader running on cold reset and SD launches.
 - **Stage 2 (`bank_7e`–`7f`, `VT_BASE=$0040`):** Assembly menu handling navigation, I²C stubs, self-test and built-in games.
 
-Group names such as `vt_sd` refer to the files in [regs](../../../hwref/regs).
+Group names such as `vt_sd` refer to files in [regs](../../../hwref/regs).
 
-**Table 1.** Hardware bring-up by stock firmware stage (observed in reference dump)
+**Table 1.** Hardware bring-up by stock firmware stage (`dump`, [R16])
 
 | Subsystem | Stage | Key registers | Responsibility |
 | --- | --- | --- | --- |
@@ -35,8 +35,12 @@ Group names such as `vt_sd` refer to the files in [regs](../../../hwref/regs).
 | Debug UART | 1 only | `vt_uart`, `VT_GPIO_A_DIR`, `VT_PINMUX_A` | Start debug [UART](../../uart.md) TX on Port A bit 7 |
 | Pad and APU | 1 and 2 | `apu` | Poll `JOY1`/`JOY2_FRAME` pads; use primary [APU](hardware.md) only |
 
-## Firmware interrupts
+## Firmware interrupts and unused blocks
 
 Both stages route NMI to `$0100`, route IRQ to `$0103` and disable APU IRQs.
-Stock code uses only OneBus scanline IRQs (`VT_IRQ_*`), never the MMC3 ones (`MMC3_IRQ_*`).
-Stage 1 (`bank_3f:$FEB8`) chains mid-frame splits to swap CHR; all VT36x peripherals are polled.
+Stock code uses only [OneBus scanline IRQs](../../irq.md) (`VT_IRQ_*`), never `MMC3_IRQ_*`; all VT36x peripherals are polled.
+
+Stock firmware never touches `VT_PPU_MODE2`, `VT_BANK_MODE`, `VT_MAPPER_CTRL`, `VT_EXT_ROM_BANK`, `VT_SPR_DMA_HI` or the math unit.
+For video modes and split palette setup, see [video](../../video.md).
+
+[R16]: ../../../hwref/sources.toml "A6Plus reference flash dump"

@@ -63,7 +63,10 @@ Write `VT_EXT_VID1` and `VT_EXT_VID2` before uploading so `VT_SPR_HIGH` is activ
 
 - Extended sprite formats come from [reference dumps](references.md#reference-dumps) ([R16], [R19]–[R21]), MAME ([R1]) and NintendulatorNRS ([R14]).
   128-sprite mode and NTRAM sprites are `observed` ([R27]).
-- Slow flash can starve ROM sprites in 128-sprite mode (strong inference); NTRAM tiles avoid flash.
+- Parallel-flash VT369 boards ([R19]) use 64- and 128-sprite 4bpp/8bpp ROM sprites across games (`dump`).
+  No studied SPI-flash VT369 dump ([R16], [R18], [R20], [R22]–[R25]) uses extended ROM sprites in games.
+  Only [36pcase](boards/36pcase/hardware.md) ([R20]) uses them in its menu, with `VT_XIP_BUS_CPU2X` set.
+- Slow SPI flash can starve ROM sprites in 128-sprite mode (strong inference); NTRAM tiles avoid flash.
   Check your board page, such as [A6Plus](boards/a6plus/hardware.md#flash-speed-limits).
 - NintendulatorNRS ([R14]) does not model `VT_SPR_TILE_SRC` or external flash speed.
   NTRAM sprites and ROM-sprite starvation only show up on hardware.
@@ -78,6 +81,10 @@ Write `VT_EXT_VID1` and `VT_EXT_VID2` before uploading so `VT_SPR_HIGH` is activ
 [R1]: ../hwref/sources.toml "MAME VT369 driver"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
 [R16]: ../hwref/sources.toml "A6Plus reference flash dump"
+[R18]: ../hwref/sources.toml "GB-50 reference flash dump"
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
+[R20]: ../hwref/sources.toml "36pcase reference flash dump"
 [R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"
+[R22]: ../hwref/sources.toml "denv150 reference flash dump"
+[R25]: ../hwref/sources.toml "unk128vt reference flash dump"
 [R27]: ../hwref/sources.toml "A6Plus console runs"

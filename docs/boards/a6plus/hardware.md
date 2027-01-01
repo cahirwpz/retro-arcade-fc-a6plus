@@ -38,7 +38,7 @@ These probably come from the board's SPI flash, not the VT369 (strong inference)
 - **ROM sprites fail in 128-sprite mode (`observed`, [R27]):** Every tested size and depth loses data.
   Store 4bpp tiles in NTRAM, as the stock loader does in 64-sprite mode ([sprites](../../sprites.md)).
 - **`VT_XIP_BUS_CPU2X` hangs the console (`observed`, [R27]):** Leave it clear.
-  Another SPI board ([R20]) sets it before games with ROM sprites.
+  [36pcase](../36pcase/hardware.md) ([R20]) sets it for its ROM-sprite menu only.
 
 Flash seems to deliver one word per two sprite fetches, losing every second word.
 A `16×16` 4bpp line shows words `old, 0, 0, 2`, where `old` comes from the previous sprite.

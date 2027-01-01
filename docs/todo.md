@@ -13,7 +13,8 @@ Runnable verification probes live in [src](../src/README.md).
 - [ ] Test `VT_WRAM` ROM-bank mapping for all four `VT_CPU_EXT2421`/`VT_PRG_XRWB` pairs ([banking](banking.md)).
 - [ ] Test bulk OAM DMA and the `VT_DMA_LEN_*` lengths other than 32 and 256.
   Also test `VT_DMA_EXT` values `$00–$03` and whether [NTSC palette DMA](vram.md#ntsc-palette-dma) is off by one.
-- [ ] Probe `VT_EXT_ROM_BANK`, and find why `VT_XIP_BUS_CPU2X` hangs the A6Plus.
+- [ ] Probe `VT_EXT_ROM_BANK`, and test why `VT_XIP_BUS_CPU2X` hangs the A6Plus.
+  Try the [36pcase](boards/36pcase/hardware.md) ([R20]) sequence: `VT_CPU_CTRL` `$C1`, clear `VT_XIP_BUS_BIT1`, switch from RAM.
 - [ ] Probe CHR-RAM bits (`VT_BANK_CHRRAM`, `VT_MAPPER_CHRRAM`), `VT_PRG_IRQ_HSYNC` and the `VT_CPU_EXT2421` [IRQ](irq.md) delay.
 
 ## Video
@@ -41,3 +42,4 @@ Runnable verification probes live in [src](../src/README.md).
 - [ ] Confirm `W25Q64JV` JEDEC RDID (`EF 40 17`) and test external 24C16 TF-slot [recovery](recovery.md).
 
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
+[R20]: ../hwref/sources.toml "36pcase reference flash dump"

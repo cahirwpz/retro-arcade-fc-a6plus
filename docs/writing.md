@@ -12,7 +12,8 @@ Keep `docs/` self-sufficient as reference and explanation.
 - Link standard NES, OneBus or protocol topics to external references (starting with the [NESdev Wiki]).
 - Never assume the reader knows `src/`, test-ROM layouts or internal tool names.
 - Runnable examples and hardware probes belong in `src/`; link them only as optional reading.
-- Keep one concern per page: SoC facts in `docs/`, board facts in `docs/boards/<id>/`.
+- Keep one concern and viewpoint per page or table.
+  Separate SoC from board, host from coprocessor and hardware from driver API.
 - Keep VT369 SoC pages free of sibling-chip behavior; isolate VT389 or predecessor notes cleanly.
 - Give every board `hardware.md` an `Item | Finding | Evidence` summary table; put flash layouts in `firmware.md`.
 
@@ -22,11 +23,13 @@ Lead each technical page with the hardware mental model, data format and clean w
 Place dump-vs-emulator divergences and open verification items in a bottom `Caveats` or `Verification` section.
 
 - Document binary formats completely to prepare data before link time or modify it at runtime.
-- Use GitHub-rendered Mermaid diagrams only for block topology and branching flows, never memory maps.
+- Use Mermaid for topology, state machines and branching flows, never memory maps.
+  Keep one entity per node and one consistent meaning per arrow style (`-->`, `<-->`, `-.->`).
 - Use vertical ASCII memory maps covering the full address space (including unmapped gaps) and backing storage.
 - Use short Python pseudocode for deterministic address-translation or bit-composition algorithms.
 - Use compact ASCII diagrams for bitfields and byte layouts.
-- Use short `ca65` snippets when write order or polling loops matter.
+- Use clean-room `ca65` snippets for order-sensitive workflows; assemble-check snippets and run Python pseudocode before committing.
+- Name byte fields and state variables in plain English, separating caller-written fields from internal state.
 
 ## Symbols, sources and evidence
 

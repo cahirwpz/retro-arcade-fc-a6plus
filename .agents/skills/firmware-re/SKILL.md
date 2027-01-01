@@ -31,6 +31,9 @@ Start a new dump with `tools/survey.py DUMP --view values --reg REG`.
 Skip `internal.bin` and SD `.img` files during flash surveys.
 Name register values with `tools/hwref.py decode`.
 
+Survey across all available dumps (including `--spu` and `--view unlisted`) before generalizing.
+One board's firmware often uses a minority driver pattern.
+
 Use `tools/disasm.py DUMP --offset OFF --size N --start-addr ADDR` (or `--cpu vt3xx_spu`) before adding a `.info` map.
 
 Cross-check emulator models against unpacked NintendulatorNRS source in `.venv/nintendulator/src/`.
@@ -40,7 +43,7 @@ Treat gitignored `private/vrt/` PDFs and NintendulatorNRS (`R14`) as hypotheses 
 
 Record confirmed discoveries in their single owner file. After a read-only
 question, propose the patch instead of editing silently.
-When disassembly updates `docs/`, fold its labels, ranges and register values into `disasm/` and `hwref/` together.
+Fold hardware behavior verified in disassembly or `src/` probes into `docs/`, `disasm/` and `hwref/` together.
 
 - Hardware register addresses, bitmasks, values and evidence tags go in `hwref/regs/<concern>.toml`.
   Run `python3 tools/hwref.py generate` instead of editing generated `src/inc/` files.

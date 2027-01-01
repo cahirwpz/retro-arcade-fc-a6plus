@@ -46,6 +46,12 @@ class BoardProfileTests(unittest.TestCase):
             self.assertEqual(boards.identify_on_die_rom(synth), "vt369_spu_other")
         with mock.patch.dict(boards.ON_DIE_ROMS, {full_sha1: "vt369_std"}):
             self.assertEqual(boards.identify_on_die_rom(synth), "vt369_std")
+        dump = {"part": "on_die_rom", "sha1": full_sha1}
+        dump["console"] = {"internal_rom": "vt369_otp"}
+        with mock.patch.object(
+            boards.registry, "reference_dumps", return_value=(dump,)
+        ):
+            self.assertEqual(boards.identify_on_die_rom(synth), "vt369_otp")
 
 
 if __name__ == "__main__":

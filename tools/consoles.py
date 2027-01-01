@@ -2,7 +2,9 @@
 """Maintain and validate the VT369/VT36x hardware console registry.
 
 Subcommands:
-  validate  Check docs/consoles.json against the schema and canonical formatting.
+  validate  Check docs/consoles.json against the schema and canonical formatting,
+            and the table in docs/dumps.md against it.
+  generate  Write the table in docs/dumps.md from docs/consoles.json.
   scan      Fingerprint local read-only dumps in roms/<id>/ and optionally update
             docs/consoles.json.
   summary   Summarize registered consoles by SoC, deployment method, or evidence.
@@ -30,6 +32,7 @@ from vt369lib.registry import (
     load_registry,
     load_valid_registry,
     lookup_opcode_swap,
+    render_dumps,
     validate_registry,
 )
 
@@ -424,11 +427,26 @@ def cmd_validate(args: argparse.Namespace) -> int:
         errors.append(
             f"{args.registry} is not canonically formatted (2-space indent, sorted)"
         )
+    page = args.registry.parent / "dumps.md"
+    if not errors and page.is_file():
+        text = page.read_text(encoding="utf-8")
+        if render_dumps(args.registry, text) != text:
+            errors.append(
+                f"stale table: {page} (run: python3 tools/consoles.py generate)"
+            )
     if errors:
         for err in errors:
             print(f"consoles: {err}", file=sys.stderr)
         return 1
     print(f"OK: {len(doc['consoles'])} consoles validated in {args.registry}")
+    return 0
+
+
+def cmd_generate(args: argparse.Namespace) -> int:
+    page = args.registry.parent / "dumps.md"
+    text = render_dumps(args.registry, page.read_text(encoding="utf-8"))
+    page.write_text(text, encoding="utf-8")
+    print(f"OK: wrote the table in {page}")
     return 0
 
 
@@ -649,6 +667,9 @@ def build_parser() -> argparse.ArgumentParser:
     val = sub.add_parser("validate", help="validate registry schema and formatting")
     val.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
 
+    gen = sub.add_parser("generate", help="write the table in dumps.md")
+    gen.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+
     sc = sub.add_parser("scan", help="fingerprint local ROM dumps under roms/<id>/")
     sc.add_argument("roms_dir", type=Path, help="directory containing <id>/ subfolders")
     sc.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
@@ -725,6 +746,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "validate":
             return cmd_validate(args)
+        if args.command == "generate":
+            return cmd_generate(args)
         if args.command == "scan":
             return cmd_scan(args)
         if args.command == "regs":

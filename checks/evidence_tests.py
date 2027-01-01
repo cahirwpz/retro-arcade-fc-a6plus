@@ -11,11 +11,13 @@ from unittest import mock
 
 import evidence as ev
 
+from vt369lib import registry
+from vt369lib.registry_tests import sample_entry, sample_registry
+
 PROOFS = {"observed": ("R29",), "dump": ("R16", "R19"), "emulator": ("R14",)}
 KNOWN = {"R3": "", "R14": "emulator", "R16": "dump", "R19": "dump", "R29": "observed"}
 PAGES = {
     "references.md": "**R1.** a\n\n**R3.** b\n\n**R14.** c\n",
-    "dumps.md": "| Ref |\n| --- |\n| R16 | x |\n| R19 | y |\n",
     "runs.md": "| Ref |\n| --- |\n| R27 | x |\n",
 }
 
@@ -25,6 +27,13 @@ def write_pages(root: Path) -> None:
     (root / "docs").mkdir(exist_ok=True)
     for name, text in PAGES.items():
         (root / "docs" / name).write_text(text, encoding="utf-8")
+    dumps = [
+        {"ref": ref, "part": part, "sha1": ref[1:].rjust(40, "0")}
+        for ref, part in (("R16", "flash"), ("R19", "on_die_rom"))
+    ]
+    doc = sample_registry([sample_entry(dumps=dumps)])
+    path = root / "docs/consoles.json"
+    path.write_text(registry.format_registry(doc), encoding="utf-8")
 
 
 def claim(level: str, **kwargs: str) -> ev.Claim:
@@ -68,7 +77,8 @@ class LevelTests(unittest.TestCase):
 
     def test_repo_sources_use_each_number_once(self) -> None:
         text = "".join(
-            (ev.REPO_ROOT / "docs" / name).read_text(encoding="utf-8") for name in PAGES
+            (ev.REPO_ROOT / "docs" / name).read_text(encoding="utf-8")
+            for name in (*PAGES, "dumps.md")
         )
         refs = [*ev._SOURCE_RE.findall(text), *ev._ROW_RE.findall(text)]
         self.assertEqual(len(refs), len(set(refs)))

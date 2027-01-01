@@ -23,7 +23,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from vt369lib import REPO_ROOT, memmap, regdb, spuisa
+from vt369lib import REPO_ROOT, memmap, regdb, registry, spuisa
 from vt369lib.levels import LEVELS, Claim
 
 Claims = dict[str, Claim]
@@ -31,7 +31,7 @@ Claims = dict[str, Claim]
 RANK = {name: rank for rank, name in enumerate(LEVELS)}
 NEEDS = {  # what the proof of a level must cite
     "emulator": "an emulator (R1 or R14)",
-    "dump": "a dump from docs/dumps.md",
+    "dump": "a dump from docs/consoles.json",
     "observed": "a console run from docs/runs.md",
 }
 EMULATORS = ("R1", "R14")
@@ -55,7 +55,10 @@ def sources(root: Path) -> dict[str, str]:
 
     found = dict.fromkeys(find("references.md", _SOURCE_RE), "")
     found |= {ref: "emulator" for ref in EMULATORS if ref in found}
-    found |= dict.fromkeys(find("dumps.md", _ROW_RE), "dump")
+    consoles = root / "docs" / registry.DEFAULT_REGISTRY.name
+    if consoles.is_file():
+        dumps = registry.reference_dumps(consoles)
+        found |= dict.fromkeys((dump["ref"] for dump in dumps), "dump")
     return found | dict.fromkeys(find("runs.md", _ROW_RE), "observed")
 
 

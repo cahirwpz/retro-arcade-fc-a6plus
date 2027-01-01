@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vt369lib import hwgen, memmap
+from vt369lib import doctable, hwgen, memmap
 
 
 def region(name: str, bus: str, start: int, end: int, extra: str = "") -> str:
@@ -27,9 +27,9 @@ MODULE = (
     'access = "W"\nevidence = "nes"\ndesc = "d"\n'
 )
 PAGE = "# Map\n\n" + "".join(
-    memmap._MARKER.format(edge=edge, bus=bus) + "\n"
+    f"{line}\n"
     for bus in memmap.BUSES
-    for edge in ("begin", "end")
+    for line in doctable.markers("hwref/memory.toml", bus)
 )
 
 

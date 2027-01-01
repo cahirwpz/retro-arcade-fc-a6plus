@@ -88,6 +88,7 @@ python3 tools/consoles.py regs roms/ --group dma --view sequence
 
 `mkcard.py` builds MBR + FAT16 card images with content-hashed `/GAMES/*.NES` names.
 `consoles.py` validates [consoles.json](../docs/consoles.json), fingerprints dumps and surveys decoded register writes (`regs`).
+Its `generate` command writes the table in [dumps](../docs/dumps.md).
 
 `regs --view` decodes straight-line code instead:
 

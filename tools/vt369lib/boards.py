@@ -5,14 +5,16 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 
-ON_DIE_ROM_BYTES = 4096
+from vt369lib import registry
+from vt369lib.registry import ON_DIE_ROM_BYTES
+
 SPU_ROM_BYTES = 2048
 VT369_SPU_HALF_SHA256 = (
     "d88341a6111fcb5003df7d62ee151f30fdc45639f28204b3195396610a9684db"
 )
 
+# SHA-1 of the revisions that docs/consoles.json does not list as a dump
 ON_DIE_ROMS: dict[str, str] = {
-    "eb2a0d4c79dc4c31bffed9ecdf0954765c19e9b1": "vt369_otp",
     "39d674d965818922aad5993e9499170d3ebc43bf": "vt369_std",
     "4f338e5ef87a66601014ad726cfefefbc20dc4be": "vt369_swap_d5_d6",
 }
@@ -24,10 +26,22 @@ DEFAULT_BOARD = "a6plus"
 class BoardProfile:
     id: str
     name: str
-    flash_sha1: str
-    flash_bytes: int
     lcd_offsets: tuple[int, ...] = ()
     menu_bank_offset: int | None = None
+
+    def _flash(self) -> dict:
+        dumps = registry.reference_dumps()
+        return next(
+            d for d in dumps if d["part"] == "flash" and d["console"]["id"] == self.id
+        )
+
+    @property
+    def flash_sha1(self) -> str:
+        return self._flash()["sha1"]
+
+    @property
+    def flash_bytes(self) -> int:
+        return self._flash()["bytes"]
 
     def to_dict(self) -> dict:
         return {
@@ -48,34 +62,24 @@ BOARDS: dict[str, BoardProfile] = {
     "a6plus": BoardProfile(
         id="a6plus",
         name="Retro Arcade FC A6Plus",
-        flash_sha1="eed64d7b022a1274892992ec53d41f189679ebd3",
-        flash_bytes=8 * 1024 * 1024,
         lcd_offsets=(0x07C263, 0x0FE5B7),
         menu_bank_offset=0x0F8000,
     ),
     "gb50_150": BoardProfile(
         id="gb50_150",
         name="GB-50 Retro Station Pocket System",
-        flash_sha1="6c5e09fadb14e99e6db8c316026d124326a90557",
-        flash_bytes=16 * 1024 * 1024,
     ),
     "240in1ar": BoardProfile(
         id="240in1ar",
         name="VT369 board with touch panel and parallel flash",
-        flash_sha1="0fff7d3461ff620c5b5e43f54f9e7badd089b951",
-        flash_bytes=128 * 1024 * 1024,
     ),
     "36pcase": BoardProfile(
         id="36pcase",
         name="VT369 SPI multicart",
-        flash_sha1="1028656530e411607ffa3b63788b42e41bf971d7",
-        flash_bytes=2 * 1024 * 1024,
     ),
     "rtvgc300": BoardProfile(
         id="rtvgc300",
         name="VT389 board with parallel flash",
-        flash_sha1="39ad63220ddd72c5a77f125614efa77501efe59f",
-        flash_bytes=128 * 1024 * 1024,
     ),
 }
 
@@ -110,6 +114,9 @@ def identify_on_die_rom(data: bytes) -> str | None:
     sha1 = hashlib.sha1(data).hexdigest()
     if sha1 in ON_DIE_ROMS:
         return ON_DIE_ROMS[sha1]
+    for dump in registry.reference_dumps():
+        if dump["part"] == "on_die_rom" and dump["sha1"] == sha1:
+            return dump["console"]["internal_rom"]
     if has_vt369_spu_rom(data):
         return "vt369_spu_other"
     return None

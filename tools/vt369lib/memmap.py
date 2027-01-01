@@ -17,7 +17,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from vt369lib import disasm
+from vt369lib import disasm, doctable
 from vt369lib.levels import LEVELS
 
 SCHEMA_VERSION = 2
@@ -31,7 +31,6 @@ OPTIONAL = {"doc": str, "proof": list, "note": str, "downgrade": str}
 OPTIONAL |= {"mirror": str, "part_of": str, "in_table": bool}
 IDENT_RE = re.compile(r"[A-Z][A-Z0-9_]*")
 _EQUATE_RE = re.compile(r"^([A-Z][A-Z0-9_]*)\s*=\s*\$([0-9A-Fa-f]+)", re.M)
-_MARKER = "<!-- {edge} generated from hwref/memory.toml: {bus} -->"
 
 
 @dataclass(frozen=True)
@@ -281,11 +280,6 @@ def _table(memory: MemoryMap, bus: str, number: int) -> str:
 def render_doc(memory: MemoryMap, text: str) -> str:
     """Replace the generated tables of docs/memory-map.md."""
     for number, bus in enumerate(BUSES, 1):
-        begin = _MARKER.format(edge="begin", bus=bus)
-        end = _MARKER.format(edge="end", bus=bus)
-        if text.count(begin) != 1 or text.count(end) != 1:
-            raise ValueError(f"memory-map.md: needs one pair of {bus} markers")
-        head, _, rest = text.partition(begin)
-        _, _, tail = rest.partition(end)
-        text = f"{head}{begin}\n\n{_table(memory, bus, number)}\n\n{end}{tail}"
+        table = _table(memory, bus, number)
+        text = doctable.replace(text, "memory-map.md", f"hwref/{SOURCE}", bus, table)
     return text

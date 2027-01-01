@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vt369lib import registry
+from vt369lib import doctable, registry
 
 
 def sample_entry(cid: str = "testboard", **overrides: object) -> dict:
@@ -82,6 +82,39 @@ class RegistryTests(unittest.TestCase):
         del entry["notes"]
         errors = registry.validate_registry(sample_registry([entry]))
         self.assertEqual(len(errors), 3, errors)
+
+    def test_dumps(self) -> None:
+        flash = {"ref": "R9", "part": "flash", "sha1": "a" * 40}
+        rom = {"ref": "R10", "part": "on_die_rom", "sha1": "b" * 40}
+        page = "\n".join(doctable.markers("docs/consoles.json", "dumps"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "consoles.json"
+            doc = sample_registry([sample_entry(dumps=[rom, flash])])
+            path.write_text(registry.format_registry(doc), encoding="utf-8")
+            dumps = registry.reference_dumps(path)
+            self.assertEqual([d["bytes"] for d in dumps], [4 << 20, 4096])
+            text = registry.render_dumps(path, page)
+            row = f"| R9 | `testboard` | VT36X_UNKNOWN | Flash | 4 MiB | `{'a' * 40}` |"
+            self.assertIn(row, text)
+            self.assertEqual(registry.render_dumps(path, text), text)
+            with self.assertRaisesRegex(ValueError, "one pair"):
+                registry.render_dumps(path, "")
+        bad = {
+            "invalid dumps": [
+                [flash | {"sha1": "A" * 40}],
+                [flash | {"part": "sd_card"}],
+                [flash | {"ref": "16"}],
+                [flash | {"size": 1}],
+                ["R9"],
+            ],
+            "duplicate dump ref": [[flash, rom | {"ref": "R9"}]],
+            "duplicate dump sha1": [[flash, rom | {"sha1": "a" * 40}]],
+        }
+        for want, cases in bad.items():
+            for dumps in cases:
+                with self.subTest(want=want, dumps=dumps):
+                    doc = sample_registry([sample_entry(dumps=dumps)])
+                    self.assertIn(want, "\n".join(registry.validate_registry(doc)))
 
     def test_lookup_opcode_swap(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

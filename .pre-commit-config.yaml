@@ -56,7 +56,7 @@ repos:
         name: evidence
         entry: .venv/bin/python3 checks/evidence.py
         language: system
-        files: ^(hwref/.*\.toml|checks/evidence\.py|tools/(hwref|vt369lib/.*)\.py|docs/(dumps|runs|references)\.md)$
+        files: ^(hwref/.*\.toml|checks/evidence\.py|tools/(hwref|vt369lib/.*)\.py|docs/(runs|references)\.md|docs/consoles\.json)$
         pass_filenames: false
 
       - id: pins
@@ -64,6 +64,13 @@ repos:
         entry: .venv/bin/python3 checks/pins.py
         language: system
         files: ^(setup/Makefile|setup/install/.*\.sh|requirements\.txt)$
+        pass_filenames: false
+
+      - id: consoles
+        name: consoles
+        entry: .venv/bin/python3 tools/consoles.py validate
+        language: system
+        files: ^(docs/(consoles\.json|dumps\.md)|tools/(consoles|vt369lib/.*)\.py)$
         pass_filenames: false
 
       - id: hwref-check

@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import consoles
-from vt369lib import opcodes, registry
+from vt369lib import doctable, opcodes, registry
 from vt369lib.registry_tests import sample_entry, sample_registry
 from vt369lib.regscan_tests import CPU_CTRL, DB, DMA_CTRL, DMA_GO, PRG_CTRL, asm, pad
 
@@ -170,6 +170,17 @@ class CliTests(unittest.TestCase):
                 rc = consoles.main(["validate", "--registry", str(reg_path)])
             self.assertEqual(rc, 0)
             self.assertIn("OK: 1 consoles", out.getvalue())
+
+            # The table in dumps.md must match
+            page = root / "dumps.md"
+            page.write_text("\n".join(doctable.markers("docs/consoles.json", "dumps")))
+            args = ["--registry", str(reg_path)]
+            err = io.StringIO()
+            with redirect_stderr(err), redirect_stdout(io.StringIO()):
+                self.assertEqual(consoles.main(["validate", *args]), 1)
+                self.assertEqual(consoles.main(["generate", *args]), 0)
+                self.assertEqual(consoles.main(["validate", *args]), 0)
+            self.assertIn("stale table", err.getvalue())
 
             # Non-canonical formatting is rejected
             reg_path.write_text(json.dumps(doc), encoding="utf-8")

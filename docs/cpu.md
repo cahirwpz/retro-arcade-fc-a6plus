@@ -1,39 +1,64 @@
 # Main CPU extensions
 
 VT369 main-CPU features beyond a standard 2A03: 3× clock speed, hardware multiply/divide and region flags.
-Register definitions live in [vt_sys.toml](../hwref/regs/vt_sys.toml) and [vt_alu.toml](../hwref/regs/vt_alu.toml) ([vt_sys.inc](../src/inc/vt_sys.inc), [vt_alu.inc](../src/inc/vt_alu.inc)).
+Register definitions live in [vt_sys.toml](../hwref/regs/vt_sys.toml) and [vt_alu.toml](../hwref/regs/vt_alu.toml).
 
 ## 3× CPU clock (`CPU5M`)
 
 `VT_CPU_NES` runs the CPU at standard NES speed.
 Writing `VT_CPU_FULL` to `VT_CPU_CTRL` enables `CPU5M` (`5.37 MHz`) and extended DMA access.
-Live [tester](../src/README.md) runs measured roughly 3× loop throughput per frame on silicon.
+Live A6Plus runs ([R29]) measured roughly 3× loop throughput per frame on silicon.
 
 - Switch to `VT_CPU_FULL` before [SD DMA](sd-dma.md), and restore `VT_CPU_NES` for NES-timed code.
-- `VT_XIP_BUS_CPU2X` models a separate 2× CPU clock in R14.
-  Console behavior is [open](todo.md).
+- `VT_XIP_BUS_CPU2X` models a separate 2× CPU clock in NintendulatorNRS ([R14]); silicon behavior is [open](todo.md).
 
 ## Hardware multiplier and divider
 
 A memory-mapped math unit performs unsigned 16×16→32-bit multiply and 32÷16→32-bit divide with 16-bit remainder.
-Roles come from MAME (R1) and NintendulatorNRS (R14); live console verification via [tester](../src/README.md) is open.
-
 All multi-byte operands and results are little-endian in `VT_ALU_OP0–3` and `VT_ALU_MUL_LO/HI`:
 
 1. **Multiply (`16×16`):** Load multiplicand into `VT_ALU_OP0–1` (zero `OP2–3`) and multiplier into `VT_ALU_MUL_LO/HI`.
-   Writing `VT_ALU_MUL_HI` starts the multiply; read the 32-bit product from `VT_ALU_OP0–3`.
+   Writing `VT_ALU_MUL_HI` starts the multiply; poll `VT_ALU_DIV_LO` until zero, then read `VT_ALU_OP0–3`.
 2. **Divide (`32÷16`):** Load dividend into `VT_ALU_OP0–3` and divisor into `VT_ALU_DIV_LO/HI`.
    Writing `VT_ALU_DIV_HI` starts the divide (zero divisor is a no-op).
-   Read the quotient from `VT_ALU_OP0–3` and remainder from `VT_ALU_MUL_LO/HI`.
+   Poll `VT_ALU_DIV_LO` until zero, then read quotient (`VT_ALU_OP0–3`) and remainder (`VT_ALU_MUL_LO/HI`).
 
-Poll `VT_ALU_DIV_LO` until zero before reading results, as R19 and R21 do.
-R14 models a 16- or 32-cycle busy countdown; R1 always reads zero.
-`VT_ALU_RESULT` mirrors the six output bytes in R1 and R14.
+```asm
+; Unsigned 16x16 multiply: A_lo/hi * B_lo/hi -> VT_ALU_OP0..3
+    lda a_lo
+    sta VT_ALU_OP0
+    lda a_hi
+    sta VT_ALU_OP1
+    lda #$00
+    sta VT_ALU_OP2
+    sta VT_ALU_OP3
+    lda b_lo
+    sta VT_ALU_MUL_LO
+    lda b_hi
+    sta VT_ALU_MUL_HI        ; starts multiply
+@wait:
+    lda VT_ALU_DIV_LO        ; busy flag (nonzero while running)
+    bne @wait
+```
 
 ## Region status
 
-`VT_REGION_STAT` exposes NTSC/PAL (`VT_REGION_PAL`) and 60/50 Hz (`VT_REGION_50HZ`) flags (R1, R3, R13).
-Programs in the dumps test both flags to pick a [palette DMA path](vram.md#ntsc-palette-dma).
-R14 returns zero.
+`VT_REGION_STAT` exposes NTSC/PAL (`VT_REGION_PAL`) and 60/50 Hz (`VT_REGION_50HZ`) flags.
+Firmware dumps test both flags to select a [palette DMA path](vram.md#ntsc-palette-dma).
 
-Live silicon readback is [open](todo.md).
+## Caveats
+
+- ALU roles come from MAME ([R1]), NintendulatorNRS ([R14]) and dumps ([R19], [R21]).
+  Live silicon checks remain [open](todo.md).
+- [R14] models a 16- or 32-cycle ALU busy countdown; [R1] always reads zero.
+  `VT_ALU_RESULT` mirrors the six output bytes in [R1] and [R14].
+- `VT_REGION_STAT` roles come from [R1], NESdev ([R3]) and VT18 docs ([R13]).
+  [R14] returns zero, and live silicon readback is [open](todo.md).
+
+[R1]: ../hwref/sources.toml "MAME VT369 driver"
+[R3]: ../hwref/sources.toml "NESdev VTxx / VT02+ / VT03 docs"
+[R13]: ../hwref/sources.toml "VRT VT18 Data Sheet Rev A9"
+[R14]: ../hwref/sources.toml "NintendulatorNRS"
+[R19]: ../hwref/sources.toml "240in1ar reference flash dump"
+[R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"
+[R29]: ../hwref/sources.toml "A6Plus console run: 3x CPU speed"

@@ -103,7 +103,7 @@ Separate read-only flash bus (not mapped into $0000-$FFFF):
   extdata ($000000-$FFFFFF, 24-bit) -> External SPI NOR starting at VT_BASE (spu_ldabank_*)
 ```
 
-See [spu](spu.md) for custom SPU code and [spu-rom](spu-rom.md) for the stock on-die ROM.
+See [spu](spu.md) (host bridge), [spu-core](spu-core.md) (custom code) and [spu-rom](spu-rom.md) (stock ROM).
 
 ## Caveats
 

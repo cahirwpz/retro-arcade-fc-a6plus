@@ -19,7 +19,7 @@ Check [evidence labels](references.md#evidence) before trusting any claim on liv
 
 Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 
-**Table 1.** VT369 SoC programming and recovery reference
+**Table 1.** VT369 core CPU, memory and banking reference
 
 | Page | Question answered |
 | --- | --- |
@@ -27,12 +27,29 @@ Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 | [cpu.md](cpu.md) | How do I use 3× `CPU5M` speed, the mul/div unit and region flags? |
 | [banking.md](banking.md) | How do `VT_BASE`, OneBus, MMC3, CHR and `$6000` banking interact? |
 | [irq.md](irq.md) | How do OneBus scanline IRQs and A12 vs. HSYNC clocking work? |
+
+**Table 2.** VT369 video and PPU reference
+
+| Page | Question answered |
+| --- | --- |
 | [vram.md](vram.md) | How do I update VRAM via direct windows or bulk VRAM/OAM DMA? |
 | [video.md](video.md) | Which video modes exist, and how do RGB555 palettes and pixel packing work? |
 | [backgrounds.md](backgrounds.md) | How do BG tile bases and 8/10/16-bit nametables work for converters? |
 | [sprites.md](sprites.md) | How do large sprites, NTRAM sprites and 128-sprite planar OAM work? |
-| [spu.md](spu.md) | How do I write, build and boot custom audio code on the VT3xx SPU? |
-| [spu-rom.md](spu-rom.md) | How do I prepare 25-byte ADPCM frames and use the stock SPU ROM? |
+
+**Table 3.** VT369 audio (SPU) reference
+
+| Page | Question answered |
+| --- | --- |
+| [spu.md](spu.md) | How do I pick an audio path and control the SPU from the main CPU? |
+| [spu-rom.md](spu-rom.md) | How do I call the stock on-die SPU ROM mailbox API? |
+| [spu-core.md](spu-core.md) | How do I write, build and run custom code on the SPU core? |
+| [spu-adpcm.md](spu-adpcm.md) | How do I encode 25-byte ADPCM frames and drive `SPU_ADPCM_*`? |
+
+**Table 4.** VT369 storage, boot and peripherals reference
+
+| Page | Question answered |
+| --- | --- |
 | [uart.md](uart.md) | How do I emit one-wire TX UART logs? |
 | [sd-dma.md](sd-dma.md) | How do I read and write SD card sectors? |
 | [boot-rom.md](boot-rom.md) | What runs before the external flash? |
@@ -41,7 +58,7 @@ Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 
 ## Supported boards and provenance
 
-**Table 2.** Board profiles, console registry and project tracking
+**Table 5.** Board profiles, console registry and project tracking
 
 | Page | Scope |
 | --- | --- |

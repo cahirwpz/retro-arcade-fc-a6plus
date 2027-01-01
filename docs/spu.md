@@ -1,77 +1,84 @@
-# VT3xx SPU (sound CPU)
+# VT3xx SPU (host overview)
 
-How to communicate with, boot and program the VT369 sound coprocessor (`vt3xx_spu`).
-Register and instruction definitions live in [spu.toml](../hwref/regs/spu.toml) and [spu_isa.toml](../hwref/spu_isa.toml).
-For the stock on-die driver instead of custom code, see [spu-rom](spu-rom.md).
+How to pick an audio path and control the VT369 SPU (`vt3xx_spu`) from the main CPU.
+Shared-RAM and control definitions live in [memory.toml](../hwref/memory.toml) and [vt_sys.toml](../hwref/regs/vt_sys.toml).
 
-## Memory regions and isolation
+- **Call the stock on-die ADPCM driver:** see [spu-rom](spu-rom.md) and [spu-adpcm](spu-adpcm.md).
+- **Write custom SPU audio code:** see [spu-core](spu-core.md) (and [spu-adpcm](spu-adpcm.md) for hardware ADPCM).
 
-Both CPUs have separate buses bridged only by 2 KiB of shared RAM (`VT_SPU_RAM` ↔ `SPU_SHARED_RAM`).
-The SPU sees neither main RAM, PPU, APU nor storage.
-The main CPU sees neither `SPU_PRIV_RAM` nor `SPU_REGS` ([memory-map](memory-map.md#spu)).
+## Choosing an audio path
+
+**Table 1.** Audio options from the main CPU
+
+| Path | Capabilities | Live A6Plus status |
+| --- | --- | --- |
+| NES APU | Standard 2A03 channels; zero SPU setup | `observed` audible |
+| Stock `SPU_ROM` ([spu-rom](spu-rom.md)) | 4-ch one-shot ADPCM from flash; no custom SPU code | `dump` ([R17]); DAC audio open |
+| Custom SPU ([spu-core](spu-core.md)) | Raw 16-bit PCM, ADPCM, loops or ring buffers | Core/timer `observed` ([R30], [R31]); DAC open |
+
+## Bus isolation and topology
+
+Both CPUs use separate internal buses bridged only by `VT_SPU_CTRL` and an on-die 2 KiB SRAM.
+Main-CPU communication never uses OneBus; OneBus / SPI NOR serves external flash read-only to both cores.
+The 10.74 MHz timer, 6 KiB `SPU_PRIV_RAM`, `SPU_ROM` and audio MMIO are SPU-private ([memory-map](memory-map.md#spu)).
 
 ```mermaid
 flowchart LR
-  CPU["Main CPU"] <-->|"VT_SPU_RAM\n(2 KiB mailbox + vectors)"| SPU["SPU core\n6 KiB SPU_PRIV_RAM\n2 KiB SPU_ROM"]
-  FLASH["24-bit flash (extdata)\nfrom VT_BASE"] --> SPU
-  SPU -->|"10.74 MHz Timer IRQ"| DEC["1. ADPCM Decode"]
-  DEC --> MIX["2. 16-bit Summer"]
-  MIX --> DAC["3. Stereo R-2R DACs"]
+  subgraph HOST["Main CPU Domain"]
+    CPU["Main CPU\n1.79 / 5.37 MHz"]
+  end
+
+  subgraph BRIDGE["On-die Bridge (not OneBus)"]
+    SHRAM["2 KiB Shared SRAM\nCPU $4800-$4FFF\nSPU $1800-$1FFF"]
+  end
+
+  subgraph SPUDOM["SPU Private Domain (10.74 MHz)"]
+    SPU["SPU Core\nvt3xx_spu"]
+    TMR["SPU-private Timer\n10.74 MHz"]
+    MEM["SPU-only Memory\n6 KiB SPU_PRIV_RAM\n2 KiB SPU_ROM"]
+    DEC["ADPCM Decoder\n8 KiB SPU RAM"]
+    SUM["16-bit Summer\n8 KiB SPU RAM"]
+    DAC["Stereo 16-bit DACs\nSPU_DAC0 / SPU_DAC1"]
+  end
+
+  FLASH["External Flash (OneBus / SPI NOR)\n24-bit extdata from VT_BASE"]
+
+  FLASH -->|"PRG / CHR"| CPU
+  FLASH -->|"read-only extdata"| SPU
+  CPU -->|"VT_SPU_CTRL reset/run"| SPU
+  CPU <-->|"mailbox + vectors"| SHRAM
+  SHRAM <--> SPU
+  SPU <-->|"MMIO / Timer IRQ"| TMR
+  SPU <--> MEM
+  SPU <-->|"MMIO"| DEC
+  SPU <-->|"MMIO"| SUM
+  SPU -->|"direct PCM"| DAC
 ```
 
-- **Private RAM (`SPU_PRIV_RAM`, 6 KiB):** Zero page, stack (`$0100`) and SPU-only buffers.
-- **Shared RAM (`SPU_SHARED_RAM`, 2 KiB):** Mailbox, small SPU code and `VT_SPU_VEC_*` vectors at top.
-- **On-die ROM (`SPU_ROM`, 2 KiB):** Stock driver, mirrored to main CPU at `VT_SPU_ROM_IMAGE`.
-- **24-bit flash (`extdata`):** Read-only bus from `VT_BASE`, paged via `spu_setdbk`/`spu_ldabank_*`.
-
-## CPU-to-SPU interface
+## Main-CPU hardware bridge
 
 Hardware defines no fixed IPC protocol, FIFO or cross-CPU interrupt.
-The bridge is `VT_SPU_CTRL`, `VT_SPU_RAM` and the six vector bytes (`VT_SPU_VEC_*`).
-Both cores synchronize by polling shared RAM.
+Both cores communicate strictly by polling software-defined bytes in `VT_SPU_RAM` (`$4800–$4FF7`).
 
-- **Stock ROM:** Hold `VT_SPU_HOLD_RESET`, point `VT_SPU_VEC_*` at `VT_SPU_ROM_*` entries and write `VT_SPU_RUN` ([spu-rom](spu-rom.md)).
-- **Custom code:** Hold reset, upload to `VT_SPU_RAM`, set `VT_SPU_VEC_*` and write `VT_SPU_RUN`.
-  Larger drivers use a shared-RAM loader copying flash into `SPU_PRIV_RAM` (`dump`, `denv150` [R22]).
+- **Vector order (non-6502):** Top shared-RAM slots are `VT_SPU_VEC_IRQ` (`$4FF8`), `VT_SPU_VEC_NMI` (`$4FFA`) and `VT_SPU_VEC_RESET` (`$4FFC`).
+  Always use these names rather than assuming 6502 `NMI / RESET / IRQ` order.
+- **Booting `SPU_ROM`:** Hold `VT_SPU_HOLD_RESET`, point `VT_SPU_VEC_*` at `VT_SPU_ROM_*` entries and write `VT_SPU_RUN` ([spu-rom](spu-rom.md)).
+- **Booting custom code:** Hold reset, upload code to `VT_SPU_RAM`, set `VT_SPU_VEC_*` and write `VT_SPU_RUN`.
+  Larger drivers upload a small loader that copies flash into `SPU_PRIV_RAM` (`dump`, `denv150` [R22]).
 - **Sample feeding:** Drivers stream ADPCM from 24-bit flash (`extdata`) or CPU-fed shared-RAM ring buffers.
-  Ring buffers dominate VT369 dumps (`240in1ar` [R19], `36pcase` [R20]).
-
-## Toolchain and ISA extensions
-
-Assemble SPU code as plain 6502 (`ca65 --cpu 6502`) with [spu_isa.toml](../hwref/spu_isa.toml) macros.
-Never pass `--cpu 65C02`: VT3xx remaps `phx`/`phy`/`plx`/`ply` and assigns `$5A`/`$7A` to the data bank.
-
-Extensions add `spu_bra`, stack X/Y ops, `spu_adcx` and 24-bit flash reads.
-Loops run slightly faster than on 6502 (7 cycles vs. 8).
-
-## Audio pipeline and timer IRQ
-
-The 10.74 MHz sample timer is the only documented SPU IRQ source (MAME [R1]).
-Load `65536 − N` low byte first (NintendulatorNRS [R14]): `$FAC2` = 8 kHz, `$FD61` = 16 kHz.
-Enable counting and IRQ in `SPU_TMR_CTRL`, and write `SPU_TMR_ACK` before `RTI`.
-
-All 16-bit audio ports are big-endian; the low-byte write triggers or latches.
-
-1. **Decode:** Point `SPU_ADPCM_ADDR_HI`/`LO` at an 8-byte slot (`SPU_ADPCM_DEC_EN`); poll `SPU_ADPCM_STAT`.
-2. **Mix:** Point `SPU_ADD_ADDR_HI`/`LO` at little-endian samples, strobe per channel, then double/clip `SPU_ADD_RES_*`.
-3. **Output:** Write high then low byte to `SPU_DAC0_*` and `SPU_DAC1_*`.
+  Ring buffers dominate VT369 flash dumps (`240in1ar` [R19], `36pcase` [R20]).
+- **Tearing:** Guard multi-byte shared counters or pointers with a high/low/high retry-read or handshake flag.
 
 ## Caveats
 
-Console runs ([R30], [R31]) and ROM ([R17]) diverge from MAME ([R1]), NESdev ([R3]) and NintendulatorNRS ([R14]):
+- **Startup port:** Four dumps ([R19]–[R22]) write `$04` to `VT_SPU_2102` before SPU startup (`unconfirmed`).
+  Console runs ([R30], [R31]) booted without writing it.
+- **Unverified DAC output:** Live speaker audio from `SPU_DAC0_*`/`SPU_DAC1_*` remains [open](todo.md) on A6Plus.
+  Non-SPU loaders ([R16], `gb50_150` [R18]) hold `VT_SPU_CTRL = $00` and configure `VT_SYS_4165`.
 
-- **Startup port:** Four dumps ([R19]–[R22]) write `$04` to `VT_SPU_2102` before SPU upload (`unconfirmed`).
-  Console runs booted without writing it.
-- **Clock and maps:** [R1] assumes 21.48 MHz; [R3] lists 2 KiB RAM and 4 KiB ROM.
-  [R14] mirrors `VT_GPIO_B_*` at `SPU_GPIO_B_*`.
-- **Opcodes:** [R1] and [R14] treat `$80` (`spu_bra`) as a 2-byte `NOP`; [R1] swaps `plx`/`ply`.
-- **Audio blocks:** [R1] and [R14] sum four words per strobe and ignore `SPU_ADPCM_DEC_EN`.
-  Silicon ADPCM level is twice [R14]'s, and [R14] ignores `SPU_DAC1_*`.
-
-[R1]: ../hwref/sources.toml "MAME VT369 driver"
-[R3]: ../hwref/sources.toml "NESdev VTxx / VT02+ / VT03 docs"
-[R14]: ../hwref/sources.toml "NintendulatorNRS"
+[R16]: ../hwref/sources.toml "A6Plus reference flash dump"
 [R17]: ../hwref/sources.toml "A6Plus on-die ROM dump"
+[R18]: ../hwref/sources.toml "GB-50 reference flash dump"
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
 [R20]: ../hwref/sources.toml "36pcase reference flash dump"
 [R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"

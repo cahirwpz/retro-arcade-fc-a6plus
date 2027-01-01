@@ -27,11 +27,11 @@ Runnable verification probes live in [src](../src/README.md).
 
 ## SPU
 
-- [ ] Check SPU flash 64 KiB bank-end wrap ([R14]) vs. carry ([R1]), and test `spu_ldabank_aby`.
+- [ ] Check SPU flash 64 KiB bank-end wrap ([R14]) vs. carry ([R1]), and test `spu_ldabank_aby` ([spu-core](spu-core.md)).
 - [ ] Record a live SPU opcode verification run so [spu_isa.toml](../hwref/spu_isa.toml) cites `observed` evidence.
 - [ ] Map faster-than-6502 SPU instructions and test the `SPU_GPIO_B_*` Port B mirror ([R14]).
-- [ ] Verify 2× ADPCM volume scaling and run the stock [SPU ROM](spu-rom.md) on live hardware.
-- [ ] Verify the [R14] ADPCM predictor equations in [spu.toml](../hwref/regs/spu.toml) on live hardware.
+- [ ] Verify 2× ADPCM volume scaling ([spu-adpcm](spu-adpcm.md)) and live DAC audio from the stock [SPU ROM](spu-rom.md).
+- [ ] Verify the [R14] ADPCM step table and filter equations ([spu-adpcm](spu-adpcm.md)) on live hardware.
 - [ ] Test DAC byte order and main-CPU port `VT_SPU_2102`.
 - [ ] Probe `SPU_ADPCM_ADDR_HI` bits 6–5, decode `SPU_DSP_BASE` and identify the synth slot format ([spu-rom](spu-rom.md#caveats)).
 

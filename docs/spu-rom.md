@@ -1,70 +1,68 @@
 # SPU ROM driver
 
-How to prepare ADPCM samples and call the 2 KiB on-die [SPU](spu.md) ROM (`SPU_ROM`).
-The ROM exposes a software mailbox API inside `VT_SPU_RAM` ([memory.toml](../hwref/memory.toml), [spu_ram.inc](../disasm/vt369/spu_ram.inc)).
-Decoder fields live in [spu.toml](../hwref/regs/spu.toml).
+How to call the prebuilt 2 KiB on-die [SPU](spu.md) ROM (`SPU_ROM`) from the main CPU.
+It plays four **one-shot** ADPCM streams ([spu-adpcm](spu-adpcm.md)) from `VT_BASE`-relative `extdata` flash (`dump`, A6Plus ROM [R17]).
 
-## ADPCM sample format
-
-The hardware decoder consumes contiguous **25-byte frames** from flash (`extdata`, relative to `VT_BASE`):
-
-```text
-25-byte ADPCM frame in flash:
-  Byte 0 (lead):  [7:6] step adj (+2/-1 at nibble 24) | [5:4] filter 0..3 | [3:0] step index
-                  ($FF = end of sample; no loop flag)
-  Bytes 1..24:    48 packed 4-bit nibbles (low nibble played first)
-
-8-byte decoder state slot in shared RAM (4 channels at VT_SPU_RAM + $00..$1F):
-  +0 lead   +1 data byte   +2 volume (b6-0)   +3 prev sample   +4 last sample   +5 nibble pos (0..47)
-```
-
-Step-adjustment bits 7–6 and predictor equations are modeled by NintendulatorNRS ([R14]) in [spu.toml](../hwref/regs/spu.toml).
+Output is mono or hard-panned stereo (`Ch 0–1 → DAC0`, `Ch 2–3 → DAC1`), with live volume and pitch.
+There is no looping or SPU-to-CPU IRQ; live DAC audio remains [open](todo.md).
 
 ## Shared-RAM mailbox API
 
-All addresses below sit in `VT_SPU_RAM` (SPU `SPU_SHARED_RAM`; `dump`, A6Plus on-die ROM [R17]).
+All symbols live in `VT_SPU_RAM` ([memory.toml](../hwref/memory.toml), [spu_ram.inc](../disasm/vt369/spu_ram.inc)).
 
-**Table 1.** Stock `SPU_ROM` mailbox registers (`dump`, [R17])
+**Table 1.** Stock `SPU_ROM` mailbox map in `VT_SPU_RAM` (`dump`, [R17])
 
-| Symbol | Dir | Role |
-| --- | --- | --- |
-| `VT_SPU_RAM+$00..$1F` | R/W | Four 8-byte ADPCM slots (`+2` volume, `+3/+4` prev/last, `+5` pos) |
-| `VT_SPU_ROM_CH_PTR` | R/W | Four 24-bit flash pointers (4-byte stride; SPU advances in place) |
-| `VT_SPU_ROM_BUSY` | SPU→CPU | `1` while the timer IRQ runs; poll `0` before editing active slots |
-| `VT_SPU_ROM_TMR_LO`/`HI` | CPU→SPU | Negative 16-bit timer reload, read on reset and `$80` command |
-| `VT_SPU_ROM_PITCH` | CPU→SPU | 4× pitch (`timer × (pitch + 1) / 256`); reset overwrites to `$FF` |
-| `VT_SPU_ROM_TRIG` | CPU→SPU | Rising-edge channel start bits (`VT_SPU_CH0_MASK`–`CH3_MASK`) |
-| `VT_SPU_ROM_ACT` | SPU→CPU | Active channel bitmask; acknowledges start and stop |
-| `VT_SPU_ROM_STOP` | CPU→SPU | Level-sensitive channel stop bits |
-| `VT_SPU_ROM_MODE` | CPU→SPU | `VT_SPU_OUT_MONO` or `STEREO`; reset overwrites to mono |
-| `VT_SPU_ROM_CMD`/`DSP` | CPU→SPU | Main-loop command byte and 35-byte `SPU_DSP_BASE` payload |
+| Offset | Symbol | Layout | Dir | Role and reset behavior |
+| --- | --- | --- | --- | --- |
+| `+$00..$1F` | *(ADPCM slots)* | `ch*8 + {0..5}` | R/W | `+0/+1` SPU bytes; CPU sets `+2` vol, `+3/+4` history (`0`), `+5` pos (`$30`) |
+| `+$40..$47` | *(sample out)* | `ch*2`, LE s16 | R/W | Summed sample words; reset zeroes, **held on stop/end** |
+| `+$60..$6E` | `VT_SPU_ROM_CH_PTR` | `ch*4 + {0..2}` | R/W | Four **3-byte** flash pointers (**never write `+3`**) |
+| `+$67` | `VT_SPU_ROM_BUSY` | 1 B (`0`/`1`) | SPU→CPU | `1` while IRQ decodes channels (Ch 1 `+3`) |
+| `+$6B`, `+$6F` | `VT_SPU_ROM_TMR_LO`/`HI` | 2 B (split) | CPU→SPU | Negative 16-bit timer reload (Ch 2/3 `+3`) |
+| `+$8A..$8D` | `VT_SPU_ROM_PITCH` | 4× 1 B | CPU→SPU | `f_timer × (pitch + 1) / 256`; **reset sets `$FF`** |
+| `+$A4` | `VT_SPU_ROM_TRIG` | 1 B mask | CPU→SPU | Rising-edge (`0→1`) start bits (`VT_SPU_CH0_MASK`–`CH3_MASK`) |
+| `+$A5` | `VT_SPU_ROM_ACT` | 1 B mask | R/W | Active channels (set on `TRIG`, cleared on `STOP`/`$FF`) |
+| `+$A6` | `VT_SPU_ROM_STOP` | 1 B mask | CPU→SPU | Level-sensitive stop bits (`1` halts on next IRQ) |
+| `+$AB` | `VT_SPU_ROM_CMD` | 1 B | CPU→SPU | Acts on change (reset zeroes; unused in dumps) |
+| `+$AC` | `VT_SPU_ROM_MODE` | 1 B | CPU→SPU | `VT_SPU_OUT_MONO` or `STEREO`; **reset sets `$00`** |
+| `+$AD..$CF` | `VT_SPU_ROM_DSP` | 35 B | CPU→SPU | Payload for `SPU_DSP_BASE` (unused in dumps) |
+| `+$100..$2FF` | *(cleared RAM)* | 512 B | SPU | Zeroed by `srom_reset`; otherwise unused |
+| `+$7F8..$7FD` | `VT_SPU_VEC_*` | 3× 2 B | CPU→SPU | IRQ, NMI, RESET; `+$7F4..$7FF` copies `VT_SPU_ROM_IMAGE` |
 
-## Boot and playback handshake
+## Channel lifecycle and handshakes
 
-1. Hold `VT_SPU_HOLD_RESET`, clear `TRIG`/`ACT`/`STOP`/`BUSY`, and write `VT_SPU_ROM_TMR_LO`/`HI`.
-2. Point `VT_SPU_VEC_RESET` to `VT_SPU_ROM_RESET`, `VEC_NMI` to `ROM_NOP`, and `VEC_IRQ` to `ROM_IRQ_ADPCM` or `ROM_IRQ_SYNTH`.
-   (Copying 12 bytes from `VT_SPU_ROM_IMAGE` to `VT_SPU_RAM + $7F4` fills ADPCM vectors in one loop.)
-3. Release reset by writing `VT_SPU_RUN` to `VT_SPU_CTRL`.
-4. **After** reset completes, write `VT_SPU_ROM_MODE` and `VT_SPU_ROM_PITCH` (`srom_reset` resets them to mono and `$FF`).
+```mermaid
+stateDiagram-v2
+  [*] --> Reset : VT_SPU_RUN
+  Reset --> Idle : srom_reset sets MODE=0, PITCH=$FF
+  Idle --> Active : TRIG 0->1 (SPU sets ACT=1)
+  Active --> Active : timer IRQ + phase carry (decode nibble)
+  Active --> Idle : STOP=1 or frame lead=$FF (ACT=0, sample held)
+```
 
-`TRIG` is rising-edge and `STOP` is level-sensitive; poll `ACT` and clear each back to `0`.
-This handshake matches `SPU_ROM` ([R17]) and a caller on VT389 `rtvgc300` ([R21]):
+1. Hold `VT_SPU_HOLD_RESET`, zero `TRIG`/`ACT`/`STOP`/`BUSY`, `$4840–$4847` and **pre-zero `VT_SPU_ROM_PITCH`**.
+2. Write `VT_SPU_ROM_TMR_LO`/`HI` and copy 12 bytes from `VT_SPU_ROM_IMAGE` to `VT_SPU_RAM + $7F4`.
+3. Write `VT_SPU_RUN` to `VT_SPU_CTRL`, then **poll `VT_SPU_ROM_PITCH` until `$FF`** before setting `MODE` or pitches.
+
+Start and stop handshakes match `SPU_ROM` ([R17]) and a caller on VT389 `rtvgc300` ([R21]).
+Update volume (`VT_SPU_RAM + $02 + ch*8`) or pitch (`VT_SPU_ROM_PITCH + ch`) live with single-byte writes.
+Poll `VT_SPU_ROM_ACT` for `0` to detect `$FF` end-of-sample, then zero `VT_SPU_RAM + $40 + ch*2`.
 
 ```asm
-; Start channel 0 (volume $3F, 24-bit flash offset in sample_ptr[0..2])
+; Start channel 0 (volume $3F, 3-byte flash offset in sample_ptr[0..2])
     lda sample_ptr+0
     sta VT_SPU_ROM_CH_PTR+0
     lda sample_ptr+1
     sta VT_SPU_ROM_CH_PTR+1
     lda sample_ptr+2
-    sta VT_SPU_ROM_CH_PTR+2
+    sta VT_SPU_ROM_CH_PTR+2     ; never write byte +3 (overlaps BUSY/TMR on Ch 1-3)
     lda #$3F
-    sta VT_SPU_RAM+2            ; slot +2: volume (0..$7F)
+    sta VT_SPU_RAM+2            ; slot +2: volume (0..$7F, live writable)
     lda #$00
-    sta VT_SPU_RAM+3            ; slot +3: prev sample = 0
-    sta VT_SPU_RAM+4            ; slot +4: last sample = 0
+    sta VT_SPU_RAM+3            ; slot +3: clear 2-samples-ago history
+    sta VT_SPU_RAM+4            ; slot +4: clear 1-sample-ago history
     lda #$30
-    sta VT_SPU_RAM+5            ; slot +5: 48 -> force fresh frame fetch
+    sta VT_SPU_RAM+5            ; slot +5: 48 -> fetch fresh 25-byte frame
     lda #VT_SPU_CH0_MASK
     sta VT_SPU_ROM_TRIG
 @wait_start:
@@ -74,7 +72,7 @@ This handshake matches `SPU_ROM` ([R17]) and a caller on VT389 `rtvgc300` ([R21]
     lda #$00
     sta VT_SPU_ROM_TRIG         ; clear so next start sees a rising edge
 
-; Stop channel 0
+; Stop channel 0 and clear its held sample word to prevent a DC offset
     lda #VT_SPU_CH0_MASK
     sta VT_SPU_ROM_STOP
 @wait_stop:
@@ -83,23 +81,17 @@ This handshake matches `SPU_ROM` ([R17]) and a caller on VT389 `rtvgc300` ([R21]
     bne @wait_stop
     lda #$00
     sta VT_SPU_ROM_STOP         ; clear so channel 0 can play again
+    sta VT_SPU_RAM+$40          ; zero held low byte of channel 0 output
+    sta VT_SPU_RAM+$41          ; zero held high byte of channel 0 output
 ```
-
-## DSP and timer commands
-
-Writing a new value to `VT_SPU_ROM_CMD` triggers a main-loop register copy:
-
-- **`$80`:** Copies `VT_SPU_ROM_DSP` byte 0 to `SPU_DSP_BASE` and restarts the timer (4× faster if nonzero).
-- **Any other value:** Copies bytes 1–34 of `VT_SPU_ROM_DSP` to the registers after `SPU_DSP_BASE`.
 
 ## Caveats
 
-All details come from the on-die ROM dump ([R17]); live audio playback is [open](todo.md).
-
-- **Unused ROM paths:** No studied dump calls `VT_SPU_ROM_CMD`, `SPU_DSP_BASE` or `VT_SPU_ROM_IRQ_SYNTH`; only ADPCM appears.
-- **Synth mix bug:** The summer reads four words from `$1848`, skipping ADPCM channel 3 (`$1846`).
-- **Synth release bug:** Voices 2–3 track levels at `$1858`/`$1878`, but release modifies `$1848`/`$1858`.
-- **Unknown synth format:** Synth voice waveform and slot formats are unverified ([todo](todo.md)).
+- **Unused ROM paths:** No studied dump calls `VT_SPU_ROM_CMD` or `VT_SPU_ROM_IRQ_SYNTH`.
+  `$80` writes `DSP[0]` and restarts the timer (4× if nonzero); other values copy `DSP[1..34]`.
+- **Synth bugs:** Synth mode skips ADPCM ch 3 (`$1846`) and writes wrong release addresses (`$1848`/`$1858`).
+  Synth-only slots (`+$28..$3C`, `+$48..$5C`, `+$78..$7C`, `+$A0..$A3`, `+$A7..$A9`, `+$D0..$DB` in [spu_ram.inc](../disasm/vt369/spu_ram.inc)) are unverified ([todo](todo.md)).
+- **Coarse low pitch:** 8-bit linear pitch loses tuning precision two or more octaves below `f_timer`.
 - **Emulator difference:** NintendulatorNRS ([R14]) defaults to HLE ADPCM, ignoring pitch and skipping sum doubling.
 
 [R14]: ../hwref/sources.toml "NintendulatorNRS"

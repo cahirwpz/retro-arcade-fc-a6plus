@@ -33,7 +33,7 @@ Name register values with `tools/hwref.py decode`.
 
 Use `tools/disasm.py DUMP --offset OFF --size N --start-addr ADDR` (or `--cpu vt3xx_spu`) before adding a `.info` map.
 
-Cross-check emulator models in `.venv/nintendulator/src/` (`OneBus_VT369.cpp`, `ADPCM_VT369.cpp`, `h_OneBus.cpp`).
+Cross-check emulator models against unpacked NintendulatorNRS source in `.venv/nintendulator/src/`.
 Treat gitignored `private/vrt/` PDFs and NintendulatorNRS (`R14`) as hypotheses until verified in dumps.
 
 ## Promoting findings

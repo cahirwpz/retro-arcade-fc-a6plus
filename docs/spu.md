@@ -12,7 +12,7 @@ Shared-RAM and control definitions live in [memory.toml](../hwref/memory.toml) a
 
 | Path | Capabilities | Live A6Plus status |
 | --- | --- | --- |
-| NES APU | Standard 2A03 channels; zero SPU setup | `observed` audible |
+| NES APU | 2A03 channels (no DPCM in ext video, NintendulatorNRS [R14]) | `observed` audible |
 | Stock `SPU_ROM` ([spu-rom](spu-rom.md)) | 4-ch one-shot ADPCM from flash; no custom SPU code | `dump` ([R17]); DAC audio open |
 | Custom SPU ([spu-core](spu-core.md)) | Raw 16-bit PCM, ADPCM, loops or ring buffers | Core/timer `observed` ([R30], [R31]); DAC open |
 
@@ -75,6 +75,7 @@ Both cores communicate strictly by polling software-defined bytes in `VT_SPU_RAM
 - **Unverified DAC output:** Live speaker audio from `SPU_DAC0_*`/`SPU_DAC1_*` remains [open](todo.md) on A6Plus.
   Non-SPU loaders ([R16], `gb50_150` [R18]) hold `VT_SPU_CTRL = $00` and configure `VT_SYS_4165`.
 
+[R14]: ../hwref/sources.toml "NintendulatorNRS"
 [R16]: ../hwref/sources.toml "A6Plus reference flash dump"
 [R17]: ../hwref/sources.toml "A6Plus on-die ROM dump"
 [R18]: ../hwref/sources.toml "GB-50 reference flash dump"

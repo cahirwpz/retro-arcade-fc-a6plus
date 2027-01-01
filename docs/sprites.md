@@ -31,9 +31,9 @@ Setting `VT_VID1_SPR_128` and `VT_VID2_NEW_SPR` switches to **128 sprites** in f
   +$000 + i : Y coordinate (bits 7..0; $F8 hides sprite)
   +$080 + i : Tile index bits 7..0
   +$100 + i : Attr byte:
-                [7:6] V/H flip, OR Y8/X8 offscreen bits when VT_VID1_SPR_NEG = 1
-                [5]   4bpp subpalette bit 2 (MAME R1, NintendulatorNRS R14)
-                [4:2] VT_SPR_TILE_HI (tile index bits 10..8 -> 2048 tiles)
+                [7:6] V/H flip (VT_VID1_SPR_NEG=0) OR Y8/X8 sign bits (VT_VID1_SPR_NEG=1)
+                [5]   behind-BG priority (SPR_NEG=0) OR 4bpp subpalette b2 (SPR_NEG=1, R14)
+                [4:2] VT_SPR_TILE_HI (tile bits 10..8 -> 2048 tiles; masked off if VT_VID0_SPR_1K=1)
                 [1:0] 4bpp subpalette bits 1..0
   +$180 + i : X coordinate (bits 7..0)
 ```

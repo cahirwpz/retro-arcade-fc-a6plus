@@ -1,0 +1,18 @@
+# 240in1ar bank $43F (file 0x87E000-0x87FFFF -> CPU $E000-$FFFF)
+# Maps only routines that show hardware behavior; the rest stays unmapped.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $E000;
+    INPUTOFFS   $87E000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
+
+LABEL { NAME "serial_send_pairs"; ADDR $FCE4; COMMENT "Set up VT_SER_CFG and send address, value pairs"; };
+
+RANGE { START $E000; END $FCE3; TYPE ByteTable; };
+RANGE { START $FCE4; END $FD10; TYPE Code; };
+RANGE { START $FD11; END $FFFF; TYPE ByteTable; };

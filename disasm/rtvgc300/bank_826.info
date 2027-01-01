@@ -1,0 +1,18 @@
+# rtvgc300 bank $826 (file 0x104C000-0x104DFFF -> CPU $C000-$DFFF)
+# Maps only routines that show hardware behavior; the rest stays unmapped.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $C000;
+    INPUTOFFS   $104C000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
+
+LABEL { NAME "spu_start_steps"; ADDR $CA98; COMMENT "Write $01, $05 and $0D to VT_SPU_CTRL"; };
+
+RANGE { START $C000; END $CA97; TYPE ByteTable; };
+RANGE { START $CA98; END $CAA7; TYPE Code; };
+RANGE { START $CAA8; END $DFFF; TYPE ByteTable; };

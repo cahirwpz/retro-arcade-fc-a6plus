@@ -59,6 +59,24 @@ BOARDS: dict[str, BoardProfile] = {
         flash_sha1="6c5e09fadb14e99e6db8c316026d124326a90557",
         flash_bytes=16 * 1024 * 1024,
     ),
+    "240in1ar": BoardProfile(
+        id="240in1ar",
+        name="VT369 board with touch panel and parallel flash",
+        flash_sha1="0fff7d3461ff620c5b5e43f54f9e7badd089b951",
+        flash_bytes=128 * 1024 * 1024,
+    ),
+    "36pcase": BoardProfile(
+        id="36pcase",
+        name="VT369 SPI multicart",
+        flash_sha1="1028656530e411607ffa3b63788b42e41bf971d7",
+        flash_bytes=2 * 1024 * 1024,
+    ),
+    "rtvgc300": BoardProfile(
+        id="rtvgc300",
+        name="VT389 board with parallel flash",
+        flash_sha1="39ad63220ddd72c5a77f125614efa77501efe59f",
+        flash_bytes=128 * 1024 * 1024,
+    ),
 }
 
 

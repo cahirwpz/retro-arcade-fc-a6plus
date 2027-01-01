@@ -1,0 +1,22 @@
+# 240in1ar bank $3F (file 0x07E000-0x07FFFF -> CPU $E000-$FFFF)
+# Maps only routines that show hardware behavior; the rest stays unmapped.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $E000;
+    INPUTOFFS   $07E000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
+
+LABEL { NAME "oam_dma_two_pages";  ADDR $F8FA; COMMENT "Planar OAM: two $4014 writes in a row"; };
+LABEL { NAME "raster_split_start"; ADDR $F914; COMMENT "Load tile base and first scanline IRQ latch"; };
+LABEL { NAME "set_video_mode";     ADDR $F95A; COMMENT "Write $201C-$201E, $2010 and VT_TILE_BASE0-1"; };
+LABEL { NAME "nametable_dma";      ADDR $F996; COMMENT "1 KiB to PPU $2000 in four pages"; };
+LABEL { NAME "bg_palette_dma";     ADDR $F9CF; COMMENT "512 bytes to PPU $3C00"; };
+
+RANGE { START $E000; END $F8F9; TYPE ByteTable; };
+RANGE { START $F8FA; END $FA2A; TYPE Code; };
+RANGE { START $FA2B; END $FFFF; TYPE ByteTable; };

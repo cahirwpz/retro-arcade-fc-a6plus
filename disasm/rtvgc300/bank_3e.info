@@ -1,0 +1,21 @@
+# rtvgc300 bank $3E (file 0x07C000-0x07DFFF -> CPU $C000-$DFFF)
+# Maps only routines that show hardware behavior; the rest stays unmapped.
+
+GLOBAL {
+    CPU         "6502";
+    STARTADDR   $C000;
+    INPUTOFFS   $07C000;
+    INPUTSIZE   $2000;
+    COMMENTS    4;
+};
+
+ASMINC { FILE "src/inc/regs/cpu_all.inc"; };
+
+LABEL { NAME "memory_dma_oam";   ADDR $C159; COMMENT "Copy $0200 to $5800 through $4200-$420B"; };
+LABEL { NAME "adc_supply_check"; ADDR $D5A7; COMMENT "Read VT_ADC_RES_HI when VT_ADC_START is set, then restart"; };
+
+RANGE { START $C000; END $C158; TYPE ByteTable; };
+RANGE { START $C159; END $C1AD; TYPE Code; };
+RANGE { START $C1AE; END $D5A6; TYPE ByteTable; };
+RANGE { START $D5A7; END $D5E1; TYPE Code; };
+RANGE { START $D5E2; END $DFFF; TYPE ByteTable; };

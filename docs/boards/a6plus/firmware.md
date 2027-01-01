@@ -36,7 +36,7 @@ The stock menu (`bank_7e`–`7f`) shows no cc65 runtime.
 
 ## Owner flash comparison
 
-A live 8 MiB flash readback on the owner's console ([R28], `observed`) confirmed how specimens compare:
+A live 8 MiB flash readback on the owner's console ([R27], `observed`) confirmed how specimens compare:
 
 - `0x000000–0x07FFFF` (512 KiB boot, SD/FAT loader and `bank_3e` LCD driver) matches `w25q64jv.u3` byte-for-byte.
 - `110/128` 8 KiB banks in the first 1 MiB match identically.
@@ -57,4 +57,4 @@ A live 8 MiB flash readback on the owner's console ([R28], `observed`) confirmed
 [R8]: ../../../hwref/sources.toml "PocketPlug A6Plus notes"
 [R15]: ../../../hwref/sources.toml "cc65 source history"
 [R16]: ../../../hwref/sources.toml "A6Plus reference flash dump"
-[R28]: ../../../hwref/sources.toml "A6Plus console run: full flash dump"
+[R27]: ../../../hwref/sources.toml "A6Plus console runs"

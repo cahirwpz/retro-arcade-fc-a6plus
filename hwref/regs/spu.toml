@@ -9,21 +9,21 @@ header = [
 addr = 0x2100
 access = "W"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "16-bit sample timer reload low (65536 - N clocks at 10.74 MHz; R1, R14)"
 
 [reg.SPU_TMR_HI]
 addr = 0x2101
 access = "W"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "16-bit sample timer reload high"
 
 [reg.SPU_TMR_CTRL]
 addr = 0x2102
 access = "W"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "timer control (b0 enable, b1 IRQ enable)"
 fields = [
   { mask = 0b0000_0001, name = "SPU_TMR_EN", desc = "$2102 bit 0: enable sample timer" },
@@ -34,7 +34,7 @@ fields = [
 addr = 0x2103
 access = "W_TRIG"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "write to acknowledge/clear timer IRQ"
 
 [reg.SPU_GPIO_B_DIR]
@@ -72,14 +72,14 @@ desc = "adder config/init 0 (written $00 on reset)"
 addr = 0x2205
 access = "W"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "adder input parameter address high (8 KiB SPU RAM; R1, R14)"
 
 [reg.SPU_ADD_ADDR_LO]
 addr = 0x2206
 access = "W"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "adder input parameter address low (write clears the sum)"
 
 [reg.SPU_ADD_CFG1]
@@ -93,35 +93,35 @@ desc = "adder config/init 1 (written $00 on reset)"
 addr = 0x2210
 access = "RW"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "signed 16-bit summer output high (R/W on hw; R in R14)"
 
 [reg.SPU_ADD_RES_LO]
 addr = 0x2211
 access = "RW"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "signed 16-bit summer output low (R/W on hw; R in R14)"
 
 [reg.SPU_ADD_TRIG0]
 addr = 0x2288
 access = "W_TRIG"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "write adds the next word (console; first strobe in the ROM)"
 
 [reg.SPU_ADD_TRIG1]
 addr = 0x22B6
 access = "W_TRIG"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "write adds the next word (console; later strobes in the ROM)"
 
 [reg.SPU_ADPCM_ADDR_HI]
 addr = 0x2400
 access = "W"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "decoder select (b7, b6-5 unknown) | SPU RAM page (b4-0)"
 note = [
   "SPU RAM is 8 KiB ($0000-$1FFF), so bits 4-0 pick the RAM page ($18 = $1800-$18FF).",
@@ -137,28 +137,28 @@ fields = [
 addr = 0x2401
 access = "W_TRIG"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "ADPCM state/data address low (write starts decode)"
 
 [reg.SPU_ADPCM_RES_HI]
 addr = 0x2402
 access = "R"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "decoded 16-bit sample high (R)"
 
 [reg.SPU_ADPCM_RES_LO]
 addr = 0x2403
 access = "R"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "decoded 16-bit sample low (R)"
 
 [reg.SPU_ADPCM_STAT]
 addr = 0x2404
 access = "R"
 evidence = "observed"
-proof = ["R31"]
+proof = ["R27"]
 desc = "decoder busy status (R; live ROM polls until zero)"
 
 [reg.SPU_DAC0_HI]

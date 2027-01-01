@@ -9,7 +9,7 @@
 opcode = 0x80
 mode = "rel"
 evidence = "observed"
-proof = ["R17", "R31"]
+proof = ["R17", "R27"]
 desc = "branch always"
 note = ["R1 and R14 decode $80 as a 2-byte NOP; the console branches."]
 

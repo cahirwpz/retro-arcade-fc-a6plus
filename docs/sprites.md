@@ -62,19 +62,19 @@ Write `VT_EXT_VID1` and `VT_EXT_VID2` before uploading so `VT_SPR_HIGH` is activ
 ## Caveats
 
 - Extended sprite formats come from [reference dumps](references.md#reference-dumps) ([R16], [R19]–[R21]), MAME ([R1]) and NintendulatorNRS ([R14]).
-  The A6Plus showed 80 sprites at once, and solid-colour `8×8` NTRAM sprites ([R35]).
-- **ROM sprites fail in 128-sprite mode on the A6Plus ([R35]):** Store 4bpp tiles in NTRAM instead.
+  The A6Plus showed 80 sprites at once, and solid-colour `8×8` NTRAM sprites ([R27]).
+- **ROM sprites fail in 128-sprite mode on the A6Plus ([R27]):** Store 4bpp tiles in NTRAM instead.
   The stock loader does so, in 64-sprite mode with BG off ([R16]).
 - The likely cause is slow flash (strong inference), which delivers one 16-bit word per two fetches.
   A `16×16` 4bpp line shows words `old, 0, 0, 2`, where `old` is left over from the previous sprite.
-- An SPI board with ROM sprites ([R20]) first sets `VT_XIP_BUS_CPU2X`, but that hangs the A6Plus ([R35]).
+- An SPI board with ROM sprites ([R20]) first sets `VT_XIP_BUS_CPU2X`, but that hangs the A6Plus ([R27]).
   `VT_XIP_BUS_BIT1`, `VT_CPU_5MHZ` and `VT_CPU_EXT2421` make no difference.
-- 8bpp sprites need `VT_PPU_MODE1` `$86` or `$9E`, and always appear as `8×8` ([R35]).
+- 8bpp sprites need `VT_PPU_MODE1` `$86` or `$9E`, and always appear as `8×8` ([R27]).
   `rtvgc300`, a VT389 board ([R21]), sets `16×16`, and [R14] allows up to `8×16`.
-- Standard 64-sprite OAM DMA leaves sprites 64–127 unchanged on the A6Plus ([R35]).
+- Standard 64-sprite OAM DMA leaves sprites 64–127 unchanged on the A6Plus ([R27]).
   Hide all 128 before leaving planar mode, or the old ones reappear on return.
 - `VT_SPR_DMA_HI` copies 512 bytes of OAM in [R1] and [R14].
-  On the A6Plus it copied nothing at either CPU speed ([R35]), so use `VT_SPR_HIGH`.
+  On the A6Plus it copied nothing at either CPU speed ([R27]), so use `VT_SPR_HIGH`.
 
 [NESdev OAM]: https://www.nesdev.org/wiki/PPU_OAM "NESdev Wiki: PPU OAM"
 [R1]: ../hwref/sources.toml "MAME VT369 driver"
@@ -83,4 +83,4 @@ Write `VT_EXT_VID1` and `VT_EXT_VID2` before uploading so `VT_SPR_HIGH` is activ
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
 [R20]: ../hwref/sources.toml "36pcase reference flash dump"
 [R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"
-[R35]: ../hwref/sources.toml "A6Plus console run: tests 1-6"
+[R27]: ../hwref/sources.toml "A6Plus console runs"

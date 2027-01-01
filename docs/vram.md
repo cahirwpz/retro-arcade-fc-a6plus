@@ -59,11 +59,11 @@ DMA to extended palette addresses `$3C00` and `$3E00` needs no workaround in ref
 
 ## Caveats
 
-- On the A6Plus ([R35]), `VT_WIN_NTRAM` and `VT_WIN_CGRAM_BG` read and write, unlike the write-only CGRAM in [R14].
+- On the A6Plus ([R27]), `VT_WIN_NTRAM` and `VT_WIN_CGRAM_BG` read and write, unlike the write-only CGRAM in [R14].
   PPU `$3C00` reads return the same bytes, buffered like VRAM.
-- `VT_WIN_CGRAM_SPR` and PPU `$3E00` read back the background half, even with `VT_VID2_EXT` set ([R35]).
-  Writes do reach the sprite palette ([R35]); keep a RAM copy to read it.
-- VRAM DMA of 32 and 256 bytes is `observed` ([R35]), the latter at both CPU speeds.
+- `VT_WIN_CGRAM_SPR` and PPU `$3E00` read back the background half, even with `VT_VID2_EXT` set ([R27]).
+  Writes do reach the sprite palette ([R27]); keep a RAM copy to read it.
+- VRAM DMA of 32 and 256 bytes is `observed` ([R27]), the latter at both CPU speeds.
   OAM DMA, other lengths, `VT_WIN_OAM` and the NTSC palette quirk are [open](todo.md).
 - A6Plus firmware ([R16]) sets `VT_DMA_EXT_VRAM`; other dumps ([R19]–[R21]) set `VT_DMA_EXT_GAME` once for VRAM and OAM.
 - In `VT_DMA_LEN_256`, A6Plus ([R16]) crosses page boundaries from unaligned offsets (`$9540`, `$A020`).
@@ -78,4 +78,4 @@ DMA to extended palette addresses `$3C00` and `$3E00` needs no workaround in ref
 [R18]: ../hwref/sources.toml "GB-50 reference flash dump"
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
 [R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"
-[R35]: ../hwref/sources.toml "A6Plus console run: tests 1-6"
+[R27]: ../hwref/sources.toml "A6Plus console runs"

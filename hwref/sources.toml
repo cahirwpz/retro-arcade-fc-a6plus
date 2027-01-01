@@ -5,8 +5,8 @@
 #     read is the date of reading.
 #   dump: console is an entry of hwref/consoles.toml;
 #     part is flash or on_die_rom.
-#   run: program and what it showed on the owner's console, an A6Plus; date is that
-#     of the commit that recorded it.
+#   run: every run on the owner's console, an A6Plus, by program; date is the latest.
+#     Add new results to R27, which also holds the retired R28-R32.
 
 [R1]
 kind = "emulator"
@@ -175,39 +175,15 @@ sha1 = "9b272daccd8fe244c910f031466a4fedd83d5236"
 
 [R27]
 kind = "run"
-date = 2026-12-30
-program = "`dumper`"
-shows = "PRG banking, flash reads, on-die ROM, SD commands and sector DMA"
-
-[R28]
-kind = "run"
-date = 2026-12-31
-program = "`dumper`"
-shows = "GPIO and pin-mux during the I²C probe, full flash dump"
-
-[R29]
-kind = "run"
-date = 2026-12-31
-program = "`tester` test 2"
-shows = "3× CPU speed; no ROM in `VT_WRAM` with the setting tried"
-
-[R30]
-kind = "run"
-date = 2026-12-31
-program = "`tester` test 8"
-shows = "SPU start, vectors, private and shared RAM"
-
-[R31]
-kind = "run"
-date = 2026-12-31
-program = "`tester` test 9"
-shows = "SPU timer clock, summer, ADPCM decoder and `spu_bra`"
-
-[R32]
-kind = "run"
-date = 2026-12-30
-program = "Stock firmware"
-shows = "Starts ROMs from `/GAMES` with code in the upper half of `VT_RAM`"
+date = 2027-01-01
+program = "`dumper`, `tester` and stock firmware"
+shows = """
+`dumper`: PRG banking, flash reads, on-die ROM, SD commands and DMA, GPIO and pin-mux.
+`tester` 1-4 (`cpu.nes`): nametable and palette windows, CPU speed, mul/div, VRAM DMA.
+`tester` 5-6 (`video.nes`): RGB555, 4bpp/8bpp BG, NTRAM sprites, 128-sprite OAM, lost ROM sprite data.
+`tester` 8-9 (`spu.nes`): SPU start, vectors, RAM, timer clock, summer, ADPCM decoder and `spu_bra`.
+Stock firmware: starts ROMs from `/GAMES` with code in the upper half of `VT_RAM`.
+A throwaway ROM: `VT_XIP_BUS_CPU2X` hangs the console."""
 
 [R33]
 kind = "dump"
@@ -220,12 +196,3 @@ kind = "dump"
 console = "lpgm240"
 part = "on_die_rom"
 sha1 = "4f338e5ef87a66601014ad726cfefefbc20dc4be"
-
-[R35]
-kind = "run"
-date = 2027-01-01
-program = "`tester` tests 1-6 (`cpu.nes`, `video.nes`) and a sprite bus experiment"
-shows = """
-Nametable and palette windows, 3.00x CPU speed, mul/div, 32- and 256-byte VRAM DMA, RGB555,
-4bpp/8bpp BG, NTRAM sprites and 128-sprite OAM. ROM sprites lose data, `$4201` copies nothing
-and `VT_XIP_BUS_CPU2X` hangs."""

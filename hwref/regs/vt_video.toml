@@ -8,14 +8,14 @@ header = [
 addr = 0x2008
 access = "W"
 evidence = "observed"
-proof = ["R16", "R19", "R21", "R35"]
+proof = ["R16", "R19", "R21", "R27"]
 desc = "OAM page for $2004 (b0; needs $201D b0, flips after 256 bytes; R1, R14)"
 
 [reg.VT_PPU_MODE1]
 addr = 0x2010
 access = "W"
 evidence = "observed"
-proof = ["R16", "R18", "R19", "R20", "R35"]
+proof = ["R16", "R18", "R19", "R20", "R27"]
 desc = "extended PPU/graphics mode control 1 (COLCOMP/4bpp; R3, R13)"
 fields = [
   { mask = 0b1000_0000, name = "VT_PPU_COLCOMP", desc = "extended palette enable (RGB555 on VT369)" },
@@ -25,7 +25,7 @@ fields = [
   { mask = 0b0000_1000, name = "VT_PPU_SPEXTEN", desc = "sprite address extension (R3/R13); clear in R20, set in R19", evidence = "unconfirmed" },
   { mask = 0b0000_0100, name = "VT_PPU_SP16EN", desc = "fetch 4 bits per sprite pixel (R3/R13); set for 8bpp (R19, R21), clear for 8x8 4bpp (R20)", evidence = "unconfirmed" },
   { mask = 0b0000_0010, name = "VT_PPU_BK16EN", desc = "4bpp background (R3/R13); clear for 8x8 4bpp sprites (R20), set for 8bpp (R19, R21)", evidence = "unconfirmed" },
-  { mask = 0b0000_0001, name = "VT_PPU_PIX16EN", desc = "16-pixel wide sprites (R3/R13); $85 kept them 8 px wide (R35)", evidence = "unconfirmed" },
+  { mask = 0b0000_0001, name = "VT_PPU_PIX16EN", desc = "16-pixel wide sprites (R3/R13); $85 kept them 8 px wide (R27)", evidence = "unconfirmed" },
 ]
 
 [reg.VT_PPU_MODE2]
@@ -126,9 +126,9 @@ fields = [
 addr = 0x201C
 access = "W"
 evidence = "observed"
-proof = ["R16", "R19", "R20", "R35"]
+proof = ["R16", "R19", "R20", "R27"]
 desc = "VT369 ext video control 0 (W; BG/sprite depth; VT02/03 lightgun 1 X R; R1, R3, R14)"
-note = "Used only while $201E b3 = 1. Depth also scales the $2012/$2016 tile base unit. An 8x16 sprite follows b5-4 (R35), but is always 8bpp in R14."
+note = "Used only while $201E b3 = 1. Depth also scales the $2012/$2016 tile base unit. An 8x16 sprite follows b5-4 (R27), but is always 8bpp in R14."
 fields = [
   { mask = 0b0000_0011, values = [
     { name = "VT_VID0_BG_4BPP", value = 0b0000_0001, desc = "bits 1-0 = 01: packed 4bpp BG, 32-byte tiles" },
@@ -137,7 +137,7 @@ fields = [
   { mask = 0b0000_0100, name = "VT_VID0_HIRES", desc = "bit 2: high-resolution mode (R1, R14)", evidence = "emulator", proof = ["R1", "R14"] },
   { mask = 0b0000_1000, name = "VT_VID0_BG_1K", desc = "bit 3: 8-bit BG tiles, 1 KiB unit; 0 = attributes give tile bits 9-8 (R19)", evidence = "dump", proof = ["R19"] },
   { mask = 0b0011_0000, evidence = "dump", proof = ["R16", "R19"], values = [
-    { name = "VT_VID0_SPR_4BPP", value = 0b0001_0000, desc = "bits 5-4 = 01: 4bpp sprites (R1, R14, R35)" },
+    { name = "VT_VID0_SPR_4BPP", value = 0b0001_0000, desc = "bits 5-4 = 01: 4bpp sprites (R1, R14, R27)" },
     { name = "VT_VID0_SPR_8BPP", value = 0b0010_0000, desc = "bits 5-4 = 10: 8bpp sprites (R1, R14; 11 is 8bpp in R14)" },
   ] },
   { mask = 0b0100_0000, name = "VT_VID0_BIT6", desc = "bit 6: set in one hi-res 8bpp mode, $E6 (R19; role unknown)", evidence = "dump", proof = ["R19"] },
@@ -151,11 +151,11 @@ presets = [
 addr = 0x201D
 access = "W"
 evidence = "observed"
-proof = ["R16", "R19", "R20", "R35"]
+proof = ["R16", "R19", "R20", "R27"]
 desc = "VT369 ext video control 1 (W; sprite size/count; VT02/03 lightgun 1 Y R; R1, R3, R14)"
 fields = [
   { mask = 0b0000_0001, name = "VT_VID1_SPR_128", desc = "bit 0: 128 sprites and $2008 OAM page select" },
-  { mask = 0b0000_0010, name = "VT_VID1_SPR_W16", desc = "bit 1: 16-pixel-wide sprites (4bpp in R14, R35; 8bpp in R21)" },
+  { mask = 0b0000_0010, name = "VT_VID1_SPR_W16", desc = "bit 1: 16-pixel-wide sprites (4bpp in R14, R27; 8bpp in R21)" },
   { mask = 0b0000_0100, name = "VT_VID1_SPR_H16", desc = "bit 2: 16-line sprites; b2-1 act as one size field 0-3 (R21)" },
   { mask = 0b0000_1000, name = "VT_VID1_SPR_NEG", desc = "bit 3: attr b7/b6 are Y/X bit 8, not flips (R20, R21); b5 is palette b2 (R1, R14)", evidence = "dump", proof = ["R20", "R21"] },
 ]
@@ -164,7 +164,7 @@ fields = [
 addr = 0x201E
 access = "W"
 evidence = "observed"
-proof = ["R16", "R19", "R20", "R35"]
+proof = ["R16", "R19", "R20", "R27"]
 desc = "VT369 ext video control 2 (W; b3 extended, b2 sprites, b0 tile bases; R1, R14)"
 fields = [
   { mask = 0b0000_0001, name = "VT_VID2_TILEBASE", desc = "bit 0: tile bases from $2020-$2023, else $2016/$2012 (R14, R19)" },
@@ -185,7 +185,7 @@ desc = "ext video control 3 ($07 or $00; R16, R19-R21; R: screen type; VT02/03 g
 addr = 0x2020
 access = "W"
 evidence = "observed"
-proof = ["R16", "R19", "R20", "R35"]
+proof = ["R16", "R19", "R20", "R27"]
 desc = "VT369 BG tile base low, 8 KiB units (needs $201E b0; bank_7f, R1, R14)"
 
 [reg.VT_TILE_BASE1]
@@ -199,7 +199,7 @@ desc = "VT369 BG tile base high (bank_7f, R1, R14)"
 addr = 0x2022
 access = "W"
 evidence = "observed"
-proof = ["R19", "R20", "R21", "R35"]
+proof = ["R19", "R20", "R21", "R27"]
 desc = "VT369 sprite tile base low, 8 KiB units (R1, R14, R19-R21)"
 
 [reg.VT_TILE_BASE3]
@@ -234,7 +234,7 @@ desc = "nametable entry format (b0 = 16-bit little-endian tile numbers; R14, R20
 addr = 0x2051
 access = "W"
 evidence = "observed"
-proof = ["R16", "R35"]
+proof = ["R16", "R27"]
 desc = "sprite tile source ($01 = NTRAM, as in the loader 4bpp UI)"
 
 [[sections]]

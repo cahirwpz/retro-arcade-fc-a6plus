@@ -14,7 +14,7 @@ Shared-RAM and control definitions live in [memory.toml](../hwref/memory.toml) a
 | --- | --- | --- |
 | NES APU | 2A03 channels (no DPCM in ext video, NintendulatorNRS [R14]) | `observed` audible |
 | Stock `SPU_ROM` ([spu-rom](spu-rom.md)) | 4-ch one-shot ADPCM from flash; no custom SPU code | `dump` ([R17]); DAC audio open |
-| Custom SPU ([spu-core](spu-core.md)) | Raw 16-bit PCM, ADPCM, loops or ring buffers | Core/timer `observed` ([R30], [R31]); DAC open |
+| Custom SPU ([spu-core](spu-core.md)) | Raw 16-bit PCM, ADPCM, loops or ring buffers | Core/timer `observed` ([R27]); DAC open |
 
 ## Bus isolation and topology
 
@@ -71,7 +71,7 @@ Both cores communicate strictly by polling software-defined bytes in `VT_SPU_RAM
 ## Caveats
 
 - **Startup port:** Four dumps ([R19]–[R22]) write `$04` to `VT_SPU_2102` before SPU startup (`unconfirmed`).
-  Console runs ([R30], [R31]) booted without writing it.
+  Console runs ([R27]) booted without writing it.
 - **Unverified DAC output:** Live speaker audio from `SPU_DAC0_*`/`SPU_DAC1_*` remains [open](todo.md) on A6Plus.
   Non-SPU loaders ([R16], `gb50_150` [R18]) hold `VT_SPU_CTRL = $00` and configure `VT_SYS_4165`.
 
@@ -83,5 +83,4 @@ Both cores communicate strictly by polling software-defined bytes in `VT_SPU_RAM
 [R20]: ../hwref/sources.toml "36pcase reference flash dump"
 [R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"
 [R22]: ../hwref/sources.toml "denv150 reference flash dump"
-[R30]: ../hwref/sources.toml "A6Plus console run: SPU boot and RAM"
-[R31]: ../hwref/sources.toml "A6Plus console run: SPU timer, summer, ADPCM"
+[R27]: ../hwref/sources.toml "A6Plus console runs"

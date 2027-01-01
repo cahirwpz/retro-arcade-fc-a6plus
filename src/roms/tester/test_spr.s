@@ -293,7 +293,7 @@
 spr_step_mode:  .byte 0, 1, 1, 1, 1, 2
 
 ; Registers and tile number of each sprite format, by aux_flag. Games use the first
-; three settings (R20, R19, R21). 8bpp sprites vanish with $2010 = $80 (R35).
+; three settings (R20, R19, R21). 8bpp sprites vanish with $2010 = $80 (R27).
 fmt_vid0:       .byte VT_VID0_SPR_4BPP | VT_VID0_BG_4BPP, VT_VID0_SPR_8BPP | VT_VID0_BG_4BPP
                 .byte VT_VID0_SPR_8BPP | VT_VID0_BG_4BPP, VT_VID0_SPR_4BPP | VT_VID0_BG_4BPP
 fmt_vid1:       .byte VT_VID1_SPR_128, VT_VID1_SPR_128

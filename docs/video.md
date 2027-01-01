@@ -13,8 +13,8 @@ Four registers (`VT_PPU_MODE1`, `VT_EXT_VID0–2`) control global depth, palette
 | Mode | BG layer | Sprite layer | Palette | Evidence |
 | --- | --- | --- | --- | --- |
 | 2bpp NES | 2bpp planar (CHR) | 64 × 2bpp planar | 2C02 NES | `observed` |
-| 2bpp + RGB555 split | 2bpp planar (CHR) | 64 × 2bpp planar | 128 split RGB555 | `observed` ([R35]) |
-| 4bpp NTRAM sprites | Off (aliases NT0) | 64 × 4bpp in NTRAM | 512 linear RGB555 | `observed` ([R35]) |
+| 2bpp + RGB555 split | 2bpp planar (CHR) | 64 × 2bpp planar | 128 split RGB555 | `observed` ([R27]) |
+| 4bpp NTRAM sprites | Off (aliases NT0) | 64 × 4bpp in NTRAM | 512 linear RGB555 | `observed` ([R27]) |
 | Packed 4bpp ROM | 4bpp chunky (ROM) | 64 or 128 × 4bpp | 512 linear RGB555 | `dump` ([R19], [R20]) |
 | Packed 8bpp + 4bpp spr | 8bpp chunky (ROM) | 128 × 4bpp planar | 512 linear RGB555 | `dump` ([R20]) |
 | Packed 8bpp full | 8bpp chunky (ROM) | 64 or 128 × 8bpp | 512 linear RGB555 | `dump` ([R19], [R21]) |
@@ -97,10 +97,10 @@ def pack_rgb555(r5, g5, b5):  # 5-bit channels 0..31 -> (lo, hi)
 ## Caveats
 
 - Other modes come from [reference dumps](references.md#reference-dumps) ([R19]–[R21]), MAME ([R1]) and [R14].
-  The A6Plus showed correct 4bpp and 8bpp BG from ROM, but [broken ROM sprites](sprites.md#caveats) ([R35]).
-- The split palette is RGB555 on the A6Plus ([R35]).
+  The A6Plus showed correct 4bpp and 8bpp BG from ROM, but [broken ROM sprites](sprites.md#caveats) ([R27]).
+- The split palette is RGB555 on the A6Plus ([R27]).
   VT18 [R13] and [R1] use 12-bit YUV instead.
-- The VT03 setting `VT_PPU_MODE1 = $85` left sprites 8 pixels wide on the A6Plus ([R35]).
+- The VT03 setting `VT_PPU_MODE1 = $85` left sprites 8 pixels wide on the A6Plus ([R27]).
 - `VT_VID2_BIT1` is set in most dump recipes; `VT_VID2_BIT4` (APU mute in [R14]) and `VT_VID0_HIRES` remain [open](todo.md).
 
 [NESdev pattern tables]: https://www.nesdev.org/wiki/PPU_pattern_tables "NESdev Wiki: PPU pattern tables"
@@ -112,4 +112,4 @@ def pack_rgb555(r5, g5, b5):  # 5-bit channels 0..31 -> (lo, hi)
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
 [R20]: ../hwref/sources.toml "36pcase reference flash dump"
 [R21]: ../hwref/sources.toml "rtvgc300 reference flash dump"
-[R35]: ../hwref/sources.toml "A6Plus console run: tests 1-6"
+[R27]: ../hwref/sources.toml "A6Plus console runs"

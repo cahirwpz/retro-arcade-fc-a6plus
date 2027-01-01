@@ -177,7 +177,7 @@ mir_cg_ok:      .res 1
 
     ; $5000 passes if it reads back through the CPU or the PPU port. It is write-only
     ; in R14, so this does not affect the menu badge. $5200 reads back as $5000 on the
-    ; console (R35), so the page only shows its bytes.
+    ; console (R27), so the page only shows its bytes.
     sta mir_cg_ok
     CG_MATCH mir_cg_5000, @cg_good
     CG_MATCH mir_cg_3c00, @cg_good

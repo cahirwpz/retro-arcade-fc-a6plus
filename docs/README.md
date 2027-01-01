@@ -5,13 +5,14 @@ Secondary audience: **hardware hackers** probing boards, reversing firmware or r
 
 Familiarity with 6502 assembly and NES hardware ([NESdev Wiki](https://www.nesdev.org/wiki/Nesdev_Wiki)) is assumed.
 Pages directly under `docs/` describe the VT369 itself; board facts live under `docs/boards/<id>/`.
-Hardware facts and their sources live in `hwref/` (generating `src/inc/`); RAM maps live in `disasm/*/*_ram.inc`.
+Hardware facts live in `hwref/` (generating `src/inc/`); RAM maps live in `disasm/*/*_ram.inc`.
 
 Check [evidence labels](references.md#evidence) before trusting any claim on live hardware.
 
 ## Start here
 
-- **Homebrew authors:** [A6Plus hardware](boards/a6plus/hardware.md), [init](boards/a6plus/init.md) and [sd-card](boards/a6plus/sd-card.md), then the VT369 SoC docs and [src](../src/README.md).
+- **Homebrew authors:** [A6Plus hardware](boards/a6plus/hardware.md), [init](boards/a6plus/init.md) and [sd-card](boards/a6plus/sd-card.md), then the VT369 SoC docs.
+  Runnable examples live in [src](../src/README.md).
 - **Hardware hackers:** [A6Plus](boards/a6plus/boot.md), [GB-50](boards/gb50_150/hardware.md), [recovery](recovery.md), [disasm](../disasm/README.md) and [tools](../tools/README.md).
 
 ## VT369 SoC reference
@@ -47,7 +48,10 @@ Each fact has one owner page. Reusable VT369 SoC docs live at `docs/`.
 | [boards/240in1ar/hardware.md](boards/240in1ar/hardware.md) | Touch-panel VT369 board |
 | [boards/36pcase/hardware.md](boards/36pcase/hardware.md) | SPI VT369 multicart |
 | [boards/rtvgc300/hardware.md](boards/rtvgc300/hardware.md) | VT389 board: memory DMA, UART receive and keys |
-| [consoles.toml](../hwref/consoles.toml) | Consoles whose firmware backs our findings; MAME ([R1](references.md#sources)) lists more |
+| [consoles.toml](../hwref/consoles.toml) | Consoles whose firmware backs our findings; MAME ([R1]) lists more |
 | [todo.md](todo.md) | Open silicon behavior and hardware probing tasks |
 | [references.md](references.md) | External sources and evidence labels for all claims |
 | [dumps.md](dumps.md) | What we record from reference dumps, and what we leave out |
+| [writing.md](writing.md) | Rules for writing and structuring documentation |
+
+[R1]: ../hwref/sources.toml "MAME VT369 driver"

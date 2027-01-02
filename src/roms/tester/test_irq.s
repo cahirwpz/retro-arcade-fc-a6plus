@@ -1,6 +1,6 @@
 ; Test 14: scanline IRQ ($4101-$4104), clocked by PPU A12 or by HSYNC ($410B b7).
-; A handler that only acknowledges and enables gets an IRQ on every later line (R27).
-; VT_PPU_SYNC tells on which lines the IRQs come after other ways to re-arm.
+; VT_PPU_SYNC tells on which lines the IRQs come after different handler writes. Only
+; a write to VT_IRQ_LATCH restarts the counter; otherwise every later line gives one.
 
 .include "tester.inc"
 
@@ -392,11 +392,11 @@ irq_checks:
     CHECK "ONE, DISABLED", irq_once, {1}
     NOTE  "LINES OF 4 IRQS, N=31, AFTER"
     NOTE  "$4103, THESE WRITES, $4104:"
-    SHOW  " NONE", irq_lines+0, 4
-    SHOW  " $4102", irq_lines+4, 4
-    SHOW  " $4101", irq_lines+8, 4
+    CHECK " NONE", irq_lines+0, {$20, $21, $22, $23}
+    CHECK " $4102", irq_lines+4, {$20, $21, $22, $23}
+    CHECK " $4101", irq_lines+8, {$20, $40, $60, $80}
     CHECK " $4101, $4102", irq_lines+12, {$20, $40, $60, $80}
-    SHOW  " BOTH, 4103 END", irq_lines+16, 4
+    CHECK " BOTH, 4103 END", irq_lines+16, {$20, $40, $60, $80}
     NOTE  "IRQ TIME IN 2-CYCLE STEPS:"
     SHOW  " $411C=$21", phase_slow, 4
     SHOW  " $411C=$01", phase_fast, 4

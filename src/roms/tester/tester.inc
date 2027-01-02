@@ -104,6 +104,9 @@ STAIR_LIGHT  = 8
 .global probe_dmadst, run_test_dmadst
 .global probe_irq, run_test_irq
 
+; Pseudo-random RAM pattern (test_banks.s, prng.s)
+.global fill_pattern, check_pattern, seed_pattern, prng
+
 ; Shared DMA helpers (test_dmalen.s)
 .global set_ppu_addr, start_dma, stop_dma
 

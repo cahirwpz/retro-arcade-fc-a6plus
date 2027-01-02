@@ -3,8 +3,11 @@
 ; CHR_SIG_OFFSET (main.s).
 
 .include "tester.inc"
+.importzp prng_state
 
 RAM_HIGH     = VT_RAM + $0800
+PATTERN_SEED = $ACE1            ; any value but 0
+RAM_SAVE     = VT_WRAM          ; copy of RAM_HIGH during its test
 OUTER_ZERO   = VT_WRAM          ; CHR page with VT_CHR_OUTER = 0
 OUTER_PPU    = VT_WRAM + $100   ; the same page 256 KiB further, as the PPU sees it
 OUTER_CPU    = VT_WRAM + $200   ; and as the CPU sees it
@@ -16,11 +19,11 @@ OUTER_SAME   = 2                ; no difference from VT_CHR_OUTER = 0: no proof
 
 .segment "BSS"
 ram_alias:      .res 1          ; DMA_BUF after a write 2 KiB above it
-ram_bad:        .res 1          ; bytes that did not hold $A5 and $5A, at most $FF
+ram_bad:        .res 2          ; bytes of $0800-$0FFF that lost a pattern (big-endian)
 chr_slots:      .res 8          ; bank number in each 1 KiB of PPU $0000-$1FFF
 chr_windows:    .res 3
 chr_outer:      .res 1
-mir_modes:      .res 16         ; last write seen at $3000, $3400, $3800, $3C00
+mir_modes:      .res 16         ; per mode: whose cookies (1-4) each nametable shows, or 0
 
 .segment "TEST_CODE"
 
@@ -30,22 +33,7 @@ mir_modes:      .res 16         ; last write seen at $3000, $3400, $3800, $3C00
     jsr probe_chr_windows
     jsr probe_chr_outer
 
-    ldy #0
-    ldx #0
-@mode:
-    stx VT_MIRROR
-.repeat 4, nt
-    lda #$11 * (nt + 1)
-    sta VT_WIN_NTRAM + $400 * nt
-.endrepeat
-.repeat 4, nt
-    lda VT_WIN_NTRAM + $400 * nt
-    sta mir_modes,y
-    iny
-.endrepeat
-    inx
-    cpx #4
-    bne @mode
+    jsr probe_mirroring
 
     ; Back to the CHR banks and mirroring of restore_safe_state.
     ldx #5
@@ -64,8 +52,11 @@ mir_modes:      .res 16         ; last write seen at $3000, $3400, $3800, $3C00
     rts
 .endproc
 
-; Write and read back $0800-$0FFF, and restore every byte.
+; Check that $0800-$0FFF is 2 KiB of its own, and restore it.
 .proc probe_ram_high
+    ldx #$FF
+    stx ram_bad+0
+    stx ram_bad+1
     lda #$11
     sta DMA_BUF
     ldx DMA_BUF + $0800
@@ -74,44 +65,167 @@ mir_modes:      .res 16         ; last write seen at $3000, $3400, $3800, $3C00
     lda DMA_BUF
     sta ram_alias
     stx DMA_BUF + $0800
-    ldx #$FF
     cmp #$11
-    bne @done                   ; a mirror of $0000-$07FF would hit our variables
-
-    lda #<RAM_HIGH
-    sta ptr_lo
-    lda #>RAM_HIGH
-    sta ptr_hi
-    ldy #0
-    sty tmp0
-@byte:
-    lda (ptr_lo),y
-    tax
-    lda #$A5
-    sta (ptr_lo),y
-    cmp (ptr_lo),y
-    bne @bad
-    lda #$5A
-    sta (ptr_lo),y
-    cmp (ptr_lo),y
-    beq @restore
-@bad:
-    lda tmp0
-    cmp #$FF
-    beq @restore
-    inc tmp0
+    beq @alone
+    rts                         ; a mirror of $0000-$07FF would hit our variables
+@alone:
+    lda #MMC3_WRAM_EN
+    sta MMC3_WRAM_CTRL
+    ldx #0
+@save:
+.repeat 8, page
+    lda RAM_HIGH + $100 * page,x
+    sta RAM_SAVE + $100 * page,x
+.endrepeat
+    inx
+    bne @save
+    lda #0
+    sta cnt_lo
+    sta cnt_hi
+    jsr @pass
+    lda #$FF
+    jsr @pass
+    lda cnt_hi
+    sta ram_bad+0
+    lda cnt_lo
+    sta ram_bad+1
+    ldx #0
 @restore:
-    txa
+.repeat 8, page
+    lda RAM_SAVE + $100 * page,x
+    sta RAM_HIGH + $100 * page,x
+.endrepeat
+    inx
+    bne @restore
+    rts
+
+@pass:
+    sta tmp0
+    lda #>RAM_HIGH
+    ldx #8
+    jsr fill_pattern
+    lda #>RAM_HIGH
+    ldx #8
+    jmp check_pattern
+.endproc
+
+; Fill X pages from page A on with pseudo-random bytes XOR tmp0.
+.proc fill_pattern
+    jsr start_pattern
+@byte:
+    jsr prng
+    eor tmp0
+    ldy #0
     sta (ptr_lo),y
-    iny
+    inc ptr_lo
     bne @byte
     inc ptr_hi
-    lda ptr_hi
-    cmp #>(RAM_HIGH + $0800)
+    dec tmp2
     bne @byte
-    ldx tmp0
-@done:
-    stx ram_bad
+    rts
+.endproc
+
+; Add the bytes that differ from that pattern to cnt_lo/cnt_hi.
+.proc check_pattern
+    jsr start_pattern
+@byte:
+    jsr prng
+    eor tmp0
+    ldy #0
+    cmp (ptr_lo),y
+    beq @same
+    inc cnt_lo
+    bne @same
+    inc cnt_hi
+@same:
+    inc ptr_lo
+    bne @byte
+    inc ptr_hi
+    dec tmp2
+    bne @byte
+    rts
+.endproc
+
+.proc start_pattern
+    sta ptr_hi
+    stx tmp2
+    lda #0
+    sta ptr_lo
+    ; fall through
+.endproc
+
+; Restart the pattern. Keeps X and Y.
+.proc seed_pattern
+    lda #<PATTERN_SEED
+    sta prng_state
+    lda #>PATTERN_SEED
+    sta prng_state+1
+    rts
+.endproc
+
+; For each VT_MIRROR value, write 4-byte cookies to the start and end of nametables
+; 0-3 in this order. Then see whose cookies each one shows.
+.proc probe_mirroring
+    ldx #0
+    stx tmp3                    ; index into mir_modes
+@mode:
+    stx VT_MIRROR
+    txa
+    pha
+    ldy #0
+@write:
+.repeat 4, nt
+    lda nt_cookie,y
+    eor #$11 * (nt + 1)
+    sta VT_WIN_NTRAM + $400 * nt,y
+    sta VT_WIN_NTRAM + $400 * nt + $3FC,y
+.endrepeat
+    iny
+    cpy #4
+    bne @write
+.repeat 4, nt
+    lda #>(VT_WIN_NTRAM + $400 * nt)
+    jsr identify_nametable
+.endrepeat
+    pla
+    tax
+    inx
+    cpx #4
+    bne @mode
+    rts
+.endproc
+
+; Store the number (1-4) of the cookies at page A, or 0 if any byte is wrong.
+.proc identify_nametable
+    sta ptr_hi
+    clc
+    adc #$03
+    sta cur_hi
+    lda #$00
+    sta ptr_lo
+    lda #$FC
+    sta cur_lo
+    ldx #4
+@owner:
+    ldy #3
+@byte:
+    lda nt_cookie,y
+    eor owner_mask-1,x
+    cmp (ptr_lo),y
+    bne @next
+    cmp (cur_lo),y
+    bne @next
+    dey
+    bpl @byte
+    bmi @found
+@next:
+    dex
+    bne @owner
+@found:
+    txa
+    ldx tmp3
+    sta mir_modes,x
+    inc tmp3
     rts
 .endproc
 
@@ -275,17 +389,20 @@ chr_default:    .byte 4, 5, 6, 7, 0, 2
 window_mask:    .byte $20 | VT_CHR_32K, $28 | VT_CHR_8K, $28 | VT_CHR_8K
 window_bank:    .byte 1, 1, 33  ; the 8 KiB window ignores bit 5 of the last one
 
+nt_cookie:      .byte $5A, $A5, $3C, $C3 ; XOR owner_mask of the nametable
+owner_mask:     .byte $11, $22, $33, $44
+
 str_banks_title: .asciiz "TEST 11: RAM + CHR BANKS"
 banks_checks:
     CHECK "RAM +2K ALIAS", ram_alias, {$11}
-    CHECK "RAM $0800 BAD", ram_bad, {$00}
+    CHECK "RAM $0800 BAD", ram_bad, {0, 0}
     CHECK "CHR SLOTS 0-3", chr_slots, {46, 47, 40, 41}
     CHECK "CHR SLOTS 4-7", chr_slots+4, {33, 38, 35, 44}
     CHECK "CHR WINDOWS", chr_windows, {33, 41, 41}
     SHOW  "CHR +256K", chr_outer, 1
     NOTE  "  (0:NO 1:YES 2:NO PROOF)"
-    CHECK "MIRROR $4106=0", mir_modes, {$33, $44, $33, $44}
-    CHECK "MIRROR $4106=1", mir_modes+4, {$22, $22, $44, $44}
-    SHOW  "MIRROR $4106=2", mir_modes+8, 4
-    SHOW  "MIRROR $4106=3", mir_modes+12, 4
+    CHECK "MIRROR $4106=0", mir_modes, {3, 4, 3, 4}
+    CHECK "MIRROR $4106=1", mir_modes+4, {2, 2, 4, 4}
+    CHECK "MIRROR $4106=2", mir_modes+8, {3, 4, 3, 4}
+    CHECK "MIRROR $4106=3", mir_modes+12, {2, 2, 4, 4}
     .byte CHECKS_END

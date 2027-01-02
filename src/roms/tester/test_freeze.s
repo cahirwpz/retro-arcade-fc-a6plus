@@ -8,6 +8,7 @@
 PROBE_COUNT  = 5
 PROBE_ROW0   = 9
 READ_TIME    = 90               ; frames to read the name of the probe
+CHR_PAGES    = $20              ; 8 KiB
 
 ; VT_XIP_BUS_CTRL values: the launcher's, and those of the 36pcase menu (R20)
 XIP_NORMAL   = VT_XIP_BUS_EN | VT_XIP_BUS_BIT1
@@ -18,7 +19,7 @@ CPU_2X       = VT_CPU_5MHZ | VT_CPU_ROM6000 | VT_CPU_EXT_EN ; $C1
 .segment "BSS"
 frz_sel:        .res 1
 frz_mask:       .res 1          ; PPUMASK while the CPU2X probe runs
-frz_res:        .res 27
+frz_res:        .res 12
 
 .segment "TEST_CODE"
 
@@ -236,9 +237,8 @@ count_frame:
     rts
 cpu2x_stub_end:
 
-; --- CHR-RAM: write a pattern to PPU $0000 and read it back. Then mark every 1 KiB:
-; a later mark shows up again in an earlier 1 KiB if both are the same RAM. Other RAM
-; that shows a mark is the same RAM, too. ---
+; --- CHR-RAM: write a cookie to PPU $0000 and read it back. Then write 8 KiB patterns
+; through PPUDATA and VT_WRAM, and check every byte on the other side. ---
 .proc probe_chrram_mode
     jsr ppu_off
     lda #VT_BANK_CHRRAM
@@ -260,7 +260,46 @@ cpu2x_stub_end:
 .endproc
 
 .proc try_chrram
-    ldx #0
+    ldy #0
+    jsr try_cookie
+    lda #MMC3_WRAM_EN
+    sta MMC3_WRAM_CTRL
+
+    lda #0                      ; PPU to CPU
+    sta tmp0
+    sta cnt_lo
+    sta cnt_hi
+    jsr fill_chr
+    lda #>VT_WRAM
+    ldx #CHR_PAGES
+    jsr check_pattern
+    lda cnt_hi
+    sta frz_res+4
+    lda cnt_lo
+    sta frz_res+5
+
+    lda #0                      ; CPU to PPU, inverted
+    sta cnt_lo
+    sta cnt_hi
+    lda #$FF
+    sta tmp0
+    lda #>VT_WRAM
+    ldx #CHR_PAGES
+    jsr fill_pattern
+    jsr check_chr
+    lda cnt_hi
+    sta frz_res+6
+    lda cnt_lo
+    sta frz_res+7
+
+    lda #8                      ; the 1 KiB banks after the first 8 KiB
+    sta VT_CHR_BANK0
+    ldy #8
+    ; fall through
+.endproc
+
+; Write the cookie to PPU $0000 and read it back into frz_res + Y.
+.proc try_cookie
     jsr aim_chr
 @write:
     lda chrram_marks,x
@@ -269,82 +308,59 @@ cpu2x_stub_end:
     cpx #4
     bne @write
     jsr aim_chr
-    ldx #0
     lda PPUDATA                 ; buffered read
 @read:
     lda PPUDATA
-    sta frz_res,x
+    sta frz_res,y
+    iny
     inx
     cpx #4
     bne @read
+    rts
+.endproc
 
-    lda #MMC3_WRAM_EN
-    sta MMC3_WRAM_CTRL
-    lda #0
-.repeat 8, kb
-    sta VT_WRAM + $400 * kb
-.endrepeat
-    sta VT_SPU_RAM
-    sta VT_SPU_RAM + $400
-    tax
-@mark:
-    jsr aim_kilobyte
-    lda kilobyte_marks,x
+; fill_pattern and check_pattern (test_banks.s) for PPU $0000-$1FFF
+.proc fill_chr
+    jsr aim_chr
+@byte:
+    jsr prng
+    eor tmp0
     sta PPUDATA
     inx
-    cpx #8
-    bne @mark
-    ldx #0
-@read_mark:
-    jsr aim_kilobyte
+    bne @byte
+    dec tmp2
+    bne @byte
+    rts
+.endproc
+
+.proc check_chr
+    jsr aim_chr
     lda PPUDATA                 ; buffered read
-    lda PPUDATA
-    sta frz_res+4,x
+@byte:
+    jsr prng
+    eor tmp0
+    cmp PPUDATA
+    beq @same
+    inc cnt_lo
+    bne @same
+    inc cnt_hi
+@same:
     inx
-    cpx #8
-    bne @read_mark
-.repeat 4, nt
-    lda VT_WIN_NTRAM + $400 * nt
-    sta frz_res+12+nt
-.endrepeat
-.repeat 8, kb
-    lda VT_WRAM + $400 * kb
-    sta frz_res+16+kb
-.endrepeat
-    lda VT_SPU_RAM
-    sta frz_res+24
-    lda VT_SPU_RAM + $400
-    sta frz_res+25
-    lda #8                      ; the 1 KiB banks after the first 8 KiB
-    sta VT_CHR_BANK0
-    ldx #0
-    jsr aim_kilobyte
-    lda PPUDATA                 ; buffered read
-    lda PPUDATA
-    sta frz_res+26
+    bne @byte
+    dec tmp2
+    bne @byte
     rts
 .endproc
 
-; Aim PPUADDR at PPU $0000 + 1 KiB * X. Keeps X.
-.proc aim_kilobyte
-    txa
-    asl a
-    asl a
-    bcc aim_chr_page            ; always
-.endproc
-
+; Aim PPUADDR at $0000 and start the pattern. Returns X = 0; keeps Y.
 .proc aim_chr
-    lda #$00
-    ; fall through
-.endproc
-
-; Aim PPUADDR at page A.
-.proc aim_chr_page
     bit PPUSTATUS
-    sta PPUADDR
-    lda #$00
-    sta PPUADDR
-    rts
+    ldx #0
+    stx PPUADDR
+    stx PPUADDR
+    lda #CHR_PAGES
+    sta tmp2
+    jmp seed_pattern
 .endproc
 
 ; --- VT_EXT_ROM_BANK: does the flash at $8000 change? ---
@@ -383,7 +399,6 @@ rom_bank_stub_end:
 
 .segment "TEST_RODATA"
 chrram_marks:   .byte $5A, $A5, $3C, $C3
-kilobyte_marks: .byte $11, $22, $33, $44, $55, $66, $77, $88
 
 probe_vec:      .word probe_cpu2x_off - 1, probe_cpu2x_on - 1, probe_chrram_mode - 1
                 .word probe_chrram_mapper - 1, probe_rom_bank - 1
@@ -405,16 +420,11 @@ cpu2x_checks:
 chrram_checks:
     SHOW  "PPU $0000", frz_res, 4
     NOTE  " (5AA53CC3: WRITABLE)"
-    SHOW  "1 KB MARKS 0-3", frz_res+4, 4
-    SHOW  "1 KB MARKS 4-7", frz_res+8, 4
-    NOTE  " (11223344 55667788: 8 KB)"
-    SHOW  "CHR BANK 8", frz_res+26, 1
-    NOTE  " (11: SAME RAM AS BANK 0)"
-    NOTE  "MARKS SEEN IN OTHER RAM:"
-    SHOW  " NTRAM", frz_res+12, 4
-    SHOW  " $6000", frz_res+16, 4
-    SHOW  " $7000", frz_res+20, 4
-    SHOW  " SPU $4800", frz_res+24, 2
+    SHOW  "$6000 DIFFERS", frz_res+4, 2
+    SHOW  " WRITTEN BY CPU", frz_res+6, 2
+    NOTE  " (BYTES OF 2000. 0000: SAME)"
+    SHOW  "CHR BANK 8", frz_res+8, 4
+    NOTE  " (5AA53CC3: RAM, ELSE ROM)"
     .byte CHECKS_END
 rom_checks:
     SHOW  "$411E=$01", frz_res, 4

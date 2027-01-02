@@ -1,5 +1,6 @@
 ; Test 13: DMA into RGB555 colors, and the two bits of VT_DMA_EXT. Bit 1 uses
-; VT_DMA_SRC_LO. With bit 0 set, DMA does not read VT_WRAM (R27).
+; VT_DMA_SRC_LO. With bit 0 set, nothing answers at VT_WRAM: the DMA copies what was
+; last on the bus, here the return address of the JSR to start_dma (R27).
 ; Palette and OAM targets need a picture: PPU $3F00 and OAMDATA do not read back (R27).
 
 .include "tester.inc"
@@ -191,7 +192,7 @@ dmadst_checks:
     NOTE  "16 BYTES, $412D = 0 1 2 3:"
     CHECK " FROM $6000", ext_wram, {0, 0, 16, 0}
     CHECK " FROM $0500", ext_ram, {0, 0, 16, 16}
-    SHOW  " FROM $C000", ext_rom, 4
+    CHECK " FROM $C000", ext_rom, {0, 0, 16, 16}
     NOTE  " (10: ALL 16. 90: TOO MANY)"
     NOTE  "FROM $6000 WITH $412D = 3:"
     SHOW  " FIRST BYTES", ext_got, 4

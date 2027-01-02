@@ -23,7 +23,7 @@ chk_line:       .res 1          ; screen row of the current table row
     jsr first_row
 @row:
     jsr row_matches
-    beq @failed
+    bne @failed
     jsr next_row
     bne @row
     lda #STAT_OK
@@ -52,43 +52,36 @@ chk_line:       .res 1          ; screen row of the current table row
     ldy chk_line
     ldx #COL_LABEL
     jsr set_cursor
-    jsr label_offset
+    lda chk_row
     clc
-    adc chk_row
+    adc #ROW_LABEL
     sta ptr_lo
     lda chk_row+1
     adc #0
     sta ptr_hi
     jsr puts
-    ldy #0
-    lda (chk_row),y
-    beq @next                   ; NOTE
 
     ldy chk_line
     ldx #COL_BYTES
     jsr set_cursor
-    jsr row_bytes
-    ldy #0
+    jsr point_at_result
 @byte:
-    sty tmp3
+    cpy tmp0
+    beq @verdict
     lda (ptr_lo),y
-    jsr print_hex
-    ldy tmp3
+    jsr print_hex               ; keeps Y
     iny
-    tya
-    ldy #0
-    cmp (chk_row),y
-    tay
-    bcc @byte
+    bne @byte
 
-    ldy #1
+@verdict:
+    ldy #ROW_COMPARE
     lda (chk_row),y
-    beq @next                   ; SHOW
+    beq @next
     ldy chk_line
     ldx #COL_RESULT
     jsr set_cursor
     jsr row_matches
-    beq @bad
+    bne @bad
     PUTS_ADDR str_chk_ok
     jmp @next
 @bad:
@@ -112,17 +105,13 @@ chk_line:       .res 1          ; screen row of the current table row
 
 ; Go to the next row. Z is set at the end of the table.
 .proc next_row
-    jsr label_offset
-    tay
+    ldy #(ROW_LABEL - 1)
 @char:
+    iny
     lda (chk_row),y
-    beq @end
-    iny
     bne @char
-@end:
-    iny
     tya
-    clc
+    sec                         ; skip the 0 byte as well
     adc chk_row
     sta chk_row
     bcc @same_page
@@ -134,59 +123,35 @@ chk_line:       .res 1          ; screen row of the current table row
     rts
 .endproc
 
-; Return A = offset of the label in the current row.
-.proc label_offset
-    ldy #1
+; Set ptr_lo/ptr_hi = ROW_RESULT, tmp0 = ROW_END and Y = ROW_EXPECTED.
+.proc point_at_result
+    ldy #ROW_END
     lda (chk_row),y
-    beq @none                   ; SHOW and NOTE have no expected bytes
-    dey
-    lda (chk_row),y
-@none:
-    clc
-    adc #4
-    rts
-.endproc
-
-; Point ptr_lo/ptr_hi at the result bytes of the current row.
-.proc row_bytes
-    ldy #2
+    sta tmp0
+    ldy #ROW_RESULT
     lda (chk_row),y
     sta ptr_lo
     iny
     lda (chk_row),y
     sta ptr_hi
+    iny
     rts
 .endproc
 
-; Return A = 0 and Z set if the current row is a CHECK row that does not match.
+; Set Z unless the current row is a CHECK row that differs from its expected bytes.
 .proc row_matches
-    jsr row_bytes
-    ldy #1
+    ldy #ROW_COMPARE
     lda (chk_row),y
-    beq @ok
-    dey
-    lda (chk_row),y
-    tay
-    dey
+    beq @done
+    jsr point_at_result
 @byte:
     lda (ptr_lo),y
-    sta tmp0
-    sty tmp1
-    tya
-    clc
-    adc #4
-    tay
-    lda (chk_row),y
-    cmp tmp0
-    bne @bad
-    ldy tmp1
-    dey
-    bpl @byte
-@ok:
-    lda #1
-    rts
-@bad:
-    lda #0
+    cmp (chk_row),y
+    bne @done
+    iny
+    cpy tmp0
+    bne @byte
+@done:
     rts
 .endproc
 

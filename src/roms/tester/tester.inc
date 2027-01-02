@@ -158,30 +158,49 @@ STEP_NO      = 2
     jsr print_4raw
 .endmacro
 
-; Rows of a result table, which ends with .byte CHECKS_END: byte count (1-4),
-; expected-byte count or 0, result address, expected bytes, label (up to 16 chars).
-; CHECK compares, SHOW only prints, and NOTE is a line of text.
+; Copy code to RAM_STUB, for probes that switch the flash away.
+.macro COPY_STUB first, last
+    .local copy
+    ldx #0
+copy:
+    lda first,x
+    sta RAM_STUB,x
+    inx
+    cpx #(last - first)
+    bne copy
+.endmacro
+
+; Rows of a result table, which ends with .byte CHECKS_END. CHECK compares, SHOW only
+; prints, and NOTE is a line of text. Labels have up to 16 characters. One index
+; serves the result and the expected bytes, as the address is ROW_EXPECTED too low.
 CHECKS_END   = $FF
+ROW_END      = 0                ; ROW_EXPECTED + number of result bytes (0-4)
+ROW_COMPARE  = 1                ; nonzero in CHECK rows
+ROW_RESULT   = 2                ; result address - ROW_EXPECTED
+ROW_EXPECTED = 4                ; 4 bytes
+ROW_LABEL    = 8                ; ends with a 0 byte
 
 .macro CHECK label, result, expected
     .local first, last
-    .byte last - first, last - first
-    .addr result
+    .byte ROW_EXPECTED + last - first, 1
+    .addr result - ROW_EXPECTED
 first:
     .byte expected
 last:
+    .res 4 - (last - first)
     .asciiz label
 .endmacro
 
 .macro SHOW label, result, count
-    .byte count, 0
-    .addr result
+    .byte ROW_EXPECTED + count, 0
+    .addr result - ROW_EXPECTED
+    .res 4
     .asciiz label
 .endmacro
 
 .macro NOTE text
-    .byte 0, 0
-    .addr 0
+    .byte ROW_EXPECTED, 0
+    .res 6
     .asciiz text
 .endmacro
 
@@ -195,14 +214,19 @@ last:
     sta test_status + index
 .endmacro
 
-.macro DRAW_CHECKS title, table
+; Body of an automatic test: run PROBE, which ends with CHECKS_STATUS, and draw the
+; table. A runs it again.
+.macro CHECKS_SCREEN probe, title
+    .local rerun
+rerun:
+    jsr ppu_off
+    jsr probe
     lda #<title
     sta chk_title
     lda #>title
     sta chk_title+1
-    lda #<table
-    sta chk_table
-    lda #>table
-    sta chk_table+1
     jsr draw_checks
+    jsr wait_b_or_a
+    bne rerun
+    rts
 .endmacro

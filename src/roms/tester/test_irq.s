@@ -184,37 +184,25 @@ irq_start:      .res 1
     rti
 .endproc
 
-; Handlers that log their scanline and re-arm the counter in different ways
-rearm_enable:
+; A handler that logs its scanline, writes LOG_LATCH to up to three registers in this
+; order, and enables the IRQ again.
+.macro REARM_HANDLER first, second, third
     jsr log_line
-    sta VT_IRQ_DISABLE
+    sta first
+    .ifnblank second
+        sta second
+    .endif
+    .ifnblank third
+        sta third
+    .endif
     jmp rearm_done
+.endmacro
 
-rearm_reload:
-    jsr log_line
-    sta VT_IRQ_DISABLE
-    sta VT_IRQ_RELOAD
-    jmp rearm_done
-
-rearm_latch:
-    jsr log_line
-    sta VT_IRQ_DISABLE
-    sta VT_IRQ_LATCH
-    jmp rearm_done
-
-rearm_both:
-    jsr log_line
-    sta VT_IRQ_DISABLE
-    sta VT_IRQ_LATCH
-    sta VT_IRQ_RELOAD
-    jmp rearm_done
-
-rearm_early:
-    jsr log_line
-    sta VT_IRQ_LATCH
-    sta VT_IRQ_RELOAD
-    sta VT_IRQ_DISABLE
-    ; fall through
+rearm_enable: REARM_HANDLER VT_IRQ_DISABLE
+rearm_reload: REARM_HANDLER VT_IRQ_DISABLE, VT_IRQ_RELOAD
+rearm_latch:  REARM_HANDLER VT_IRQ_DISABLE, VT_IRQ_LATCH
+rearm_both:   REARM_HANDLER VT_IRQ_DISABLE, VT_IRQ_LATCH, VT_IRQ_RELOAD
+rearm_early:  REARM_HANDLER VT_IRQ_LATCH, VT_IRQ_RELOAD, VT_IRQ_DISABLE
 
 rearm_done:
     sta VT_IRQ_ENABLE
@@ -315,8 +303,6 @@ rearm_done:
 ; byte of the interrupted address, or 0 if there was none in the sled. Keeps X.
 .proc sample_phase
     sta VT_CPU_CTRL
-    lda #0
-    sta cnt_lo
     lda #7
     sta VT_IRQ_LATCH
     jsr wait_nmi
@@ -332,56 +318,34 @@ rearm_done:
 sled_check:
     lda nmi_tick
     cmp irq_start
-    bne phase_exit
+    bne no_phase
     jmp SLED
 
-phase_exit:
+; Instead of returning to the sled, leave sample_phase with the interrupted address.
+handle_phase:
+    pla                         ; flags
+    pla
+    tay
+    pla
+    cmp #>SLED
+    beq end_phase
+no_phase:
+    ldy #0
+end_phase:
     sei
     sta VT_IRQ_DISABLE
     lda #0
     sta PPUCTRL
     lda #VT_CPU_NES
     sta VT_CPU_CTRL
-    lda cnt_lo
-    rts
-
-; Save the interrupted address and return to phase_exit instead.
-.proc handle_phase
-    sta VT_IRQ_DISABLE
-    pla                         ; flags
-    tay
-    pla
-    sta cnt_lo
-    pla
-    cmp #>SLED
-    beq @inside
-    lda #0
-    sta cnt_lo
-@inside:
-    lda #>phase_exit
-    pha
-    lda #<phase_exit
-    pha
     tya
-    pha
-    rti
-.endproc
+    rts
 
 .proc run_test_irq
-@rerun:
-    jsr ppu_off
-    jsr clear_screen
-    PRINT_STR 12, 8, str_irq_wait
-    jsr probe_irq
-    jsr ppu_off
-    DRAW_CHECKS str_irq_title, irq_checks
-    jsr wait_b_or_a
-    bne @rerun
-    rts
+    CHECKS_SCREEN probe_irq, str_irq_title
 .endproc
 
 .segment "TEST_RODATA"
-str_irq_wait:  .asciiz "MEASURING..."
 str_irq_title: .asciiz "TEST 14: SCANLINE IRQ"
 rearm_handlers: .word rearm_enable, rearm_reload, rearm_latch, rearm_both, rearm_early
 irq_checks:

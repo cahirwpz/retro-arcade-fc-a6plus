@@ -1,13 +1,11 @@
 ; Test 15: probes that may freeze the console until a power cycle, one at a time.
-; The screen names the probe before it runs. Code that may lose the flash runs from
+; The screen names the probe until it ends. Code that may lose the flash runs from
 ; RAM_STUB. None of the probes writes to flash.
-; Controls: UP/DOWN=choose, A=run, B=menu.
+; Controls: SELECT=next probe, A=run, B=menu.
 
 .include "tester.inc"
 
 PROBE_COUNT  = 5
-PROBE_ROW0   = 9
-READ_TIME    = 90               ; frames to read the name of the probe
 CHR_PAGES    = $20              ; 8 KiB
 
 ; VT_XIP_BUS_CTRL values: the launcher's, and those of the 36pcase menu (R20)
@@ -18,7 +16,6 @@ CPU_2X       = VT_CPU_5MHZ | VT_CPU_ROM6000 | VT_CPU_EXT_EN ; $C1
 
 .segment "BSS"
 frz_sel:        .res 1
-frz_mask:       .res 1          ; PPUMASK while the CPU2X probe runs
 frz_res:        .res 12
 
 .segment "TEST_CODE"
@@ -26,9 +23,9 @@ frz_res:        .res 12
 .proc run_test_freeze
     lda #0
     sta frz_sel
-@list:
-    jsr draw_probe_list
-@loop:
+@show:
+    jsr draw_probe
+@wait:
     jsr wait_vblank
     jsr read_pad
     lda pad_new
@@ -38,32 +35,23 @@ frz_res:        .res 12
     and #BUTTON_A
     bne @run
     lda pad_new
-    and #BUTTON_DOWN
-    bne @down
-    lda pad_new
-    and #BUTTON_UP
-    beq @loop
-    dec frz_sel
-    bpl @list
-    lda #(PROBE_COUNT - 1)
-    sta frz_sel
-    bne @list
-@down:
+    and #BUTTON_SELECT
+    beq @wait
     inc frz_sel
     lda frz_sel
     cmp #PROBE_COUNT
-    bcc @list
+    bcc @show
     lda #0
     sta frz_sel
-    beq @list
+    beq @show
 @run:
-    jsr announce_probe
     jsr run_probe
     jsr restore_safe_state
-    jsr draw_probe_result
+    jsr load_probe
+    jsr draw_checks
     jsr wait_b_or_a
     bne @run
-    jmp @list
+    beq @show
 @exit:
     rts
 .endproc
@@ -79,77 +67,8 @@ frz_res:        .res 12
     rts
 .endproc
 
-.proc draw_probe_list
-    jsr ppu_off
-    jsr clear_screen
-    PRINT_STR 2, 2, str_frz_title
-    PRINT_STR 3, 2, str_frz_rule
-    PRINT_STR 5, 2, str_frz_warn1
-    PRINT_STR 6, 2, str_frz_warn2
-    lda #0
-    sta tmp0
-@row:
-    lda tmp0
-    asl a
-    adc #PROBE_ROW0             ; carry is clear
-    tay
-    ldx #2
-    jsr set_cursor
-    lda tmp0
-    cmp frz_sel
-    bne @not_selected
-    lda #'>'
-    jsr putc
-    jmp @name
-@not_selected:
-    lda #' '
-    jsr putc
-@name:
-    lda #' '
-    jsr putc
-    lda tmp0
-    jsr print_probe_name
-    inc tmp0
-    lda tmp0
-    cmp #PROBE_COUNT
-    bcc @row
-    PRINT_STR 24, 2, str_frz_keys
-    jmp ppu_on
-.endproc
-
-; Print the name of probe A.
-.proc print_probe_name
-    asl a
-    tax
-    lda probe_names,x
-    sta ptr_lo
-    lda probe_names+1,x
-    sta ptr_hi
-    jmp puts
-.endproc
-
-.proc announce_probe
-    jsr ppu_off
-    jsr clear_screen
-    PRINT_STR 10, 2, str_frz_running
-    ldy #12
-    ldx #4
-    jsr set_cursor
-    lda frz_sel
-    jsr print_probe_name
-    PRINT_STR 15, 2, str_frz_stuck1
-    PRINT_STR 16, 2, str_frz_stuck2
-    jsr ppu_on
-    lda #READ_TIME
-    sta tmp0
-@wait:
-    jsr wait_vblank
-    dec tmp0
-    bne @wait
-    rts
-.endproc
-
-.proc draw_probe_result
+; Point chk_title and chk_table at the name and the results of the chosen probe.
+.proc load_probe
     lda frz_sel
     asl a
     tax
@@ -161,7 +80,21 @@ frz_res:        .res 12
     sta chk_table
     lda probe_checks+1,x
     sta chk_table+1
-    jmp draw_checks
+    rts
+.endproc
+
+; The name of the chosen probe, above what to do if it freezes the console.
+.proc draw_probe
+    jsr ppu_off
+    jsr load_probe
+    lda #<freeze_notes
+    sta chk_table
+    lda #>freeze_notes
+    sta chk_table+1
+    jsr draw_checks
+    jsr ppu_off
+    PRINT_STR 24, 2, str_frz_keys
+    jmp ppu_on
 .endproc
 
 ; --- CPU2X as the 36pcase menu sets it ---
@@ -176,17 +109,11 @@ frz_res:        .res 12
 .endproc
 
 .proc probe_cpu2x
-    sta frz_mask
+    sta tmp0
     jsr wait_vblank
-    lda frz_mask
+    lda tmp0
     sta PPUMASK
-    ldx #0
-@copy:
-    lda cpu2x_stub,x
-    sta RAM_STUB,x
-    inx
-    cpx #(cpu2x_stub_end - cpu2x_stub)
-    bne @copy
+    COPY_STUB cpu2x_stub, cpu2x_stub_end
     jmp RAM_STUB
 .endproc
 
@@ -365,13 +292,7 @@ cpu2x_stub_end:
 
 ; --- VT_EXT_ROM_BANK: does the flash at $8000 change? ---
 .proc probe_rom_bank
-    ldx #0
-@copy:
-    lda rom_bank_stub,x
-    sta RAM_STUB,x
-    inx
-    cpx #(rom_bank_stub_end - rom_bank_stub)
-    bne @copy
+    COPY_STUB rom_bank_stub, rom_bank_stub_end
     jmp RAM_STUB
 .endproc
 
@@ -432,11 +353,11 @@ rom_checks:
     NOTE  " (424E4B34: NO EFFECT)"
     .byte CHECKS_END
 
-str_frz_title:   .asciiz "TEST 15: MAY FREEZE"
-str_frz_rule:    .asciiz "----------------------------"
-str_frz_warn1:   .asciiz "IF THE CONSOLE FREEZES, TURN"
-str_frz_warn2:   .asciiz "IT OFF. FLASH IS NOT WRITTEN"
-str_frz_keys:    .asciiz "UP/DN:SEL  A:RUN  B:MENU"
-str_frz_running: .asciiz "RUNNING:"
-str_frz_stuck1:  .asciiz "NO RESULT IN A FEW SECONDS:"
-str_frz_stuck2:  .asciiz "IT FROZE. NOTE THIS PROBE."
+freeze_notes:
+    NOTE  "PROBES THAT MAY FREEZE THE"
+    NOTE  "CONSOLE. NO RESULT IN A FEW"
+    NOTE  "SECONDS: IT FROZE. NOTE THE"
+    NOTE  "PROBE AND TURN IT OFF."
+    NOTE  "FLASH IS NEVER WRITTEN."
+    .byte CHECKS_END
+str_frz_keys:    .asciiz "A:RUN  SELECT:NEXT  B:MENU"

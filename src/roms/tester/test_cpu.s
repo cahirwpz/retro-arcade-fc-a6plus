@@ -162,48 +162,24 @@ cpu_6000_ok:    .res 1
     rts
 .endproc
 
-; Set cpu_ratio, and cpu_5m_ok if 5m / 1x is between 2.75 and 3.25 (R27: 3.00).
+; Set cpu_ratio, and cpu_5m_ok if 5m / 1x is at least 2.75 and below 3.25 (R27: 3.00).
 .proc check_speedup
-    ; ratio = floor((5m + 1x / 2) / 1x), capped at 9
-    ldx #0
-    stx cpu_ratio
-    stx cpu_5m_ok
-    lda cpu_cnt_1x+0
-    ora cpu_cnt_1x+1
-    beq @done
-    lda cpu_cnt_1x+1
-    lsr a
-    sta tmp1
-    lda cpu_cnt_1x+0
-    ror a
-    clc
-    adc cpu_cnt_5m+0
-    sta tmp0
-    lda tmp1
-    adc cpu_cnt_5m+1
-    sta tmp1
-@divide:
-    sec
-    lda tmp0
-    sbc cpu_cnt_1x+0
-    sta tmp0
-    lda tmp1
-    sbc cpu_cnt_1x+1
-    sta tmp1
-    bcc @rounded
-    inc cpu_ratio
-    lda cpu_ratio
-    cmp #9
-    bcc @divide
-@rounded:
-
-    ; tmp0/tmp1 = |5m - 3 * 1x|, which may be at most 1x / 4
-    lda cpu_cnt_5m+0
-    sta tmp0
+    lda #0
+    sta cpu_ratio
+    sta cpu_5m_ok
     lda cpu_cnt_5m+1
     sta tmp1
-    ldx #3
-@subtract:
+    lda cpu_cnt_5m+0
+    asl a
+    rol tmp1
+    asl a
+    rol tmp1
+    sta tmp0
+    ldx #$FF                    ; X = floor(4 * 5m / 1x), at most 36
+@divide:
+    inx
+    cpx #36
+    beq @divided
     sec
     lda tmp0
     sbc cpu_cnt_1x+0
@@ -211,29 +187,20 @@ cpu_6000_ok:    .res 1
     lda tmp1
     sbc cpu_cnt_1x+1
     sta tmp1
-    dex
-    bne @subtract
-    lda tmp1
-    bpl @scale
-    sec
-    lda #0
-    sbc tmp0
-    sta tmp0
-    lda #0
-    sbc tmp1
-    sta tmp1
-@scale:
-    asl tmp0
-    rol tmp1
-    asl tmp0
-    rol tmp1
-    lda cpu_cnt_1x+0
-    cmp tmp0
-    lda cpu_cnt_1x+1
-    sbc tmp1
-    bcc @done
+    bcs @divide
+@divided:
+    cpx #11
+    bcc @round
+    cpx #13
+    bcs @round
     inc cpu_5m_ok
-@done:
+@round:
+    inx
+    inx
+    txa
+    lsr a
+    lsr a
+    sta cpu_ratio
     rts
 .endproc
 

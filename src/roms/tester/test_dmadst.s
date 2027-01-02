@@ -18,7 +18,6 @@ cg_match:       .res 1          ; colors bytes that arrived, of 32
 ext_wram:       .res 4          ; from VT_WRAM
 ext_ram:        .res 4          ; from VT_RAM
 ext_rom:        .res 4          ; from PRG ROM
-ext_got:        .res 4          ; first bytes at the target with VT_DMA_EXT = 3
 ext_page:       .res 1          ; source page
 ext_read:       .res DMA_COUNT + 1
 
@@ -47,14 +46,6 @@ ext_read:       .res DMA_COUNT + 1
     lda #>LINEAR_SRC
     ldy #0
     jsr count_ext
-
-    ldx #3
-    jsr ext_transfer            ; keeps X
-@got:
-    lda ext_read,x
-    sta ext_got,x
-    dex
-    bpl @got
     CHECKS_STATUS dmadst_checks, 6
     rts
 .endproc
@@ -176,13 +167,7 @@ ext_read:       .res DMA_COUNT + 1
 .endproc
 
 .proc run_test_dmadst
-@rerun:
-    jsr ppu_off
-    jsr probe_dmadst
-    DRAW_CHECKS str_dmadst_title, dmadst_checks
-    jsr wait_b_or_a
-    bne @rerun
-    rts
+    CHECKS_SCREEN probe_dmadst, str_dmadst_title
 .endproc
 
 .segment "TEST_RODATA"
@@ -194,7 +179,4 @@ dmadst_checks:
     CHECK " FROM $0500", ext_ram, {0, 0, 16, 16}
     CHECK " FROM $C000", ext_rom, {0, 0, 16, 16}
     NOTE  " (10: ALL 16. 90: TOO MANY)"
-    NOTE  "FROM $6000 WITH $412D = 3:"
-    SHOW  " FIRST BYTES", ext_got, 4
-    NOTE  " (GOOD: 40414243. OLD: EE)"
     .byte CHECKS_END

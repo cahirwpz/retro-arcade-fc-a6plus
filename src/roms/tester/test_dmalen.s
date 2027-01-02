@@ -9,14 +9,10 @@ DMA_READ     = VT_WRAM + $200   ; 512 bytes read back from PPU $2800
 GUARD        = $EE
 
 CASE_COUNT   = 11
-CASE_CROSS32 = 8                ; the cases whose next byte the page shows
-CASE_ODD16   = 9
-CASE_ODD32   = 10
 
 .segment "BSS"
 ; Per case: bytes written, then bytes that match a linear source (big-endian words)
 len_res:        .res 4 * CASE_COUNT
-len_next:       .res 3          ; first byte after the matching ones
 len_step:       .res 2          ; matches at +32 steps, and the guard beside them
 len_pages:      .res 4          ; as len_res, for two pages in a row
 len_case:       .res 1
@@ -90,26 +86,6 @@ len_case:       .res 1
     cmp #CASE_COUNT
     bne @case
 
-    ; The first wrong byte of an unaligned case tells where the DMA went on reading.
-    ldx #2
-@next:
-    lda next_case,x
-    asl a
-    asl a
-    tay
-    lda len_res+3,y             ; bytes that matched
-    tay
-    txa
-    pha
-    lda next_case,x
-    jsr reread_case
-    pla
-    tax
-    lda tmp0
-    sta len_next,x
-    dex
-    bpl @next
-
     ; 32 bytes at +32 steps: one column of the nametable
     jsr prepare_target
     lda #CTRL_INC_32
@@ -157,29 +133,6 @@ len_case:       .res 1
     lda #0
     jsr fill_nt28
     CHECKS_STATUS dmalen_checks, 5
-    rts
-.endproc
-
-; Run case A again and return the byte at index Y of the target in tmp0.
-.proc reread_case
-    sta len_case
-    tya
-    pha
-    jsr prepare_target
-    ldy len_case
-    ldx case_src,y
-    lda case_ctrl,y
-    ldy #>DMA_SRC
-    jsr start_dma
-    jsr stop_dma
-    bit PPUSTATUS
-    lda #$28
-    sta PPUADDR
-    pla
-    sta PPUADDR
-    lda PPUDATA                 ; buffered read
-    lda PPUDATA
-    sta tmp0
     rts
 .endproc
 
@@ -278,13 +231,7 @@ len_case:       .res 1
 .endproc
 
 .proc run_test_dmalen
-@rerun:
-    jsr ppu_off
-    jsr probe_dmalen
-    DRAW_CHECKS str_dmalen_title, dmalen_checks
-    jsr wait_b_or_a
-    bne @rerun
-    rts
+    CHECKS_SCREEN probe_dmalen, str_dmalen_title
 .endproc
 
 .segment "TEST_RODATA"
@@ -296,7 +243,6 @@ case_ctrl:
     .byte VT_DMA_VRAM | VT_DMA_LEN_32, VT_DMA_VRAM | VT_DMA_LEN_16
     .byte VT_DMA_VRAM | VT_DMA_LEN_32
 case_src:       .byte $80, $80, $80, $80, $80, $80, $80, $10, $F0, $88, $85
-next_case:      .byte CASE_CROSS32, CASE_ODD16, CASE_ODD32
 
 str_dmalen_title: .asciiz "TEST 12: DMA LENGTHS"
 dmalen_checks:
@@ -312,7 +258,6 @@ dmalen_checks:
     CHECK "32 FROM $F0", len_res+32, {0, 32, 0, 32}
     CHECK "16 FROM $88", len_res+36, {0, 16, 0, 16}
     CHECK "32 FROM $85", len_res+40, {0, 32, 0, 32}
-    SHOW  " THEN CAME", len_next, 3
     CHECK "32 AT +32 STEPS", len_step, {32, GUARD}
     CHECK "2 PAGES", len_pages, {2, 0, 2, 0}
     .byte CHECKS_END

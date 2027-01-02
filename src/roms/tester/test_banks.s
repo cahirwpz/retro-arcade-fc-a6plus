@@ -7,7 +7,6 @@
 
 RAM_HIGH     = VT_RAM + $0800
 PATTERN_SEED = $ACE1            ; any value but 0
-RAM_SAVE     = VT_WRAM          ; copy of RAM_HIGH during its test
 OUTER_ZERO   = VT_WRAM          ; CHR page with VT_CHR_OUTER = 0
 OUTER_PPU    = VT_WRAM + $100   ; the same page 256 KiB further, as the PPU sees it
 OUTER_CPU    = VT_WRAM + $200   ; and as the CPU sees it
@@ -52,33 +51,21 @@ mir_modes:      .res 16         ; per mode: whose cookies (1-4) each nametable s
     rts
 .endproc
 
-; Check that $0800-$0FFF is 2 KiB of its own, and restore it.
+; Check that $0800-$0FFF is 2 KiB of its own. Nothing else here uses it.
 .proc probe_ram_high
     ldx #$FF
     stx ram_bad+0
     stx ram_bad+1
     lda #$11
     sta DMA_BUF
-    ldx DMA_BUF + $0800
     lda #$22
     sta DMA_BUF + $0800
     lda DMA_BUF
     sta ram_alias
-    stx DMA_BUF + $0800
     cmp #$11
     beq @alone
     rts                         ; a mirror of $0000-$07FF would hit our variables
 @alone:
-    lda #MMC3_WRAM_EN
-    sta MMC3_WRAM_CTRL
-    ldx #0
-@save:
-.repeat 8, page
-    lda RAM_HIGH + $100 * page,x
-    sta RAM_SAVE + $100 * page,x
-.endrepeat
-    inx
-    bne @save
     lda #0
     sta cnt_lo
     sta cnt_hi
@@ -89,14 +76,6 @@ mir_modes:      .res 16         ; per mode: whose cookies (1-4) each nametable s
     sta ram_bad+0
     lda cnt_lo
     sta ram_bad+1
-    ldx #0
-@restore:
-.repeat 8, page
-    lda RAM_SAVE + $100 * page,x
-    sta RAM_HIGH + $100 * page,x
-.endrepeat
-    inx
-    bne @restore
     rts
 
 @pass:
@@ -298,13 +277,7 @@ mir_modes:      .res 16         ; per mode: whose cookies (1-4) each nametable s
     lda #>OUTER_PPU
     jsr read_chr_page
 
-    ldx #0
-@copy:
-    lda outer_stub,x
-    sta RAM_STUB,x
-    inx
-    cpx #(outer_stub_end - outer_stub)
-    bne @copy
+    COPY_STUB outer_stub, outer_stub_end
     jsr RAM_STUB
 
     ldy #OUTER_SAME
@@ -373,13 +346,7 @@ outer_stub:
 outer_stub_end:
 
 .proc run_test_banks
-@rerun:
-    jsr ppu_off
-    jsr probe_banks
-    DRAW_CHECKS str_banks_title, banks_checks
-    jsr wait_b_or_a
-    bne @rerun
-    rts
+    CHECKS_SCREEN probe_banks, str_banks_title
 .endproc
 
 .segment "TEST_RODATA"

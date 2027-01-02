@@ -76,15 +76,11 @@ str_m0:        .asciiz "10.BUTTON CHECK"
 
 ; Bank signatures in banks 4 and 5 ($8000, $A000) for the $4112 and SPU extdata
 ; probes. They must differ within the first 4 bytes, which is all the probes read.
-; The number of each 1 KiB, for the CHR bank probe, follows at CHR_SIG_OFFSET.
+; Every 1 KiB has its number at CHR_SIG_OFFSET, for the CHR bank probe.
 .macro BANK_SIGNATURES name, bank
     .repeat 8, kib
-        .if kib = 0
-            .byte name
-            .res CHR_SIG_OFFSET - 4, $FF
-        .else
-            .res CHR_SIG_OFFSET, $FF
-        .endif
+        .byte name
+        .res CHR_SIG_OFFSET - 4, $FF
         .byte 8 * bank + kib
         .res $400 - CHR_SIG_OFFSET - 1, $FF
     .endrepeat

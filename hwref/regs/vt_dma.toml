@@ -48,7 +48,7 @@ desc = "VT36x DMA extension control ($03 R19-R21, $02 R16, $00 off)"
 note = [
   "R19-R21 set $03 for VRAM and OAM DMA. R16 and R18 set $02 for VRAM DMA only.",
   "With b1 = 0, DMA starts at source low byte 0 and ignores $4024 (R27; $00 in R14).",
-  "With b0 = 1, DMA from $6000 reads something else than WRAM; internal RAM works (R27).",
+  "With b0 = 1, nothing answers at VT_WRAM; VT_RAM and PRG ROM sources work (R27).",
 ]
 fields = [
   { mask = 0xFF, format = "hex8", values = [

@@ -181,7 +181,7 @@ shows = """
 `dumper`: PRG banking, flash reads, on-die ROM, SD commands and DMA, GPIO and pin-mux.
 `tester` 1-4 (`cpu.nes`): nametable and palette windows, CPU speed, `$6000` ROM, mul/div, VRAM DMA.
 `tester` 11-14 (`cpu.nes`): upper RAM, CHR banks, mirroring, DMA lengths and targets, scanline IRQ.
-`tester` 15 (`cpu.nes`): `VT_BANK_CHRRAM` makes PPU `$0000–$1FFF` writable and `VT_EXT_ROM_BANK` does nothing.
+`tester` 15 (`cpu.nes`): `VT_BANK_CHRRAM` maps `VT_WRAM` to PPU `$0000–$1FFF` and `VT_EXT_ROM_BANK` does nothing.
 `VT_MAPPER_CHRRAM` and `VT_XIP_BUS_CPU2X` hang, the latter even from RAM with the R20 sequence.
 `tester` 5-6 (`video.nes`): RGB555, 4bpp/8bpp BG, NTRAM sprites, 128-sprite OAM, lost ROM sprite data.
 `tester` 7 (`spu.nes`): first APU plays with and without `VT_VID2_BIT4`; second APU is silent, even

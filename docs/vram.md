@@ -66,8 +66,8 @@ DMA to `$3C00` needs no workaround ([R27]), nor does `$3E00` in reference dumps 
 - PPU `$3F00` and `OAMDATA` reads do not return what was written ([R27]); keep RAM copies.
 - VRAM DMA of 16–256 bytes works, also unaligned, across pages and in steps of 32 ([R27]).
   `VT_DMA_LEN_2`, `VT_DMA_LEN_4` and `VT_DMA_LEN_8` copy 256 bytes.
-- With `VT_DMA_EXT_GAME`, as other dumps set ([R19]–[R21]), VRAM DMA copies `VT_RAM` but not `VT_WRAM` ([R27]).
-  What it reads at `VT_WRAM`, and whether PRG ROM works, is [open](todo.md).
+- With `VT_DMA_EXT_GAME`, as other dumps set ([R19]–[R21]), VRAM DMA cannot read `VT_WRAM` ([R27]).
+  It copies leftover bus data instead; `VT_RAM` and `PRG_ROM` sources work.
 - OAM DMA lengths, `VT_WIN_OAM` and the NTSC palette quirk are [open](todo.md).
 - Legacy VT03 second-APU ports (`$4020–$4035`) overlap `VT_DMA_SRC_LO` and `VT_DMA_CTRL`; keep them untouched during DMA.
 

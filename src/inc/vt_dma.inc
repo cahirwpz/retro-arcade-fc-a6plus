@@ -31,7 +31,7 @@ VT_DMA_SRC_MASK = %11110000 ; bits 7-4: source address bits 7-4 (bank_3f, R1, R1
 ; --- VT_DMA_EXT ($412D) ---
 ; R19-R21 set $03 for VRAM and OAM DMA. R16 and R18 set $02 for VRAM DMA only.
 ; With b1 = 0, DMA starts at source low byte 0 and ignores $4024 (R27; $00 in R14).
-; With b0 = 1, DMA from $6000 reads something else than WRAM; internal RAM works (R27).
+; With b0 = 1, nothing answers at VT_WRAM; VT_RAM and PRG ROM sources work (R27).
 VT_DMA_EXT_VRAM = $02 ; written by bank_3f before $4034/$4024 VRAM DMA
 VT_DMA_EXT_GAME = $03 ; set once for VRAM and OAM DMA (R19-R21)
 VT_DMA_EXT_OFF  = $00 ; written by the stock menu before a game launch

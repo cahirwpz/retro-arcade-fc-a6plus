@@ -11,11 +11,11 @@ Use the OneBus scanline IRQ registers (`VT_IRQ_*`), as firmware does ([R16]), ra
 2. Write any value to `VT_IRQ_RELOAD` to reload the counter.
 3. Write any value to `VT_IRQ_ENABLE` to unmask the IRQ, and ensure CPU IRQs are enabled (`CLI`).
 4. Inside the IRQ handler, write `VT_IRQ_DISABLE` to acknowledge and clear the interrupt.
-   To chain another split on the same frame, write `VT_IRQ_LATCH`, `VT_IRQ_RELOAD` and `VT_IRQ_ENABLE` again.
+   To chain another split `N + 1` lines later, write `VT_IRQ_LATCH` and `VT_IRQ_ENABLE` again.
 
-Unlike on MMC3, the counter does not restart by itself (`observed`, [R27]).
-If a handler writes only `VT_IRQ_DISABLE` and `VT_IRQ_ENABLE`, every following line interrupts.
-Adding `VT_IRQ_RELOAD` before them does not help; which writes do is [open](todo.md).
+Unlike on MMC3, only a `VT_IRQ_LATCH` write restarts the counter in a handler (`observed`, [R27]).
+Without it every following line interrupts, even after `VT_IRQ_RELOAD`.
+`VT_IRQ_DISABLE` may come before or after the other writes.
 
 ```asm
 ; Arm a split after 64 scanlines (N = 63) during VBlank

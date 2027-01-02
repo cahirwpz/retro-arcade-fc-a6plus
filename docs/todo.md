@@ -9,14 +9,11 @@ Runnable probes live in [src](../src/README.md); tester 8 means test 8.
 
 ### CPU and memory
 
-- [ ] Check whether [CHR-RAM](banking.md#chr-banking-and-shared-prgchr) shares `VT_WRAM` or SPU RAM and exceeds 8 KiB.
-- [ ] Draw 2bpp and 4bpp tiles from CHR-RAM.
+- [ ] Draw 2bpp and 4bpp tiles from [CHR-RAM](banking.md#chr-banking-and-shared-prgchr).
 - [ ] Set `VT_MAPPER_CHRRAM` from RAM; from flash it hangs.
 
 ### Banking, IRQ and DMA
 
-- [ ] Find which handler writes re-arm the [scanline IRQ](irq.md) for `N + 1` lines.
-- [ ] Test [DMA](vram.md#caveats) from PRG ROM with `VT_DMA_EXT` bit 0 set.
 - [ ] Test `VT_WIN_OAM`, bulk OAM DMA and the [NTSC palette](vram.md#ntsc-palette-dma) shift with pictures.
   Neither target reads back.
 

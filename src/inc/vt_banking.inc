@@ -30,7 +30,7 @@ VT_BASE_HI      = $4161 ; VT368/369 additive 8 KiB outer bank hi, b3-0 only in R
 ; Forwarded from MMC3 $8000 when VT_PRG_CTRL bit 3 = 0.
 VT_BANK_VDEC     = %10000000 ; COMR7: swap CHR $0000 and $1000 halves
 VT_BANK_PDEC     = %01000000 ; COMR6: swap the $8000 and $C000 PRG slots
-VT_BANK_CHRRAM   = %00100000 ; RAM instead of ROM at PPU $0000-$1FFF, 8 KiB; not NTRAM (R27), unlike R3, R13
+VT_BANK_CHRRAM   = %00100000 ; VT_WRAM instead of ROM at PPU $0000-$1FFF (R27); R3 and R13 say NTRAM
 VT_BANK_PTR_MASK = %00000111 ; register that MMC3 $8001 writes go to
 
 ; --- VT_MIRROR ($4106) ---

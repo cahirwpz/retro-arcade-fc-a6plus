@@ -9,7 +9,6 @@ Runnable probes live in [src](../src/README.md); tester 8 means test 8.
 
 ### CPU and memory
 
-- [ ] Draw 4bpp and 8bpp BG tiles from [CHR-RAM](banking.md#chr-banking-and-shared-prgchr).
 - [ ] Set `VT_MAPPER_CHRRAM` from RAM; from flash it hangs.
 
 ### Banking, IRQ and DMA
@@ -25,11 +24,7 @@ Runnable probes live in [src](../src/README.md); tester 8 means test 8.
 
 ### Modes and backgrounds
 
-- [ ] Test VT03 planar 4bpp tiles and sprites.
 - [ ] Confirm `VT_VID2_EXT` gates `VT_WIN_CGRAM_SPR` aliasing.
-- [ ] Identify `VT_VID2_BIT1` and `VT_VID2_BIT4` ([video](video.md)).
-- [ ] Test 10-bit [nametables](backgrounds.md) with nonzero tile bits 9–8, and 16-bit ones (`VT_NT_FORMAT` bit 0).
-- [ ] Test `VT_VID0_HIRES` and `VT_VID0_BIT6`.
 
 ## SPU and APU
 

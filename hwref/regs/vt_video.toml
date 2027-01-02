@@ -23,8 +23,8 @@ fields = [
   { mask = 0b0010_0000, name = "VT_PPU_SPOPEN", desc = "per-sprite 16-color/16-px select (R3/R13 unconfirmed)", evidence = "unconfirmed" },
   { mask = 0b0001_0000, name = "VT_PPU_BKEXTEN", desc = "background address extension (R3/R13); clear in R20, set in R19", evidence = "unconfirmed" },
   { mask = 0b0000_1000, name = "VT_PPU_SPEXTEN", desc = "sprite address extension (R3/R13); clear in R20, set in R19", evidence = "unconfirmed" },
-  { mask = 0b0000_0100, name = "VT_PPU_SP16EN", desc = "enable 16-color or 16-px sprites (R3/R13); set for 8bpp (R19, R21), clear for 8x8 4bpp (R20)", evidence = "unconfirmed" },
-  { mask = 0b0000_0010, name = "VT_PPU_BK16EN", desc = "4bpp background (R3/R13); clear for 8x8 4bpp sprites (R20), set for 8bpp (R19, R21)", evidence = "unconfirmed" },
+  { mask = 0b0000_0100, name = "VT_PPU_SP16EN", desc = "enable 16-color or 16-px sprites (R3/R13); set for 8bpp (R19, R21), clear for 8x8 4bpp (R20); planar 4bpp sprites with $86 (R27)", proof = ["R27"] },
+  { mask = 0b0000_0010, name = "VT_PPU_BK16EN", desc = "4bpp background (R3/R13); clear for 8x8 4bpp sprites (R20), set for 8bpp (R19, R21); planar 4bpp BG with $86 (R27)", proof = ["R27"] },
   { mask = 0b0000_0001, name = "VT_PPU_PIX16EN", desc = "sprite mode when SP16EN=1: 0=8 px 4bpp, 1=16 px 2bpp (R3/R13); $85 kept 8 px (R27)", evidence = "unconfirmed" },
 ]
 
@@ -134,13 +134,13 @@ fields = [
     { name = "VT_VID0_BG_4BPP", value = 0b0000_0001, desc = "bits 1-0 = 01: packed 4bpp BG, 32-byte tiles" },
     { name = "VT_VID0_BG_8BPP", value = 0b0000_0010, desc = "bits 1-0 = 10: packed 8bpp BG, 64-byte tiles (R19, R20)" },
   ] },
-  { mask = 0b0000_0100, name = "VT_VID0_HIRES", desc = "bit 2: high-resolution mode (R1, R14)", evidence = "emulator", proof = ["R1", "R14"] },
-  { mask = 0b0000_1000, name = "VT_VID0_BG_1K", desc = "bit 3: 8-bit BG tiles, 1 KiB unit; 0 = attributes give tile bits 9-8 (R19)", evidence = "dump", proof = ["R19"] },
+  { mask = 0b0000_0100, name = "VT_VID0_HIRES", desc = "bit 2: 512x480 with 16x16 tiles (R19, R27)", evidence = "observed", proof = ["R19", "R27"] },
+  { mask = 0b0000_1000, name = "VT_VID0_BG_1K", desc = "bit 3: 8-bit BG tiles, 1 KiB unit; 0 = attributes give tile bits 9-8 (R19, R27)", evidence = "observed", proof = ["R19", "R27"] },
   { mask = 0b0011_0000, evidence = "dump", proof = ["R16", "R19"], values = [
     { name = "VT_VID0_SPR_4BPP", value = 0b0001_0000, desc = "bits 5-4 = 01: 4bpp sprites (R1, R14, R27)" },
     { name = "VT_VID0_SPR_8BPP", value = 0b0010_0000, desc = "bits 5-4 = 10: 8bpp sprites (R1, R14; 11 is 8bpp in R14)" },
   ] },
-  { mask = 0b0100_0000, name = "VT_VID0_BIT6", desc = "bit 6: set in one hi-res 8bpp mode, $E6 (R19; role unknown)", evidence = "dump", proof = ["R19"] },
+  { mask = 0b0100_0000, name = "VT_VID0_BIT6", desc = "bit 6: set in one hi-res 8bpp mode, $E6 (R19); no visible effect in R27", evidence = "dump", proof = ["R19"] },
   { mask = 0b1000_0000, name = "VT_VID0_SPR_1K", desc = "bit 7: 1 KiB sprite base unit (0 = 8 KiB), 8-bit tiles", evidence = "dump", proof = ["R16", "R19"] },
 ]
 presets = [
@@ -169,10 +169,10 @@ proof = ["R16", "R19", "R20", "R27"]
 desc = "VT369 ext video control 2 (W; b3 extended, b2 sprites, b0 tile bases; R1, R14)"
 fields = [
   { mask = 0b0000_0001, name = "VT_VID2_TILEBASE", desc = "bit 0: tile bases from $2020-$2023, else $2016/$2012 (R14, R19)" },
-  { mask = 0b0000_0010, name = "VT_VID2_BIT1", desc = "bit 1: usually set with b0; $18 (R19) and $0A (R16) differ (role unknown)", evidence = "dump", proof = ["R16", "R19"] },
+  { mask = 0b0000_0010, name = "VT_VID2_BIT1", desc = "bit 1: usually set with b0; $18 (R19) and $0A (R16) differ; no visible effect in R27", evidence = "dump", proof = ["R16", "R19"] },
   { mask = 0b0000_0100, name = "VT_VID2_NEW_SPR", desc = "bit 2: planar 512-byte sprite table (R1, R14, R19-R21)" },
   { mask = 0b0000_1000, name = "VT_VID2_EXT", desc = "bit 3: packed tiles + linear RGB555 palette (R14, R19, R20)" },
-  { mask = 0b0001_0000, name = "VT_VID2_BIT4", desc = "bit 4: set with SPU audio (R19) and by launchers (role unknown); mutes the APU in R14, but not in R27", evidence = "dump", proof = ["R19"] },
+  { mask = 0b0001_0000, name = "VT_VID2_BIT4", desc = "bit 4: set with SPU audio (R19) and by launchers; mutes the APU in R14, but no visible or audible effect in R27", evidence = "dump", proof = ["R19"] },
 ]
 
 [reg.VT_EXT_VID3]
@@ -227,8 +227,8 @@ desc = "PPU scanline, polled before SD DMA (R16); 32 and 64 in IRQs with latch 3
 [reg.VT_NT_FORMAT]
 addr = 0x2050
 access = "W"
-evidence = "dump"
-proof = ["R16", "R20"]
+evidence = "observed"
+proof = ["R16", "R20", "R27"]
 desc = "nametable entry format (b0 = 16-bit little-endian tile numbers; R14, R20)"
 
 [reg.VT_SPR_TILE_SRC]

@@ -18,15 +18,22 @@ MENU_ROW0 = 5                   ; first menu row; entries use every second row
 .segment "RODATA"
 
 .ifdef ROM_cpu
-TEST_COUNT  = 4
-BADGE_COUNT = 4
+TEST_COUNT  = 9
+BADGE_COUNT = 8
 str_title:     .asciiz "A6PLUS VT369 CPU TESTER"
 test_vec:      .word run_test_mirrors - 1, run_test_cpu - 1, run_test_alu - 1, run_test_dma - 1
-menu_lbl:      .word str_m0, str_m1, str_m2, str_m3
+               .word run_test_banks - 1, run_test_dmalen - 1, run_test_dmadst - 1, run_test_irq - 1
+               .word run_test_freeze - 1
+menu_lbl:      .word str_m0, str_m1, str_m2, str_m3, str_m4, str_m5, str_m6, str_m7, str_m8
 str_m0:        .asciiz "1.MIRRORS $3000/$5000"
 str_m1:        .asciiz "2.CPU 5M/$6000/$4119"
 str_m2:        .asciiz "3.HW ALU $4130-$4137"
 str_m3:        .asciiz "4.EXT DMA $4024/$4034"
+str_m4:        .asciiz "11.RAM + CHR BANKS"
+str_m5:        .asciiz "12.DMA LENGTHS"
+str_m6:        .asciiz "13.DMA TO COLORS/OAM"
+str_m7:        .asciiz "14.SCANLINE IRQ"
+str_m8:        .asciiz "15.MAY FREEZE: PROBES"
 .endif
 
 .ifdef ROM_video
@@ -69,11 +76,24 @@ str_m0:        .asciiz "10.BUTTON CHECK"
 
 ; Bank signatures in banks 4 and 5 ($8000, $A000) for the $4112 and SPU extdata
 ; probes. They must differ within the first 4 bytes, which is all the probes read.
-.segment "PRG0_SIG"
-.byte "BNK4"
+; The number of each 1 KiB, for the CHR bank probe, follows at CHR_SIG_OFFSET.
+.macro BANK_SIGNATURES name, bank
+    .repeat 8, kib
+        .if kib = 0
+            .byte name
+            .res CHR_SIG_OFFSET - 4, $FF
+        .else
+            .res CHR_SIG_OFFSET, $FF
+        .endif
+        .byte 8 * bank + kib
+        .res $400 - CHR_SIG_OFFSET - 1, $FF
+    .endrepeat
+.endmacro
 
+.segment "PRG0_SIG"
+    BANK_SIGNATURES "BNK4", BANK_PRG0
 .segment "PRG1_SIG"
-.byte "BNK5"
+    BANK_SIGNATURES "BNK5", BANK_PRG1
 
 ; ----------------------------------------------------------------------------
 ; Zero page
@@ -100,13 +120,14 @@ cnt_lo:         .res 1          ; general 16-bit counter low
 cnt_hi:         .res 1          ; general 16-bit counter high
 spu_ctrl_idx:   .res 1          ; SPU $4162 table index
 spu_411e_idx:   .res 1          ; SPU $411E table index
+irq_vec:        .res 2          ; IRQ handler
 
 ; ----------------------------------------------------------------------------
 ; Shared BSS ($0600-$07FF)
 ; ----------------------------------------------------------------------------
 .segment "BSS"
-test_status:    .res 4          ; STAT_NONE/OK/ERR by menu position
-.assert BADGE_COUNT <= 4, error, "test_status is too small"
+test_status:    .res 8          ; STAT_NONE/OK/ERR by menu position
+.assert BADGE_COUNT <= 8, error, "test_status is too small"
 
 ; ----------------------------------------------------------------------------
 ; Reset, NMI, and main menu loop (fixed last bank $E000-$FFF9)
@@ -149,6 +170,7 @@ test_status:    .res 4          ; STAT_NONE/OK/ERR by menu position
     sta $0700,x
     inx
     bne @clr
+    jsr reset_irq_vec
 
     ; Configure standard MMC3 banks (PRG mode 0: $C000=-2 fixed, $E000=-1 fixed).
     ldx #0
@@ -222,11 +244,23 @@ menu_loop:
 .endproc
 
 .proc irq_handler
+    jmp (irq_vec)
+.endproc
+
+.proc irq_ignore
     rti
 .endproc
 
+.proc reset_irq_vec
+    lda #<irq_ignore
+    sta irq_vec
+    lda #>irq_ignore
+    sta irq_vec+1
+    rts
+.endproc
+
 ; ----------------------------------------------------------------------------
-; Menu dispatch and safe auto-run (tests 1-4, cpu ROM only)
+; Menu dispatch and safe auto-run (tests 1-4 and 11-14, cpu ROM only)
 ; ----------------------------------------------------------------------------
 .proc run_auto_suite
 .ifdef ROM_cpu
@@ -235,6 +269,10 @@ menu_loop:
     jsr probe_cpu
     jsr probe_alu
     jsr probe_dma
+    jsr probe_banks
+    jsr probe_dmalen
+    jsr probe_dmadst
+    jsr probe_irq
 .endif
     rts
 .endproc
@@ -255,7 +293,10 @@ menu_loop:
 ; ----------------------------------------------------------------------------
 .proc restore_safe_state
     jsr ppu_off
+    sei
+    jsr reset_irq_vec
     lda #0
+    sta VT_IRQ_DISABLE
     sta VT_PPU_MODE1
     sta VT_EXT_VID1
     sta VT_EXT_VID2
@@ -265,6 +306,7 @@ menu_loop:
     sta VT_TILE_BASE2
     sta VT_TILE_BASE3
     sta VT_SPR_TILE_SRC
+    sta VT_NT_FORMAT
     sta VT_CHR_OUTER
     sta VT_SPR_HIGH
     sta VT_DMA_CTRL
@@ -280,6 +322,8 @@ menu_loop:
     sta VT_EXT_VID0
     lda #VT_CPU_NES
     sta VT_CPU_CTRL
+    lda #VT_PRG_64K             ; as the stock loader sets it for this ROM size
+    sta VT_PRG_CTRL
 
     ; Restore MMC3 CHR/PRG banks and horizontal mirroring.
     ldx #0

@@ -5,7 +5,8 @@ include ../../mk/rom.mk
 
 # One ROM for each section of docs/todo.md; main.s holds their menus.
 NAMES       := cpu video spu hw
-cpu_TESTS   := test_mirrors test_cpu test_alu test_dma
+cpu_TESTS   := test_mirrors test_cpu test_alu test_dma \
+               test_banks test_dmalen test_dmadst test_irq test_freeze
 video_TESTS := test_gfx test_spr
 spu_TESTS   := test_audio test_spu test_spu_math
 hw_TESTS    := test_pad
@@ -16,7 +17,7 @@ OBJDIR  := $(BUILD)/tester
 SPUOBJS := $(OBJDIR)/spu_probe.o $(OBJDIR)/spu_math.o
 MAINS   := $(NAMES:%=$(OBJDIR)/main_%.o)
 TESTS   := $(foreach name,$(NAMES),$($(name)_TESTS))
-OBJS    := $(MAINS) $(patsubst %,$(OBJDIR)/%.o,steps $(TESTS))
+OBJS    := $(MAINS) $(patsubst %,$(OBJDIR)/%.o,steps checks $(TESTS))
 
 .PHONY: all verify
 .SECONDARY: $(SPUOBJS)
@@ -62,6 +63,6 @@ $(VERIFY): verify-%: $(BUILD)/%.nes
 -include $(OBJS:.o=.d) $(SPUOBJS:.o=.d)
 
 .SECONDEXPANSION:
-$(ROMS): $(BUILD)/%.nes: $(OBJDIR)/main_%.o $(LIB_OBJS) $(OBJDIR)/steps.o \
+$(ROMS): $(BUILD)/%.nes: $(OBJDIR)/main_%.o $(LIB_OBJS) $(OBJDIR)/steps.o $(OBJDIR)/checks.o \
 		$$(addprefix $(OBJDIR)/,$$(addsuffix .o,$$($$*_TESTS))) $(CFG)
 	$(LD65) $(LD65FLAGS) -C $(CFG) -o $@ -m $(@:.nes=.map) $(filter %.o,$^)

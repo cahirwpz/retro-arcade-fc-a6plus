@@ -10,8 +10,8 @@ VT369 maps PPU memory into CPU space so normal indexed stores update it directly
 - **NTRAM (`VT_WIN_NTRAM` ↔ `PPU_NTRAM`):** Random-access 2 KiB nametable window, obeying active mirroring.
   It can also hold packed 4bpp sprite tiles (`$3400–$39FF`); see [sprites](sprites.md).
 - **RGB555 CGRAM (`VT_WIN_CGRAM` ↔ `PPU_CGRAM`):** Direct writes to 512 little-endian RGB555 entries with `VT_VID2_EXT` set.
-  Write `VT_EXT_VID2` before loading colours, or both 256-colour halves alias in NintendulatorNRS ([R14]).
-- **512-byte OAM (`VT_WIN_OAM`):** Write-only direct OAM window modeled in NintendulatorNRS ([R14]).
+  Write `VT_EXT_VID2` before loading colours ([why](video.md#palettes-rgb555)).
+- **512-byte OAM (`VT_WIN_OAM`):** Random-access OAM window for 64 or 128 sprites (`observed`, [R27]).
 
 ## Bulk VRAM and OAM DMA
 
@@ -55,7 +55,8 @@ VT03 shifts palette DMA to `$3F00` by one byte in NTSC mode (MAME [R1], Nintendu
 Firmware dumps ([R16], [R18], [R19]) avoid it unless both `VT_REGION_PAL` and `VT_REGION_50HZ` are set.
 The workaround starts DMA at `$3F01` and writes the first byte manually.
 
-DMA to `$3C00` needs no workaround ([R27]), nor does `$3E00` in reference dumps ([R19]–[R21]).
+The A6Plus reports NTSC but does not shift `$3F00` DMA, so it needs no workaround ([R27]).
+Neither does DMA to `$3C00` or `$3E00` ([R27]).
 
 ## Caveats
 
@@ -68,7 +69,8 @@ DMA to `$3C00` needs no workaround ([R27]), nor does `$3E00` in reference dumps 
   `VT_DMA_LEN_2`, `VT_DMA_LEN_4` and `VT_DMA_LEN_8` copy 256 bytes.
 - With `VT_DMA_EXT_GAME`, as other dumps set ([R19]–[R21]), VRAM DMA cannot read `VT_WRAM` ([R27]).
   It copies leftover bus data instead; `VT_RAM` and `PRG_ROM` sources work.
-- OAM DMA lengths, `VT_WIN_OAM` and the NTSC palette quirk are [open](todo.md).
+- OAM DMA of 128 and 256 bytes works, also unaligned ([R27]).
+  The next DMA continues where the last one stopped.
 - Legacy VT03 second-APU ports (`$4020–$4035`) overlap `VT_DMA_SRC_LO` and `VT_DMA_CTRL`; keep them untouched during DMA.
 
 [R1]: ../hwref/sources.toml "MAME VT369 driver"

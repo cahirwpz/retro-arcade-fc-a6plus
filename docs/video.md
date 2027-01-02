@@ -56,6 +56,7 @@ def pack_rgb555(r5, g5, b5):  # 5-bit channels 0..31 -> (lo, hi)
 
 - **Linear 512-entry (`VT_VID2_EXT` set):** 256 BG words (`VT_WIN_CGRAM_BG`, PPU `$3C00`) + 256 sprite words (`VT_WIN_CGRAM_SPR`, PPU `$3E00`).
   Write `VT_EXT_VID2` before loading colours, or both halves alias in NintendulatorNRS ([R14]).
+  On the A6Plus, a sprite colour written too early leaves the BG half alone ([R27]).
 - **Split 128-entry (`VT_VID2_EXT` clear, `VT_PPU_COLCOMP` set):** Works in 2bpp NES mode.
   Write 128 low bytes to `PPU_SPLIT_PAL_LO` and 128 high bytes to `PPU_SPLIT_PAL_HI`.
 

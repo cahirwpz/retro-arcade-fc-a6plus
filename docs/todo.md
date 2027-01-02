@@ -11,21 +11,6 @@ Runnable probes live in [src](../src/README.md); tester 8 means test 8.
 
 - [ ] Set `VT_MAPPER_CHRRAM` from RAM; from flash it hangs.
 
-### Banking, IRQ and DMA
-
-- [ ] Test `VT_WIN_OAM`, bulk OAM DMA and the [NTSC palette](vram.md#ntsc-palette-dma) shift with pictures.
-  Neither target reads back.
-
-## Video
-
-### Sprites
-
-- [ ] Test sprite 0 hit and overflow.
-
-### Modes and backgrounds
-
-- [ ] Confirm `VT_VID2_EXT` gates `VT_WIN_CGRAM_SPR` aliasing.
-
 ## SPU and APU
 
 ### SPU core

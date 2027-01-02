@@ -38,7 +38,7 @@ $5000-$53FF   +----------------------------------+
               |  1 KiB   VT_WIN_CGRAM            | Window <-> PPU $3C00-$3FFF (RGB555 CGRAM)
 $5400-$57FF   |  :: unmapped (1 KiB) ::          |
 $5800-$59FF   +----------------------------------+
-              | 512 B    VT_WIN_OAM              | Window -> 512 B OAM (unverified, R14)
+              | 512 B    VT_WIN_OAM              | Window -> 512 B OAM (write-only)
 $5A00-$5FFF   |  :: unmapped (1.5 KiB) ::        |
 $6000-$7FFF   +----------------------------------+
               |  8 KiB   VT_WRAM                 | 8 KiB SRAM (also CHR-RAM), or banked flash
@@ -109,8 +109,7 @@ See [spu](spu.md) (host bridge), [spu-core](spu-core.md) (custom code) and [spu-
 
 - `VT_STORAGE_REGS` hosts SD/MMC (`observed`) and SPI NOR controllers absent from NESdev VT docs ([R3]).
 - VT369 repurposed VT18 registers (`VT_BANK6000`, `VT_XIP_BUS_CTRL` and `$4120–$412A` from VT18 docs, [R13]).
-- Unverified windows (`VT_WIN_OAM` in NintendulatorNRS [R14], `PPU_PATTERN_HI` in [R3]) remain [open](todo.md).
+- `PPU_PATTERN_HI` comes from [R3] and is unverified.
 
 [R3]: ../hwref/sources.toml "NESdev VTxx / VT02+ / VT03 docs"
 [R13]: ../hwref/sources.toml "VRT VT18 Data Sheet Rev A9"
-[R14]: ../hwref/sources.toml "NintendulatorNRS"

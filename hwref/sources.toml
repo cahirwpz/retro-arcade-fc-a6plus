@@ -186,7 +186,9 @@ shows = """
 `tester` 5-6 (`video.nes`): RGB555, 4bpp/8bpp BG, NTRAM sprites, 128-sprite OAM, lost ROM sprite data.
 `tester` 16-18 (`video.nes`): sprites from ROM, NTRAM and CHR-RAM, flips, sizes,
 9-bit positions, sprite priority.
+`tester` 19 (`video.nes`): sprite 0 hit, sprite overflow, `$5200` write with `VT_VID2_EXT` clear.
 `tester` 20-21 (`video.nes`): 10-bit and 16-bit maps, high resolution, CHR-RAM and VT03 backgrounds, `$201E` bits 1 and 4.
+`tester` 22 (`video.nes`): `VT_WIN_OAM`, OAM DMA lengths and source, color DMA to PPU `$3F00` and `$3E00`.
 `tester` 7 (`spu.nes`): first APU plays with and without `VT_VID2_BIT4`; second APU is silent, even
 with its DAC on.
 `tester` 8-9 (`spu.nes`): SPU start, vectors, RAM, timer clock, summer, ADPCM decoder, added opcodes,

@@ -45,7 +45,7 @@ MASK_SPR      = MASK_SHOW_SPR | MASK_SPR_LEFT
 ; --- PPUSTATUS ($2002) ---
 STATUS_VBLANK   = %10000000 ; vblank active (cleared on read)
 STATUS_SPR0     = %01000000 ; sprite 0 hit
-STATUS_OVERFLOW = %00100000 ; sprite overflow
+STATUS_OVERFLOW = %00100000 ; sprite overflow; always set on the A6Plus (R27)
 
 ; --- PPU table sizes (addresses: memory.toml) ---
 PATTERN_SIZE   = $1000               ; 4 KiB per pattern table

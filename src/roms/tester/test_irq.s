@@ -1,25 +1,27 @@
 ; Test 14: scanline IRQ ($4101-$4104), clocked by PPU A12 or by HSYNC ($410B b7).
-; Counting IRQs with latch N over N + 1 frames gives the counter clocks per frame,
-; if an IRQ comes every N + 1 clocks. Two values of N must then agree.
-; The handler must reload the counter: without it, every later clock is an IRQ (R27).
+; A handler that only acknowledges and enables gets an IRQ on every later line (R27).
+; VT_PPU_SYNC tells on which lines the IRQs come after other ways to re-arm.
 
 .include "tester.inc"
 
 SLED         = DMA_BUF          ; 253 NOPs and a jump, in RAM
-SPLIT_GAP    = 20               ; latch of the second split
 CTRL_IRQ     = CTRL_NMI | CTRL_SPR_1000 ; sprites from $1000 clock A12 once per line
+LOG_LATCH    = 31
+LOG_SIZE     = 4
+HANDLER_COUNT = 5
 
 .segment "BSS"
-irq_a12:        .res 4          ; clocks per frame with N = 7 and N = 15 (big-endian)
-irq_hsync:      .res 4
-irq_off:        .res 4          ; rendering off, N = 7: A12, then HSYNC
-irq_table:      .res 4          ; BG and sprites in one pattern table, N = 7: as above
-irq_lines:      .res 2          ; IRQs in 8 frames, N = 7, if the handler does not reload
-irq_ctrl:       .res 1          ; PPUCTRL during a run
-irq_rule:       .res 2          ; 1 if both values of N agree: A12, HSYNC
+; IRQs in 8 frames with N = 7 (big-endian): A12, then HSYNC
+irq_split:      .res 4          ; BG and sprites in different pattern tables
+irq_table:      .res 4          ; in the same table
+irq_off:        .res 4          ; rendering off
 irq_once:       .res 1          ; IRQs in 2 frames with a handler that disables them
-irq_twice:      .res 1          ; and with a handler that starts one more
-irq_sync:       .res 2          ; VT_PPU_SYNC in the handler for N = 31 and N = 63
+irq_lines:      .res LOG_SIZE * HANDLER_COUNT
+irq_log:        .res LOG_SIZE
+irq_case:       .res 1
+irq_ctrl:       .res 1          ; PPUCTRL during a run
+irq_save_a:     .res 1
+irq_save_y:     .res 1
 phase_slow:     .res 4          ; sled position of the IRQ with VT_CPU_EXT2421 set
 phase_fast:     .res 4          ; and clear
 irq_start:      .res 1
@@ -28,85 +30,30 @@ irq_start:      .res 1
 
 .proc probe_irq
     jsr clear_oam_buf
-    lda #CTRL_IRQ
-    sta irq_ctrl
     lda #0
     sta OAMADDR
     lda #>OAM_BUF
     sta OAMDMA
 
     jsr show_screen
-    ldx #0
-    jsr count_pair
-    lda #(VT_PRG_64K | VT_PRG_IRQ_HSYNC)
-    sta VT_PRG_CTRL
-    ldx #4
-    jsr count_pair
-    lda #CTRL_NMI
-    sta irq_ctrl
-    ldx #14                     ; irq_table + 2
-    jsr count_short
-    lda #VT_PRG_64K
-    sta VT_PRG_CTRL
-    ldx #12                     ; irq_table
-    jsr count_short
     lda #CTRL_IRQ
-    sta irq_ctrl
-    lda #(VT_PRG_64K | VT_PRG_IRQ_HSYNC)
-    sta VT_PRG_CTRL
+    ldx #(irq_split - irq_split)
+    jsr count_both
+    lda #CTRL_NMI
+    ldx #(irq_table - irq_split)
+    jsr count_both
     jsr hide_screen
-    ldx #10                     ; irq_off + 2
-    jsr count_short
-    lda #VT_PRG_64K
-    sta VT_PRG_CTRL
-    ldx #8                      ; irq_off
-    jsr count_short
+    lda #CTRL_IRQ
+    ldx #(irq_off - irq_split)
+    jsr count_both
     jsr show_screen
 
-    ldx #0
-    jsr compare_pair
-    sta irq_rule+0
-    ldx #4
-    jsr compare_pair
-    sta irq_rule+1
-
     ; The next checks use A12 clocking, as the stock games do.
-    lda #<handle_line
-    sta irq_vec
-    lda #>handle_line
-    sta irq_vec+1
-    lda #7
-    ldx #8
-    jsr run_irqs
-    lda cnt_hi
-    sta irq_lines+0
-    lda cnt_lo
-    sta irq_lines+1
-
     lda #<handle_once
     ldx #>handle_once
     jsr run_two_frames
     sta irq_once
-    lda #<handle_twice
-    ldx #>handle_twice
-    jsr run_two_frames
-    sta irq_twice
-
-    lda #<handle_sync
-    sta irq_vec
-    lda #>handle_sync
-    sta irq_vec+1
-    lda #31
-    ldx #1
-    jsr run_irqs
-    lda cnt_lo
-    sta irq_sync+0
-    lda #63
-    ldx #1
-    jsr run_irqs
-    lda cnt_lo
-    sta irq_sync+1
-
+    jsr probe_rearm
     jsr probe_phase
     jsr hide_screen
     lda #<irq_ignore
@@ -114,6 +61,43 @@ irq_start:      .res 1
     lda #>irq_ignore
     sta irq_vec+1
     CHECKS_STATUS irq_checks, 7
+    rts
+.endproc
+
+; Count IRQs in 8 frames with PPUCTRL = A, clocked by A12 and then by HSYNC, into
+; irq_split + X.
+.proc count_both
+    sta irq_ctrl
+    jsr count_irqs
+    lda #(VT_PRG_64K | VT_PRG_IRQ_HSYNC)
+    sta VT_PRG_CTRL
+    inx
+    inx
+    jsr count_irqs
+    lda #VT_PRG_64K
+    sta VT_PRG_CTRL
+    lda #CTRL_IRQ
+    sta irq_ctrl
+    rts
+.endproc
+
+; Count IRQs in 8 frames with N = 7 into irq_split + X. Keeps X.
+.proc count_irqs
+    txa
+    pha
+    lda #<handle_line
+    sta irq_vec
+    lda #>handle_line
+    sta irq_vec+1
+    lda #7
+    ldx #8
+    jsr run_irqs
+    pla
+    tax
+    lda cnt_hi
+    sta irq_split+0,x
+    lda cnt_lo
+    sta irq_split+1,x
     rts
 .endproc
 
@@ -131,69 +115,6 @@ irq_start:      .res 1
     jsr wait_vblank
     lda #0
     sta PPUMASK
-    rts
-.endproc
-
-; Measure clocks per frame with N = 7 and N = 15 into irq_a12 + X.
-.proc count_pair
-    jsr count_short
-    inx
-    inx
-    lda #15
-    bne count_clocks
-.endproc
-
-.proc count_short
-    lda #7
-    ; fall through
-.endproc
-
-; Measure clocks per frame with N = A into irq_a12 + X. Keeps X.
-.proc count_clocks
-    tay
-    txa
-    pha
-    lda #<handle_count
-    sta irq_vec
-    lda #>handle_count
-    sta irq_vec+1
-    tya
-    tax
-    inx
-    jsr run_irqs
-    pla
-    tax
-    lda cnt_hi
-    sta irq_a12+0,x
-    lda cnt_lo
-    sta irq_a12+1,x
-    rts
-.endproc
-
-; Return A = 1 if the two words at irq_a12 + X differ by at most 1 and are not 0.
-.proc compare_pair
-    lda irq_a12+0,x
-    ora irq_a12+1,x
-    beq @no
-    sec
-    lda irq_a12+1,x
-    sbc irq_a12+3,x
-    tay
-    lda irq_a12+0,x
-    sbc irq_a12+2,x
-    beq @above
-    cmp #$FF
-    bne @no
-    cpy #$FF
-    beq @yes
-@no:
-    lda #0
-    rts
-@above:
-    cpy #2
-    bcs @no
-@yes:
-    lda #1
     rts
 .endproc
 
@@ -246,17 +167,16 @@ irq_start:      .res 1
     rts
 .endproc
 
-; --- IRQ handlers ---
-handle_count:
-    sta VT_IRQ_RELOAD
-handle_line:
-    sta VT_IRQ_DISABLE          ; acknowledge; any value
+; --- IRQ handlers. Any value acknowledges, reloads or enables. ---
+.proc handle_line
+    sta VT_IRQ_DISABLE
     sta VT_IRQ_ENABLE
     inc cnt_lo
     bne @done
     inc cnt_hi
 @done:
     rti
+.endproc
 
 .proc handle_once
     sta VT_IRQ_DISABLE
@@ -264,29 +184,97 @@ handle_line:
     rti
 .endproc
 
-.proc handle_twice
-    pha
+; Handlers that log their scanline and re-arm the counter in different ways
+rearm_enable:
+    jsr log_line
     sta VT_IRQ_DISABLE
-    inc cnt_lo
-    lda cnt_lo
-    cmp #2
-    bcs @done
-    lda #SPLIT_GAP
+    jmp rearm_done
+
+rearm_reload:
+    jsr log_line
+    sta VT_IRQ_DISABLE
+    sta VT_IRQ_RELOAD
+    jmp rearm_done
+
+rearm_latch:
+    jsr log_line
+    sta VT_IRQ_DISABLE
+    sta VT_IRQ_LATCH
+    jmp rearm_done
+
+rearm_both:
+    jsr log_line
+    sta VT_IRQ_DISABLE
     sta VT_IRQ_LATCH
     sta VT_IRQ_RELOAD
+    jmp rearm_done
+
+rearm_early:
+    jsr log_line
+    sta VT_IRQ_LATCH
+    sta VT_IRQ_RELOAD
+    sta VT_IRQ_DISABLE
+    ; fall through
+
+rearm_done:
     sta VT_IRQ_ENABLE
-@done:
-    pla
+    lda irq_save_a
+    ldy irq_save_y
     rti
+
+; Store VT_PPU_SYNC of the first LOG_SIZE IRQs. Returns A = LOG_LATCH.
+.proc log_line
+    sta irq_save_a
+    sty irq_save_y
+    lda VT_PPU_SYNC
+    ldy cnt_lo
+    cpy #LOG_SIZE
+    bcs @full
+    sta irq_log,y
+    inc cnt_lo
+@full:
+    lda #LOG_LATCH
+    rts
 .endproc
 
-.proc handle_sync
-    pha
-    lda VT_PPU_SYNC
-    sta cnt_lo
-    sta VT_IRQ_DISABLE
-    pla
-    rti
+; Fill irq_lines with the log of every handler in rearm_handlers.
+.proc probe_rearm
+    ldx #0
+@handler:
+    stx irq_case
+    txa
+    asl a
+    tay
+    lda rearm_handlers,y
+    sta irq_vec
+    lda rearm_handlers+1,y
+    sta irq_vec+1
+    lda #0
+    ldy #(LOG_SIZE - 1)
+@clear:
+    sta irq_log,y
+    dey
+    bpl @clear
+    lda #LOG_LATCH
+    ldx #1
+    jsr run_irqs
+    lda irq_case
+    asl a
+    asl a
+    tax
+    ldy #0
+@copy:
+    lda irq_log,y
+    sta irq_lines,x
+    inx
+    iny
+    cpy #LOG_SIZE
+    bne @copy
+    ldx irq_case
+    inx
+    cpx #HANDLER_COUNT
+    bne @handler
+    rts
 .endproc
 
 ; --- IRQ delay of VT_CPU_EXT2421 ---
@@ -395,17 +383,20 @@ phase_exit:
 .segment "TEST_RODATA"
 str_irq_wait:  .asciiz "MEASURING..."
 str_irq_title: .asciiz "TEST 14: SCANLINE IRQ"
+rearm_handlers: .word rearm_enable, rearm_reload, rearm_latch, rearm_both, rearm_early
 irq_checks:
-    NOTE  "CLOCKS PER FRAME (EF = 239):"
-    SHOW  " A12 N=7/15", irq_a12, 4
-    SHOW  " HSYNC N=7/15", irq_hsync, 4
-    SHOW  " OFF A12/HSYNC", irq_off, 4
+    NOTE  "IRQS IN 8 FRAMES, N=7:"
+    SHOW  " A12/HSYNC", irq_split, 4
     SHOW  " 1 TABLE A12/HS", irq_table, 4
-    CHECK "EVERY N+1", irq_rule, {1, 1}
-    SHOW  "NO RELOAD N=7", irq_lines, 2
+    CHECK " OFF A12/HSYNC", irq_off, {0, 0, 0, 0}
     CHECK "ONE, DISABLED", irq_once, {1}
-    CHECK "TWO SPLITS", irq_twice, {2}
-    SHOW  "$2030 N=31/63", irq_sync, 2
+    NOTE  "LINES OF 4 IRQS, N=31, AFTER"
+    NOTE  "$4103, THESE WRITES, $4104:"
+    SHOW  " NONE", irq_lines+0, 4
+    SHOW  " $4102", irq_lines+4, 4
+    SHOW  " $4101", irq_lines+8, 4
+    CHECK " $4101, $4102", irq_lines+12, {$20, $40, $60, $80}
+    SHOW  " BOTH, 4103 END", irq_lines+16, 4
     NOTE  "IRQ TIME IN 2-CYCLE STEPS:"
     SHOW  " $411C=$21", phase_slow, 4
     SHOW  " $411C=$01", phase_fast, 4

@@ -18,7 +18,7 @@ CPU_2X       = VT_CPU_5MHZ | VT_CPU_ROM6000 | VT_CPU_EXT_EN ; $C1
 .segment "BSS"
 frz_sel:        .res 1
 frz_mask:       .res 1          ; PPUMASK while the CPU2X probe runs
-frz_res:        .res 16
+frz_res:        .res 27
 
 .segment "TEST_CODE"
 
@@ -237,7 +237,8 @@ count_frame:
 cpu2x_stub_end:
 
 ; --- CHR-RAM: write a pattern to PPU $0000 and read it back. Then mark every 1 KiB:
-; a later mark shows up again in an earlier 1 KiB if both are the same RAM. ---
+; a later mark shows up again in an earlier 1 KiB if both are the same RAM. Other RAM
+; that shows a mark is the same RAM, too. ---
 .proc probe_chrram_mode
     jsr ppu_off
     lda #VT_BANK_CHRRAM
@@ -277,7 +278,15 @@ cpu2x_stub_end:
     cpx #4
     bne @read
 
-    ldx #0
+    lda #MMC3_WRAM_EN
+    sta MMC3_WRAM_CTRL
+    lda #0
+.repeat 8, kb
+    sta VT_WRAM + $400 * kb
+.endrepeat
+    sta VT_SPU_RAM
+    sta VT_SPU_RAM + $400
+    tax
 @mark:
     jsr aim_kilobyte
     lda kilobyte_marks,x
@@ -298,6 +307,21 @@ cpu2x_stub_end:
     lda VT_WIN_NTRAM + $400 * nt
     sta frz_res+12+nt
 .endrepeat
+.repeat 8, kb
+    lda VT_WRAM + $400 * kb
+    sta frz_res+16+kb
+.endrepeat
+    lda VT_SPU_RAM
+    sta frz_res+24
+    lda VT_SPU_RAM + $400
+    sta frz_res+25
+    lda #8                      ; the 1 KiB banks after the first 8 KiB
+    sta VT_CHR_BANK0
+    ldx #0
+    jsr aim_kilobyte
+    lda PPUDATA                 ; buffered read
+    lda PPUDATA
+    sta frz_res+26
     rts
 .endproc
 
@@ -384,8 +408,13 @@ chrram_checks:
     SHOW  "1 KB MARKS 0-3", frz_res+4, 4
     SHOW  "1 KB MARKS 4-7", frz_res+8, 4
     NOTE  " (11223344 55667788: 8 KB)"
-    SHOW  "SAME IN NTRAM", frz_res+12, 4
-    NOTE  " (ANY MARK: USES NTRAM)"
+    SHOW  "CHR BANK 8", frz_res+26, 1
+    NOTE  " (11: SAME RAM AS BANK 0)"
+    NOTE  "MARKS SEEN IN OTHER RAM:"
+    SHOW  " NTRAM", frz_res+12, 4
+    SHOW  " $6000", frz_res+16, 4
+    SHOW  " $7000", frz_res+20, 4
+    SHOW  " SPU $4800", frz_res+24, 2
     .byte CHECKS_END
 rom_checks:
     SHOW  "$411E=$01", frz_res, 4

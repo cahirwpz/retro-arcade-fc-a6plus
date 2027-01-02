@@ -6,7 +6,7 @@
 .segment "TEST_CODE"
 
 .proc run_test_gfx
-    RUN_STEPS CARD_GFX, 4, apply_gfx_mode, 0
+    RUN_STEPS gfx_cards, 4, apply_gfx_mode, 0, 0
     sta test_status+0
     rts
 .endproc
@@ -369,3 +369,37 @@ rgb555_256_pal:
 str_g0_title: .asciiz "5.1 RGB555 COLORS"
 str_g_rule:   .asciiz "----------------------------"
 str_g0_cols:  .asciiz "001F    03E0    7C00"
+
+gfx_cards:      .addr card_g0, card_g1, card_g2, card_g3
+card_g0:
+    .byte "5.1 RGB555 COLORS", CARD_NL, CARD_NL
+    .byte "3 SQUARES, LEFT TO RIGHT:", CARD_NL
+    .byte " BLUE, GREEN, RED", CARD_NL, CARD_NL
+    .byte "THE TEXT MAY CHANGE COLOR.", 0
+card_g1:
+    .byte "5.2 4BPP SPRITES IN RAM", CARD_NL
+    .byte CARD_NL
+    .byte "15 SEPARATE BARS ON BLACK.", CARD_NL
+    .byte "THE MIDDLE BAR IS WHITE.", CARD_NL
+    .byte "BOTH SIDES MIRROR EACH", CARD_NL
+    .byte "OTHER. CENTER TO EDGE:", CARD_NL
+    .byte " ORANGE, BLUE, GREEN,", CARD_NL
+    .byte " MAGENTA, CYAN, RED,", CARD_NL
+    .byte " YELLOW", 0
+card_g2:
+    .byte "5.3 4BPP BACKGROUND", CARD_NL
+    .byte CARD_NL
+    .byte "THE COLORS OF 5.2, AS WIDE", CARD_NL
+    .byte "STRIPES THAT TOUCH.", CARD_NL
+    .byte "BOTH SIDES OF THE WHITE ONE", CARD_NL
+    .byte "MIRROR EACH OTHER.", CARD_NL
+    .byte CARD_NL
+    .byte "BELOW THEM: 2 ROWS OF BLUE F", CARD_NL
+    .byte "ON YELLOW, IN WHITE FRAMES", 0
+card_g3:
+    .byte "5.4 8BPP BACKGROUND", CARD_NL
+    .byte CARD_NL
+    .byte "WHITE SCREEN.", CARD_NL
+    .byte "IN THE MIDDLE: A WIDE BLACK", CARD_NL
+    .byte "LETTER F ON A BOX THAT FADES", CARD_NL
+    .byte "FROM RED TO YELLOW", 0

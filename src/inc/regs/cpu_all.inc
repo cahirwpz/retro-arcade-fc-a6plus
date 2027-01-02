@@ -42,7 +42,7 @@ VT_LCDC_REG8       = $2048 ; VT369 LCDC geometry/scaling/timing reg 8 (R1; activ
 VT_LCDC_REG9       = $2049 ; VT369 LCDC reg 9; write last, it applies $2040-$2048 (R1, R14)
 VT389_LCDC_204C    = $204C ; video control 204C, written each frame ($0D, b4; role unknown)
 VT_NT_FORMAT       = $2050 ; nametable entry format (b0 = 16-bit little-endian tile numbers; R14, R20)
-VT_SPR_TILE_SRC    = $2051 ; sprite tile source ($01 = NTRAM, as in the loader 4bpp UI)
+VT_SPR_TILE_SRC    = $2051 ; tile source of BG and sprites ($01 = NTRAM, as in the loader 4bpp UI; BG too in R27)
 VT389_VID_2052     = $2052 ; cleared with $2051 when leaving extended video (role unknown)
 VT_SPU_2102        = $2102 ; main-CPU port, $04 written before SPU uploads (R19-R22; role unknown)
 APU_SQ1_VOL        = $4000 ; APU pulse 1 duty/halt/volume (observed in flash games)

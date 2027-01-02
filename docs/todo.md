@@ -9,7 +9,7 @@ Runnable probes live in [src](../src/README.md); tester 8 means test 8.
 
 ### CPU and memory
 
-- [ ] Draw 2bpp and 4bpp tiles from [CHR-RAM](banking.md#chr-banking-and-shared-prgchr).
+- [ ] Draw 4bpp and 8bpp BG tiles from [CHR-RAM](banking.md#chr-banking-and-shared-prgchr).
 - [ ] Set `VT_MAPPER_CHRRAM` from RAM; from flash it hangs.
 
 ### Banking, IRQ and DMA
@@ -21,13 +21,7 @@ Runnable probes live in [src](../src/README.md); tester 8 means test 8.
 
 ### Sprites
 
-- [ ] Test whether slow SPI flash causes [ROM sprite loss](boards/a6plus/hardware.md#flash-speed-limits).
-  Vary size, depth, mode and sprites per line; compare with NTRAM tiles.
-- [ ] Test NTRAM sprites with 128-sprite OAM, large sizes, flips, `VT_VID1_SPR_NEG` and visible BG.
-- [ ] Compare BG priority with the [NES rules]; VT369 may differ (`unconfirmed`).
-  Overlap an earlier behind-BG sprite with a later front sprite.
 - [ ] Test sprite 0 hit and overflow.
-- [ ] Make tester 6 accept known ROM sprite loss.
 
 ### Modes and backgrounds
 
@@ -64,5 +58,4 @@ Runnable probes live in [src](../src/README.md); tester 8 means test 8.
 - [ ] Tap Port A bit 7 to determine [UART](uart.md) baud rate, divider formula and clock (`$7B`/`$05`).
 - [ ] Confirm `W25Q64JV` JEDEC RDID (`EF 40 17`) and test external 24C16 TF-slot [recovery](recovery.md).
 
-[NES rules]: https://www.nesdev.org/wiki/PPU_sprite_priority "NESdev Wiki: PPU sprite priority"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"

@@ -38,11 +38,11 @@ The [stock loader](../docs/boards/a6plus/sd-card.md#running-homebrew) reads neit
 
   - **`build/cpu.nes`, tests 1–4 and 11–15:** CPU, math, memory windows, banking, DMA, IRQs.
     Test 15 may hang.
-  - **`build/video.nes`, tests 5–6:** [Extended video](../docs/video.md) and sprites.
+  - **`build/video.nes`, tests 5–6 and 16–18:** [Extended video](../docs/video.md) and sprites.
   - **`build/spu.nes`, tests 7–9:** APU2, SPU boot and the behavior the [SPU ROM](../docs/spu-rom.md) relies on.
   - **`build/hw.nes`, test 10:** Records which code each printed button sends.
 
-  Tests 5–7 say what to expect, then ask whether you saw or heard it.
+  Tests 5–7 and 16–18 say what to expect, then ask if it matched.
 
 ## Multi-ROM SD card image
 
@@ -72,7 +72,7 @@ NintendulatorNRS (R14) runs the testers on its VT369 model:
 nintendulator build/cpu.nes
 ```
 
-It gets tests 12–14 and pictures 5.2, 6.4 and 6.5 wrong.
+It gets tests 12–14, pictures 6.4 and 6.5, and sprites from RAM wrong.
 It runs legacy-header ROMs, such as the dumper, as a plain NES.
 Assign the controller keys in its Input menu first.
 

@@ -4,22 +4,21 @@
 
 .include "tester.inc"
 
-STEP_MAX   = 6
-CARD_NL    = $0A                ; next line in card text; the first line is the title
+STEP_MAX   = 8
 
 .segment "BSS"
-step_first:     .res 1          ; card of the first step
+step_cards:     .res 2          ; table of card addresses
 step_count:     .res 1
 step_index:     .res 1          ; current step, 0-based
 step_sound:     .res 1          ; nonzero: play while the card stays visible
 step_show:      .res 2          ; address - 1 of the routine that starts a step
+step_known:     .res 1          ; bit n set: the known answer to step n is STEP_NO
 step_results:   .res STEP_MAX   ; 0 = no answer, STEP_YES, STEP_NO
 
 .segment "CODE"
 
-; Run the steps that step_first, step_count, step_sound and step_show describe
-; (RUN_STEPS macro). Returns A = STAT_OK if all matched, STAT_ERR if any did not,
-; or STAT_NONE if the user left early.
+; Run the steps that the RUN_STEPS macro describes. Returns A = STAT_OK if all answers
+; are as known, STAT_ERR if any is not, or STAT_NONE if the user left early.
 .proc run_steps
     ldx #(STEP_MAX - 1)
     lda #0
@@ -55,12 +54,15 @@ step_results:   .res STEP_MAX   ; 0 = no answer, STEP_YES, STEP_NO
     jsr restore_safe_state
     jsr draw_results
     jsr wait_answer
-    ldx step_count
+    ldx #0
 @check:
-    lda step_results-1,x
-    cmp #STEP_YES
+    lsr step_known
+    lda #STEP_YES
+    adc #0                      ; STEP_NO if the bit was set
+    cmp step_results,x
     bne @failed
-    dex
+    inx
+    cpx step_count
     bne @check
     lda #STAT_OK
     rts
@@ -107,9 +109,6 @@ step_results:   .res STEP_MAX   ; 0 = no answer, STEP_YES, STEP_NO
 
 .proc draw_card
     jsr clear_screen
-    lda step_first
-    clc
-    adc step_index
     jsr set_card_ptr
     lda #3
     jsr print_card
@@ -148,9 +147,6 @@ step_results:   .res STEP_MAX   ; 0 = no answer, STEP_YES, STEP_NO
 @yes:
     PUTS_ADDR str_step_yes
 @title:
-    lda step_first
-    clc
-    adc step_index
     jsr set_card_ptr
     ldy #0
 @char:
@@ -169,12 +165,20 @@ step_results:   .res STEP_MAX   ; 0 = no answer, STEP_YES, STEP_NO
     jmp ppu_on
 .endproc
 
-; Point ptr_lo/ptr_hi at card A.
+; Point ptr_lo/ptr_hi at the card of the current step.
 .proc set_card_ptr
-    tax
-    lda card_lo,x
+    lda step_cards
     sta ptr_lo
-    lda card_hi,x
+    lda step_cards+1
+    sta ptr_hi
+    lda step_index
+    asl a
+    tay
+    lda (ptr_lo),y
+    tax
+    iny
+    lda (ptr_lo),y
+    stx ptr_lo
     sta ptr_hi
     rts
 .endproc
@@ -214,100 +218,3 @@ str_step_menu:    .asciiz "B     : MENU"
 str_step_results: .asciiz "RESULTS"
 str_step_yes:     .asciiz "YES "
 str_step_no:      .asciiz "NO  "
-
-.define CARDS card_g0, card_g1, card_g2, card_g3, card_s0, card_s1, card_s2, card_s3, card_s4, card_s5, card_a0, card_a1, card_a2, card_a3
-card_lo: .lobytes CARDS
-card_hi: .hibytes CARDS
-
-; Card text: at most 28 characters a line and 16 lines; titles at most 24.
-card_g0:
-    .byte "5.1 RGB555 COLORS", CARD_NL, CARD_NL
-    .byte "3 SQUARES, LEFT TO RIGHT:", CARD_NL
-    .byte " BLUE, GREEN, RED", CARD_NL, CARD_NL
-    .byte "THE TEXT MAY CHANGE COLOR.", 0
-card_g1:
-    .byte "5.2 4BPP SPRITES IN RAM", CARD_NL
-    .byte CARD_NL
-    .byte "15 SEPARATE BARS ON BLACK.", CARD_NL
-    .byte "THE MIDDLE BAR IS WHITE.", CARD_NL
-    .byte "BOTH SIDES MIRROR EACH", CARD_NL
-    .byte "OTHER. CENTER TO EDGE:", CARD_NL
-    .byte " ORANGE, BLUE, GREEN,", CARD_NL
-    .byte " MAGENTA, CYAN, RED,", CARD_NL
-    .byte " YELLOW", 0
-card_g2:
-    .byte "5.3 4BPP BACKGROUND", CARD_NL
-    .byte CARD_NL
-    .byte "THE COLORS OF 5.2, AS WIDE", CARD_NL
-    .byte "STRIPES THAT TOUCH.", CARD_NL
-    .byte "BOTH SIDES OF THE WHITE ONE", CARD_NL
-    .byte "MIRROR EACH OTHER.", CARD_NL
-    .byte CARD_NL
-    .byte "BELOW THEM: 2 ROWS OF BLUE F", CARD_NL
-    .byte "ON YELLOW, IN WHITE FRAMES", 0
-card_g3:
-    .byte "5.4 8BPP BACKGROUND", CARD_NL
-    .byte CARD_NL
-    .byte "WHITE SCREEN.", CARD_NL
-    .byte "IN THE MIDDLE: A WIDE BLACK", CARD_NL
-    .byte "LETTER F ON A BOX THAT FADES", CARD_NL
-    .byte "FROM RED TO YELLOW", 0
-card_s0:
-    .byte "6.1 STANDARD SPRITES", CARD_NL, CARD_NL
-    .byte "2 ROWS OF 8 SMALL SQUARES", CARD_NL
-    .byte "WITH A BORDER.", CARD_NL
-    .byte "INSIDE, LEFT TO RIGHT:", CARD_NL
-    .byte " BLACK, RED, BLUE, MAGENTA,", CARD_NL
-    .byte " THEN THE SAME AGAIN", 0
-card_s1:
-    .byte "6.2 8X8 4BPP SPRITES", CARD_NL
-    .byte CARD_NL
-    .byte "DARK BLUE SCREEN. ROWS OF", CARD_NL
-    .byte "1, 2, 4, 8 AND 16 STAIRS:", CARD_NL
-    .byte " #", CARD_NL
-    .byte " ##", CARD_NL
-    .byte " ###", CARD_NL
-    .byte " ####", CARD_NL
-    .byte "COLORS: WHITE, YELLOW, CYAN,", CARD_NL
-    .byte "GREEN, WHITE", CARD_NL
-    .byte CARD_NL
-    .byte "THE A6PLUS SHOWS CASTLE", CARD_NL
-    .byte "WALLS: SEE DOCS/SPRITES.MD", 0
-card_s2:
-    .byte "6.3 8X8 8BPP SPRITES", CARD_NL
-    .byte CARD_NL
-    .byte "PURPLE SCREEN.", CARD_NL
-    .byte "AS 6.2, BUT ALL CYAN", 0
-card_s3:
-    .byte "6.4 16X16 8BPP SPRITES", CARD_NL
-    .byte CARD_NL
-    .byte "DARK GREEN SCREEN.", CARD_NL
-    .byte "AS 6.2, BUT TWICE AS LARGE", CARD_NL
-    .byte "AND ALL WHITE", 0
-card_s4:
-    .byte "6.5 16X16 4BPP SPRITES", CARD_NL
-    .byte CARD_NL
-    .byte "TEAL SCREEN.", CARD_NL
-    .byte "AS 6.2, BUT TWICE AS LARGE", 0
-card_s5:
-    .byte "6.6 VT03 WIDE SPRITES", CARD_NL, CARD_NL
-    .byte "1 ROW OF 7 BORDERED SHAPES,", CARD_NL
-    .byte "TWICE AS WIDE AS IN 6.1.", CARD_NL, CARD_NL
-    .byte "SMALL SQUARES: NO WIDE MODE", 0
-card_a0:
-    .byte "7.1 APU1 TONE", CARD_NL, CARD_NL
-    .byte "DO YOU HEAR A STEADY, LOW", CARD_NL
-    .byte "TONE NOW?", 0
-card_a1:
-    .byte "7.2 APU1 WITH $201E=$10", CARD_NL, CARD_NL
-    .byte "THE SAME LOW TONE?", CARD_NL, CARD_NL
-    .byte "SILENCE: THE STOCK LAUNCHER", CARD_NL
-    .byte "SETTING MUTES THE APU", 0
-card_a2:
-    .byte "7.3 APU2 SQUARE 1, $4020", CARD_NL, CARD_NL
-    .byte "A HIGHER TONE THAN IN 7.1?", CARD_NL, CARD_NL
-    .byte "SILENCE: APU2 NOT AUDIBLE", 0
-card_a3:
-    .byte "7.4 APU2 SQUARE 2, $4024", CARD_NL, CARD_NL
-    .byte "THE HIGHEST TONE?", CARD_NL, CARD_NL
-    .byte "SILENCE: APU2 NOT AUDIBLE", 0

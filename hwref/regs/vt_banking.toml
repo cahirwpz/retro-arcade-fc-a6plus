@@ -47,7 +47,7 @@ access = "W"
 evidence = "observed"
 proof = ["R27"]
 desc = "MMC3 $8000 image: CHR/PRG swap, CHR-RAM, pointer (R3, R13, R14)"
-note = "Forwarded from MMC3 $8000 when VT_PRG_CTRL bit 3 = 0."
+note = "Forwarded from MMC3 $8000 when VT_PRG_CTRL bit 3 = 0, except VT_BANK_CHRRAM, which keeps its value (R27)."
 fields = [
   { mask = 0b1000_0000, name = "VT_BANK_VDEC", desc = "COMR7: swap CHR $0000 and $1000 halves", evidence = "emulator", proof = ["R14"] },
   { mask = 0b0100_0000, name = "VT_BANK_PDEC", desc = "COMR6: swap the $8000 and $C000 PRG slots", evidence = "emulator", proof = ["R14"] },

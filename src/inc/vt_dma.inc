@@ -10,7 +10,7 @@ __VT_DMA_INC__ = 1
 ; --- Registers ---
 VT_DMA_SRC_LO = $4024 ; VT36x DMA source low byte (write after $4034, which reloads it; R1, R14)
 VT_DMA_CTRL   = $4034 ; VT02+/VT36x DMA target (b0), length (b3-1), source b7-4 (dump, R1, R3, R13, R14)
-VT_DMA_EXT    = $412D ; VT36x DMA extension control ($03 R19-R21, $02 R16, $00 off; $00 zeroes $4024 in R14)
+VT_DMA_EXT    = $412D ; VT36x DMA extension control ($03 R19-R21, $02 R16, $00 off)
 VT_SPR_DMA_HI = $4201 ; 512-byte OAM DMA page (R1, R14), but copied nothing in R27; VT389 source high byte (R21)
 
 ; --- VT_DMA_CTRL ($4034) ---
@@ -30,7 +30,8 @@ VT_DMA_SRC_MASK = %11110000 ; bits 7-4: source address bits 7-4 (bank_3f, R1, R1
 
 ; --- VT_DMA_EXT ($412D) ---
 ; R19-R21 set $03 for VRAM and OAM DMA. R16 and R18 set $02 for VRAM DMA only.
-; VRAM DMA data read back with $00 and $02, but not with $01 and $03 (R27).
+; With b1 = 0, DMA starts at source low byte 0 and ignores $4024 (R27; $00 in R14).
+; With b0 = 1, DMA from $6000 reads something else than WRAM; internal RAM works (R27).
 VT_DMA_EXT_VRAM = $02 ; written by bank_3f before $4034/$4024 VRAM DMA
 VT_DMA_EXT_GAME = $03 ; set once for VRAM and OAM DMA (R19-R21)
 VT_DMA_EXT_OFF  = $00 ; written by the stock menu before a game launch

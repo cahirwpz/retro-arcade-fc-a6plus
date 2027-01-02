@@ -18,7 +18,7 @@ VT369 maps PPU memory into CPU space so normal indexed stores update it directly
 VT DMA extends `OAMDMA` to copy 16–256 bytes from any CPU address, including unaligned offsets.
 In `VT_DMA_VRAM` mode, bytes stream into `PPUDATA` from `PPUADDR`, stepping by 1 or 32 (`PPUCTRL`).
 
-1. Set `VT_DMA_EXT` to `VT_DMA_EXT_VRAM`.
+1. Set `VT_DMA_EXT` to `VT_DMA_EXT_VRAM`; `$00` ignores `VT_DMA_SRC_LO` ([R27]).
 2. Write the target `PPUADDR` and desired `PPUCTRL` increment.
 3. Write `VT_DMA_CTRL` with target mode, transfer length and source bits 7–4.
 4. Write `VT_DMA_SRC_LO` **after** `VT_DMA_CTRL`, because `VT_DMA_CTRL` reloads source bits 7–4.
@@ -66,8 +66,8 @@ DMA to `$3C00` needs no workaround ([R27]), nor does `$3E00` in reference dumps 
 - PPU `$3F00` and `OAMDATA` reads do not return what was written ([R27]); keep RAM copies.
 - VRAM DMA of 16–256 bytes works, also unaligned, across pages and in steps of 32 ([R27]).
   `VT_DMA_LEN_2`, `VT_DMA_LEN_4` and `VT_DMA_LEN_8` copy 256 bytes.
-- VRAM DMA data did not read back with `VT_DMA_EXT` `$01` or `VT_DMA_EXT_GAME` ([R27]).
-  Yet other dumps ([R19]–[R21]) use `VT_DMA_EXT_GAME`, so the cause is [open](todo.md).
+- With `VT_DMA_EXT_GAME`, as other dumps set ([R19]–[R21]), VRAM DMA copies `VT_RAM` but not `VT_WRAM` ([R27]).
+  What it reads at `VT_WRAM`, and whether PRG ROM works, is [open](todo.md).
 - OAM DMA lengths, `VT_WIN_OAM` and the NTSC palette quirk are [open](todo.md).
 - Legacy VT03 second-APU ports (`$4020–$4035`) overlap `VT_DMA_SRC_LO` and `VT_DMA_CTRL`; keep them untouched during DMA.
 

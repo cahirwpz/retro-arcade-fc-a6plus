@@ -42,12 +42,13 @@ fields = [
 [reg.VT_DMA_EXT]
 addr = 0x412D
 access = "W"
-evidence = "dump"
-proof = ["R16", "R19", "R20", "R21"]
-desc = "VT36x DMA extension control ($03 R19-R21, $02 R16, $00 off; $00 zeroes $4024 in R14)"
+evidence = "observed"
+proof = ["R16", "R19", "R20", "R21", "R27"]
+desc = "VT36x DMA extension control ($03 R19-R21, $02 R16, $00 off)"
 note = [
   "R19-R21 set $03 for VRAM and OAM DMA. R16 and R18 set $02 for VRAM DMA only.",
-  "VRAM DMA data read back with $00 and $02, but not with $01 and $03 (R27).",
+  "With b1 = 0, DMA starts at source low byte 0 and ignores $4024 (R27; $00 in R14).",
+  "With b0 = 1, DMA from $6000 reads something else than WRAM; internal RAM works (R27).",
 ]
 fields = [
   { mask = 0xFF, format = "hex8", values = [

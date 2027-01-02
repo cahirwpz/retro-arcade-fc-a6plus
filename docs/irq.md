@@ -15,6 +15,7 @@ Use the OneBus scanline IRQ registers (`VT_IRQ_*`), as firmware does ([R16]), ra
 
 Unlike on MMC3, the counter does not restart by itself (`observed`, [R27]).
 If a handler writes only `VT_IRQ_DISABLE` and `VT_IRQ_ENABLE`, every following line interrupts.
+Adding `VT_IRQ_RELOAD` before them does not help; which writes do is [open](todo.md).
 
 ```asm
 ; Arm a split after 64 scanlines (N = 63) during VBlank
@@ -39,16 +40,15 @@ irq_handler:
 `VT_PRG_IRQ_HSYNC` (bit 7 of `VT_PRG_CTRL`) picks what clocks the counter (`dump`, [R16], [R19]):
 
 - **A12 clocking (`VT_PRG_IRQ_HSYNC = 0`, default):** Clocks on rising PPU A12 (`$1000`) edges, like [MMC3 IRQs].
-  It needs active 2bpp rendering with BG and sprites in opposite pattern tables.
-  `8×16` sprites, `PPUADDR` writes or extended tile modes can skip or add clocks.
+  Unlike on the NES, BG and sprites may share a pattern table (`observed`, [R27]).
+  Effects of `8×16` sprites, `PPUADDR` writes and extended tile modes are untested.
 - **HSYNC clocking (`VT_PRG_IRQ_HSYNC = 1`, VT/OneBus mode):** Clocks directly from internal horizontal sync once per scanline.
-  It avoids A12 pitfalls and works cleanly with 4bpp/8bpp extended [video](video.md) modes and arbitrary sprite layouts.
+  Extended [video](video.md) modes should not disturb it (`unconfirmed`).
 
 ## Caveats
 
 - Do not assume NES [MMC3 IRQs] edge cases ([R10]) match VT369 silicon.
 - Both clock sources gave equal counts, about 239 per frame, and none with rendering off ([R27]).
-  Whether HSYNC works with BG and sprites in one pattern table is [open](todo.md).
 - `VT_CPU_EXT2421` does not delay IRQs ([R27]), unlike in NintendulatorNRS ([R14]).
 
 [MMC3 IRQs]: https://www.nesdev.org/wiki/MMC3#IRQ_Specifics "NESdev Wiki: MMC3 IRQ specifics"

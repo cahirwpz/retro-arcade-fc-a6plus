@@ -30,7 +30,7 @@ VT_BASE_HI      = $4161 ; VT368/369 additive 8 KiB outer bank hi, b3-0 only in R
 ; Forwarded from MMC3 $8000 when VT_PRG_CTRL bit 3 = 0.
 VT_BANK_VDEC     = %10000000 ; COMR7: swap CHR $0000 and $1000 halves
 VT_BANK_PDEC     = %01000000 ; COMR6: swap the $8000 and $C000 PRG slots
-VT_BANK_CHRRAM   = %00100000 ; PPU $0000 reads and writes RAM; not seen in NTRAM $3000 (R27), unlike R3, R13
+VT_BANK_CHRRAM   = %00100000 ; RAM instead of ROM at PPU $0000-$1FFF, 8 KiB; not NTRAM (R27), unlike R3, R13
 VT_BANK_PTR_MASK = %00000111 ; register that MMC3 $8001 writes go to
 
 ; --- VT_MIRROR ($4106) ---
@@ -51,7 +51,7 @@ VT_PRG_XRWB      = %00001000 ; bit 3: 0=MMC3 write fwd on, 1=XRWB writes (set in
 VT_PRG_TRISTATE  = %00010000 ; bit 4: tri-state external bus
 VT_PRG_RS232_EN  = %00100000 ; bit 5: legacy RS232 enable
 VT_PRG_PQ2EN     = %01000000 ; bit 6: enable $4109 (PQ2) register
-VT_PRG_IRQ_HSYNC = %10000000 ; bit 7: scanline IRQ clock (0=A12, 1=HSYNC); same count in R27
+VT_PRG_IRQ_HSYNC = %10000000 ; bit 7: scanline IRQ clock (0=A12, 1=HSYNC); same counts in R27, even with one pattern table
 
 ; --- VT_MAPPER_CTRL ($411D) ---
 VT_MAPPER_CHRRAM = %00000100 ; bit 2: CHR-RAM instead of CHR-ROM; hangs the A6Plus when set from flash code (R27)

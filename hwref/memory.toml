@@ -203,7 +203,7 @@ kind = "rom"
 desc = "pattern tables, planes 0-1 in all modes"
 evidence = "observed"
 proof = ["R27"]
-note = "2bpp"
+note = "2bpp; RAM with VT_BANK_CHRRAM"
 
 [region.PATTERN_0]
 bus = "ppu"

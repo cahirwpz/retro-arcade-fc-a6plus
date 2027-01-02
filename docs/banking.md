@@ -52,9 +52,10 @@ def chr_flash_addr(ppu_addr, inner_1k):  # inner_1k from VT_CHR_BANK0..5
 - **Separate CHR ROM:** Write `$00` to `VT_CHR_OUTER` and `$24` to `VT_CHR_MASK` for 32+32 KiB.
   Here `$24` selects a 32 KiB window (`VT_CHR_32K`) starting at 1 KiB bank `$20`.
 - **Unified ROM (zero CHR):** Leave CHR size at 0 to fetch tiles from PRG bank 0.
-- **CHR-RAM:** With `VT_BANK_CHRRAM` set in `VT_BANK_MODE`, PPU `$0000` holds data written through `PPUDATA` (`observed`, [R27]).
-  Its size and whether the PPU draws from it are [open](todo.md).
-  Otherwise tiles live in flash; NTRAM can hold 4bpp [sprites](sprites.md).
+- **CHR-RAM:** `VT_BANK_CHRRAM` in `VT_BANK_MODE` puts 8 KiB of RAM at `PPU_PATTERN` (`observed`, [R27]).
+  Write it through `PPUDATA`; it is not nametable RAM.
+  Whether the PPU draws from it is [open](todo.md).
+- **NTRAM tiles:** Nametable RAM can hold 4bpp [sprites](sprites.md).
 - **Extended tile modes:** Packed 4bpp/8bpp modes use `VT_TILE_BASE0–3` instead; see [video](video.md).
 
 ## `$6000` WRAM and ROM slot

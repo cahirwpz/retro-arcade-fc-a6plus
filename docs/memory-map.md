@@ -41,7 +41,7 @@ $5800-$59FF   +----------------------------------+
               | 512 B    VT_WIN_OAM              | Window -> 512 B OAM (unverified, R14)
 $5A00-$5FFF   |  :: unmapped (1.5 KiB) ::        |
 $6000-$7FFF   +----------------------------------+
-              |  8 KiB   VT_WRAM                 | 8 KiB SRAM, or banked flash (VT_BANK6000)
+              |  8 KiB   VT_WRAM                 | 8 KiB SRAM (also CHR-RAM), or banked flash
               |                                  |
 $8000-$FFFF   +----------------------------------+
               |                                  |

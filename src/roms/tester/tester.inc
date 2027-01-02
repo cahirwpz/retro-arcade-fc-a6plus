@@ -43,6 +43,7 @@ BANK_CHR_8BPP = 2
 BANK_CHR_SPR  = 3
 BANK_PRG0     = 4               ; "BNK4" signature
 BANK_PRG1     = 5               ; "BNK5" signature
+CHR_SIG_OFFSET = $10            ; each 1 KiB of both PRG banks holds its number here
 
 ; Custom 2bpp pattern tile indices in CHR0 ($0600-$065F; 4bpp copies at $0C00)
 TILE_SOLID0  = $60              ; solid color 0
@@ -84,19 +85,33 @@ STAIR_LIGHT  = 8
 ; Zero page (defined in main.s)
 .globalzp sel_idx, nmi_tick, sub_mode, aux_flag
 .globalzp cnt_lo, cnt_hi, spu_ctrl_idx, spu_411e_idx
+.globalzp irq_vec               ; IRQ handler; restore_safe_state resets it
 
 ; Shared BSS (defined in main.s)
 .global test_status
 
 ; Main menu & state helpers (main.s)
 .global restore_safe_state, load_std_palette, load_split_palette, clear_oam_buf
-.global print_hex16, print_pass_fail, wait_b_or_a
+.global print_hex16, print_pass_fail, wait_b_or_a, irq_ignore
 
-; Diagnostic tests 1-4 (have both auto-run probe and interactive screen)
+; Automatic tests (have both auto-run probe and interactive screen)
 .global probe_mirrors, run_test_mirrors
 .global probe_cpu, run_test_cpu
 .global probe_alu, run_test_alu
 .global probe_dma, run_test_dma
+.global probe_banks, run_test_banks
+.global probe_dmalen, run_test_dmalen
+.global probe_dmadst, run_test_dmadst
+.global probe_irq, run_test_irq
+
+; Pseudo-random RAM pattern (test_banks.s, prng.s)
+.global fill_pattern, check_pattern, seed_pattern, prng
+
+; Shared DMA helpers (test_dmalen.s)
+.global set_ppu_addr, start_dma, stop_dma
+
+; Result pages (checks.s)
+.global checks_status, draw_checks, chk_title, chk_table
 
 ; Shared extended-video setup (test_gfx.s)
 .global set_ext_bg
@@ -118,6 +133,9 @@ STEP_NO      = 2
 .global run_test_spu_math
 .global run_test_pad
 
+; Probes that may freeze the console
+.global run_test_freeze
+
 ; Run COUNT steps from card FIRST. SHOW gets the step number (0-based) in A.
 ; SOUND = 1 plays over the card instead of replacing it. Returns a status in A.
 .macro RUN_STEPS first, count, show, sound
@@ -138,4 +156,77 @@ STEP_NO      = 2
     PRINT_STR row, col, label
     SET_PTR buf
     jsr print_4raw
+.endmacro
+
+; Copy code to RAM_STUB, for probes that switch the flash away.
+.macro COPY_STUB first, last
+    .local copy
+    ldx #0
+copy:
+    lda first,x
+    sta RAM_STUB,x
+    inx
+    cpx #(last - first)
+    bne copy
+.endmacro
+
+; Rows of a result table, which ends with .byte CHECKS_END. CHECK compares, SHOW only
+; prints, and NOTE is a line of text. Labels have up to 16 characters. One index
+; serves the result and the expected bytes, as the address is ROW_EXPECTED too low.
+CHECKS_END   = $FF
+ROW_END      = 0                ; ROW_EXPECTED + number of result bytes (0-4)
+ROW_COMPARE  = 1                ; nonzero in CHECK rows
+ROW_RESULT   = 2                ; result address - ROW_EXPECTED
+ROW_EXPECTED = 4                ; 4 bytes
+ROW_LABEL    = 8                ; ends with a 0 byte
+
+.macro CHECK label, result, expected
+    .local first, last
+    .byte ROW_EXPECTED + last - first, 1
+    .addr result - ROW_EXPECTED
+first:
+    .byte expected
+last:
+    .res 4 - (last - first)
+    .asciiz label
+.endmacro
+
+.macro SHOW label, result, count
+    .byte ROW_EXPECTED + count, 0
+    .addr result - ROW_EXPECTED
+    .res 4
+    .asciiz label
+.endmacro
+
+.macro NOTE text
+    .byte ROW_EXPECTED, 0
+    .res 6
+    .asciiz text
+.endmacro
+
+; Compare a table and store the badge at menu position INDEX.
+.macro CHECKS_STATUS table, index
+    lda #<table
+    sta chk_table
+    lda #>table
+    sta chk_table+1
+    jsr checks_status
+    sta test_status + index
+.endmacro
+
+; Body of an automatic test: run PROBE, which ends with CHECKS_STATUS, and draw the
+; table. A runs it again.
+.macro CHECKS_SCREEN probe, title
+    .local rerun
+rerun:
+    jsr ppu_off
+    jsr probe
+    lda #<title
+    sta chk_title
+    lda #>title
+    sta chk_title+1
+    jsr draw_checks
+    jsr wait_b_or_a
+    bne rerun
+    rts
 .endmacro

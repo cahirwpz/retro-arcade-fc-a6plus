@@ -34,9 +34,10 @@ The [stock loader](../docs/boards/a6plus/sd-card.md#running-homebrew) reads neit
   Press `START` to blank the LCD (`PPUMASK=$00`) and dump verified 8 MiB
   `/FLASH.BIN`.
 - **`tester/`:** Four joypad-driven VT369 feature testers, one for each section of [todo](../docs/todo.md).
-  They share all code except their tests. Test numbers are unique across the ROMs.
+  They share all code except tests, whose numbers are unique across the ROMs.
 
-  - **`build/cpu.nes`, tests 1–4:** NTRAM and CGRAM windows, `VT_CPU_CTRL`, `VT_BANK6000`, `VT_REGION_STAT`, mul/div math and bulk DMA.
+  - **`build/cpu.nes`, tests 1–4 and 11–15:** CPU, math, memory windows, banking, DMA, IRQs.
+    Test 15 may hang.
   - **`build/video.nes`, tests 5–6:** [Extended video](../docs/video.md) and sprites.
   - **`build/spu.nes`, tests 7–9:** APU2, SPU boot and the behavior the [SPU ROM](../docs/spu-rom.md) relies on.
   - **`build/hw.nes`, test 10:** Records which code each printed button sends.
@@ -71,11 +72,11 @@ NintendulatorNRS (R14) runs the testers on its VT369 model:
 nintendulator build/cpu.nes
 ```
 
-It draws tester pictures 5.2, 6.4 and 6.5 wrong; judge them on the console.
+It gets tests 12–14 and pictures 5.2, 6.4 and 6.5 wrong.
 It runs legacy-header ROMs, such as the dumper, as a plain NES.
 Assign the controller keys in its Input menu first.
 
-Then flash `build/card.img` to a spare card.
+Flash `build/card.img` to a spare card.
 Live VT369 hardware verified FAT16 `/GAMES` boot, mask ROM dumping and
 8 MiB SPI NOR dumping.
 The LCD stays solid while `PPUMASK=$00` avoids SD write DMA bus contention.

@@ -1,15 +1,18 @@
-; Test 2: $4119 region flags, $411C CPU5M speed, and $4112/$411C b6 $6000 ROM.
+; Test 2: $4119 region flags, $411C CPU5M speed, and $6000 ROM by $4112 and $411C b6
+; for each pair of $411C b5 and $410B b3.
 
 .include "tester.inc"
+
+ROM_MODES    = 4                ; ways to enable the $6000 ROM window
 
 .segment "BSS"
 cpu_region:     .res 1          ; VT_REGION_STAT ($4119)
 cpu_cnt_1x:     .res 2          ; 1-frame loop count at $411C=$21
 cpu_cnt_5m:     .res 2          ; 1-frame loop count at $411C=$A1
-cpu_ratio:      .res 1          ; integer floor(5m / 1x)
+cpu_ratio:      .res 1          ; 5m / 1x, rounded
 cpu_wram_pre:   .res 4          ; WRAM $6000 readback before $411C b6
-cpu_rom_b04:    .res 4          ; $6000 readback with $4112=$04, $411C=$61
-cpu_rom_b05:    .res 4          ; $6000 readback with $4112=$05, $411C=$61
+cpu_rom:        .res 16         ; $6000 readback with $4112=$04 in each mode
+cpu_mode:       .res 1          ; index into rom_mode_ctrl and rom_mode_prg
 cpu_wram_post:  .res 4          ; WRAM $6000 readback after restoring $21
 cpu_wram_save:  .res 4          ; saved original WRAM bytes
 cpu_5m_ok:      .res 1
@@ -42,17 +45,7 @@ cpu_6000_ok:    .res 1
     lda #VT_CPU_NES             ; restore 1.79 MHz immediately
     sta VT_CPU_CTRL
 
-    ; Compute rough integer ratio = cpu_cnt_5m / cpu_cnt_1x (capped at 9).
-    jsr compute_speed_ratio
-    lda cpu_ratio
-    cmp #2
-    bcc @no_5m
-    lda #1
-    jmp @set_5m
-@no_5m:
-    lda #0
-@set_5m:
-    sta cpu_5m_ok
+    jsr check_speedup
 
     ; --- 2C: $6000 WRAM vs ROM bank ($4112 + $411C bit 6) ---
     ; Ensure MMC3 WRAM is enabled and writable ($A001 = $80).
@@ -86,27 +79,40 @@ cpu_6000_ok:    .res 1
     cpx #(bank6000_stub_end - bank6000_stub)
     bne @cp_stub
 
-    ; Probe $4112 = $04 (PRG bank 4: "BNK4")
+    ; Map banks 4 and 5 in each mode. The window exists if one mode shows both.
+    lda #0
+    sta cpu_6000_ok
+    sta cpu_mode
+@mode:
     lda #BANK_PRG0
-    jsr RAM_STUB
+    jsr read_bank6000
+    lda cpu_mode
+    asl a
+    asl a
+    tay
     ldx #0
-@cp_b04:
+@copy:
     lda RAM_STUB+$40,x
-    sta cpu_rom_b04,x
+    sta cpu_rom,y
+    iny
     inx
     cpx #4
-    bne @cp_b04
-
-    ; Probe $4112 = $05 (PRG bank 5: "BNK5")
+    bne @copy
+    ldx #(sig_b04 - sig_b04)
+    jsr match_signature
+    bne @next_mode
     lda #BANK_PRG1
-    jsr RAM_STUB
-    ldx #0
-@cp_b05:
-    lda RAM_STUB+$40,x
-    sta cpu_rom_b05,x
-    inx
-    cpx #4
-    bne @cp_b05
+    jsr read_bank6000
+    ldx #(sig_b05 - sig_b04)
+    jsr match_signature
+    bne @next_mode
+    lda #1
+    sta cpu_6000_ok
+@next_mode:
+    inc cpu_mode
+    lda cpu_mode
+    cmp #ROM_MODES
+    bne @mode
 
     ; Verify WRAM is back and restore original bytes.
     ldx #0
@@ -119,25 +125,7 @@ cpu_6000_ok:    .res 1
     cpx #4
     bne @rd_post
 
-    ; Mark $6000 ROM switch OK only if both banks returned their own signature.
-    lda #0
-    sta cpu_6000_ok
-    ldx #0
-@chk_6k:
-    lda cpu_rom_b04,x
-    cmp sig_b04,x
-    bne @status
-    lda cpu_rom_b05,x
-    cmp sig_b05,x
-    bne @status
-    inx
-    cpx #4
-    bne @chk_6k
-    lda #1
-    sta cpu_6000_ok
-
-    ; Missing $6000 ROM is a finding, not an error: only R1 and R14 describe it.
-@status:
+    ; Missing $6000 ROM is a finding, not an error: only dumps use it (R19-R22).
     lda cpu_5m_ok
     beq @err
     lda #STAT_OK
@@ -174,18 +162,24 @@ cpu_6000_ok:    .res 1
     rts
 .endproc
 
-; Repeated-subtraction floor(cpu_cnt_5m / cpu_cnt_1x), capped at 9.
-.proc compute_speed_ratio
+; Set cpu_ratio, and cpu_5m_ok if 5m / 1x is at least 2.75 and below 3.25 (R27: 3.00).
+.proc check_speedup
     lda #0
     sta cpu_ratio
-    lda cpu_cnt_1x+0
-    ora cpu_cnt_1x+1
-    beq @done
-    lda cpu_cnt_5m+0
-    sta tmp0
+    sta cpu_5m_ok
     lda cpu_cnt_5m+1
     sta tmp1
-@sub:
+    lda cpu_cnt_5m+0
+    asl a
+    rol tmp1
+    asl a
+    rol tmp1
+    sta tmp0
+    ldx #$FF                    ; X = floor(4 * 5m / 1x), at most 36
+@divide:
+    inx
+    cpx #36
+    beq @divided
     sec
     lda tmp0
     sbc cpu_cnt_1x+0
@@ -193,21 +187,56 @@ cpu_6000_ok:    .res 1
     lda tmp1
     sbc cpu_cnt_1x+1
     sta tmp1
-    bcc @done
-    inc cpu_ratio
-    lda cpu_ratio
-    cmp #9
-    bcc @sub
+    bcs @divide
+@divided:
+    cpx #11
+    bcc @round
+    cpx #13
+    bcs @round
+    inc cpu_5m_ok
+@round:
+    inx
+    inx
+    txa
+    lsr a
+    lsr a
+    sta cpu_ratio
+    rts
+.endproc
+
+; Read 4 bytes at $6000 with bank A in mode cpu_mode, into RAM_STUB+$40.
+.proc read_bank6000
+    ldx cpu_mode
+    ldy rom_mode_ctrl,x
+    sty tmp0
+    ldy rom_mode_prg,x
+    sty tmp1
+    jmp RAM_STUB
+.endproc
+
+; Compare RAM_STUB+$40 with the signature at sig_b04 + X. Z is set if equal.
+.proc match_signature
+    ldy #0
+@loop:
+    lda RAM_STUB+$40,y
+    cmp sig_b04,x
+    bne @done
+    inx
+    iny
+    cpy #4
+    bne @loop
 @done:
     rts
 .endproc
 
 ; Relocatable stub copied to RAM_STUB ($0400).
-; Input: A = bank number for VT_BANK6000 ($4112).
-; Reads 4 bytes from $6000-$6003 into RAM_STUB+$40..$43, restores $411C=$21.
+; Input: A = VT_BANK6000, tmp0 = VT_CPU_CTRL, tmp1 = VT_PRG_CTRL.
+; Reads 4 bytes from $6000-$6003 into RAM_STUB+$40..$43, restores $411C=$21, $410B=$03.
 bank6000_stub:
     sta VT_BANK6000
-    lda #(VT_CPU_NES | VT_CPU_ROM6000) ; $61
+    lda tmp1
+    sta VT_PRG_CTRL
+    lda tmp0
     sta VT_CPU_CTRL
     ldx #0
 @rd:
@@ -218,6 +247,8 @@ bank6000_stub:
     bne @rd
     lda #VT_CPU_NES             ; $21
     sta VT_CPU_CTRL
+    lda #VT_PRG_64K
+    sta VT_PRG_CTRL
     rts
 bank6000_stub_end:
 
@@ -288,11 +319,13 @@ bank6000_stub_end:
 @absent:
     PUTS_ADDR str_6k_no
 @bytes:
-    PRINT_HEX4_AT 16, 3, str_wpre, cpu_wram_pre
-    PRINT_HEX4_AT 17, 3, str_b04, cpu_rom_b04
-    PRINT_HEX4_AT 18, 3, str_b05, cpu_rom_b05
-    PRINT_HEX4_AT 19, 3, str_wpst, cpu_wram_post
-    PRINT_STR 20, 3, str_sig_hint
+    PRINT_HEX4_AT 15, 3, str_wpre, cpu_wram_pre
+    PRINT_HEX4_AT 16, 3, str_m61_03, cpu_rom+0
+    PRINT_HEX4_AT 17, 3, str_m61_0b, cpu_rom+4
+    PRINT_HEX4_AT 18, 3, str_m41_03, cpu_rom+8
+    PRINT_HEX4_AT 19, 3, str_m41_0b, cpu_rom+12
+    PRINT_HEX4_AT 20, 3, str_wpst, cpu_wram_post
+    PRINT_STR 21, 3, str_sig_hint
 
     PRINT_STR 23, 2, str_cpu_rule
     PRINT_STR 24, 2, str_cpu_keys
@@ -303,6 +336,12 @@ bank6000_stub_end:
 sig_wram:      .byte "WRAM"
 sig_b04:       .byte "BNK4"          ; PRG0_SIG in main.s
 sig_b05:       .byte "BNK5"          ; PRG1_SIG in main.s
+
+; VT_CPU_CTRL ($411C) and VT_PRG_CTRL ($410B) of each $6000 ROM mode: all pairs of
+; VT_CPU_EXT2421 and VT_PRG_XRWB. Games use the last one (R19-R22).
+rom_mode_ctrl: .byte $61, $61, $41, $41
+rom_mode_prg:  .byte VT_PRG_64K, VT_PRG_64K | VT_PRG_XRWB
+               .byte VT_PRG_64K, VT_PRG_64K | VT_PRG_XRWB
 
 str_cpu_title: .asciiz "TEST 2: CPU 5M/$6000/$4119"
 str_cpu_rule:  .asciiz "----------------------------"
@@ -319,8 +358,10 @@ str_6k_hdr:    .asciiz "$6000 ROM ($4112): "
 str_6k_yes:    .asciiz "PRESENT"
 str_6k_no:     .asciiz "ABSENT"
 str_wpre:      .asciiz "WRAM PRE : "
-str_b04:       .asciiz "BANK $04 : "
-str_b05:       .asciiz "BANK $05 : "
+str_m61_03:    .asciiz "$61 $03  : "
+str_m61_0b:    .asciiz "$61 $0B  : "
+str_m41_03:    .asciiz "$41 $03  : "
+str_m41_0b:    .asciiz "$41 $0B  : "
 str_wpst:      .asciiz "WRAM POST: "
-str_sig_hint:  .asciiz "(WRAM=5752414D BNK4=424E4B34)"
+str_sig_hint:  .asciiz "(RAM=57524.. ROM=424E4B34)"
 str_cpu_keys:  .asciiz "A:RE-RUN   B:MENU"

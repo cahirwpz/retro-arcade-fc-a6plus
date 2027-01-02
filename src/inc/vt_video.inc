@@ -28,7 +28,7 @@ VT_TILE_BASE1   = $2021 ; VT369 BG tile base high (bank_7f, R1, R14)
 VT_TILE_BASE2   = $2022 ; VT369 sprite tile base low, 8 KiB units (R1, R14, R19-R21)
 VT_TILE_BASE3   = $2023 ; VT369 sprite tile base high (R1, R14, R19-R21)
 VT_PPU_2024     = $2024 ; extended PPU control 2024 ($00/$01, b1; R19-R21; lightgun 1 Y in R1; role unknown)
-VT_PPU_SYNC     = $2030 ; PPU scanline/status polled before SD DMA (observed in dump)
+VT_PPU_SYNC     = $2030 ; PPU scanline, polled before SD DMA (R16); 32 and 64 in IRQs with latch 31 and 63 (R27)
 VT_NT_FORMAT    = $2050 ; nametable entry format (b0 = 16-bit little-endian tile numbers; R14, R20)
 VT_SPR_TILE_SRC = $2051 ; sprite tile source ($01 = NTRAM, as in the loader 4bpp UI)
 

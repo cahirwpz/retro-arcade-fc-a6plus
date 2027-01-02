@@ -1,4 +1,5 @@
-; Test 3: VT369 hardware ALU ($4130-$4137) 16x16 multiply and 32/16 divide.
+; Test 3: VT369 hardware ALU ($4130-$413D) 16x16 multiply and 32/16 divide.
+; The busy flag, division by zero and the result mirror do not affect the badge.
 
 .include "tester.inc"
 
@@ -9,6 +10,9 @@ alu_dq:         .res 4          ; $00123456 / $0123 = $00001003
 alu_dr:         .res 2          ; remainder = $00ED
 alu_stat:       .res 3          ; $4136 status after each op
 alu_ok_bits:    .res 1          ; bit0=m1, bit1=m2, bit2=div
+alu_busy:       .res 4          ; first $4136 read: mul, div at 1.8 MHz, then 5.4 MHz
+alu_div0:       .res 6          ; $4130-$4135 after $00123456 / 0
+alu_mirror:     .res 6          ; $4138-$413D at the same time
 
 .segment "TEST_CODE"
 
@@ -98,6 +102,16 @@ alu_ok_bits:    .res 1          ; bit0=m1, bit1=m2, bit2=div
     lda VT_ALU_MUL_HI
     sta alu_dr+1
 
+    jsr probe_alu_div0
+    ldx #0
+    jsr probe_alu_busy
+    lda #VT_CPU_FULL
+    sta VT_CPU_CTRL
+    ldx #2
+    jsr probe_alu_busy
+    lda #VT_CPU_NES
+    sta VT_CPU_CTRL
+
     ; Compare results against expected values
     ldx #0
 @c1:
@@ -156,6 +170,57 @@ alu_ok_bits:    .res 1          ; bit0=m1, bit1=m2, bit2=div
     rts
 .endproc
 
+; Divide by zero, then read the result registers and their mirror.
+.proc probe_alu_div0
+    jsr load_dividend
+    lda #0
+    sta VT_ALU_DIV_LO
+    sta VT_ALU_DIV_HI
+    jsr alu_wait
+    ldx #5
+@read:
+    lda VT_ALU_OP0,x
+    sta alu_div0,x
+    lda VT_ALU_RESULT,x
+    sta alu_mirror,x
+    dex
+    bpl @read
+    rts
+.endproc
+
+; Read $4136 in the instruction after each trigger. Stores to alu_busy + X.
+.proc probe_alu_busy
+    lda #$FF
+    sta VT_ALU_OP0
+    sta VT_ALU_OP1
+    sta VT_ALU_MUL_LO
+    sta VT_ALU_MUL_HI
+    lda VT_ALU_DIV_LO
+    sta alu_busy+0,x
+    jsr alu_wait
+    jsr load_dividend
+    lda #$23
+    sta VT_ALU_DIV_LO
+    lda #$01
+    sta VT_ALU_DIV_HI
+    lda VT_ALU_DIV_LO
+    sta alu_busy+1,x
+    jmp alu_wait
+.endproc
+
+; Load the dividend $00123456.
+.proc load_dividend
+    lda #$56
+    sta VT_ALU_OP0
+    lda #$34
+    sta VT_ALU_OP1
+    lda #$12
+    sta VT_ALU_OP2
+    lda #$00
+    sta VT_ALU_OP3
+    rts
+.endproc
+
 .proc run_test_alu
 @rerun:
     jsr ppu_off
@@ -208,17 +273,25 @@ alu_ok_bits:    .res 1          ; bit0=m1, bit1=m2, bit2=div
     and #$04
     jsr print_pass_fail
 
-    ; $4136 status bytes
+    ; $4136 status bytes: first read after each trigger, and last poll
+    PRINT_HEX4_AT 17, 2, str_busy, alu_busy
     PRINT_STR 18, 2, str_st
     lda alu_stat+0
     jsr print_hex
-    lda #' '
-    jsr putc
     lda alu_stat+1
     jsr print_hex
-    lda #' '
-    jsr putc
     lda alu_stat+2
+    jsr print_hex
+
+    PRINT_HEX4_AT 20, 2, str_div0, alu_div0
+    lda alu_div0+4
+    jsr print_hex
+    lda alu_div0+5
+    jsr print_hex
+    PRINT_HEX4_AT 21, 2, str_mirror, alu_mirror
+    lda alu_mirror+4
+    jsr print_hex
+    lda alu_mirror+5
     jsr print_hex
 
     PRINT_STR 23, 2, str_alu_rule
@@ -240,5 +313,8 @@ str_d1_eq:     .asciiz "123456/123 Q:1003 R:00ED"
 str_got:       .asciiz "GOT: "
 str_gotq:      .asciiz "Q  : "
 str_gotr:      .asciiz "R  : "
-str_st:        .asciiz "STAT $4136 : "
+str_busy:      .asciiz "$4136 AT ONCE: "
+str_st:        .asciiz "$4136 AT END : "
+str_div0:      .asciiz "123456/0  : "
+str_mirror:    .asciiz "$4138-413D: "
 str_alu_keys:  .asciiz "A:RE-RUN   B:MENU"

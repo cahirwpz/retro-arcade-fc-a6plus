@@ -10,7 +10,7 @@ Writing `VT_CPU_FULL` to `VT_CPU_CTRL` enables `CPU5M` (`5.37 MHz`) and extended
 It gives 3.00× loop throughput per frame (`observed`, [R27]).
 
 - Switch to `VT_CPU_FULL` before [SD DMA](sd-dma.md), and restore `VT_CPU_NES` for NES-timed code.
-- `VT_XIP_BUS_CPU2X` models a separate 2× CPU clock in NintendulatorNRS ([R14]); silicon behavior is [open](todo.md).
+- `VT_XIP_BUS_CPU2X` is a separate 2× CPU clock in NintendulatorNRS ([R14]), but [hangs the A6Plus](boards/a6plus/hardware.md#flash-speed-limits).
 
 ## Hardware multiplier and divider
 
@@ -20,7 +20,7 @@ All multi-byte operands and results are little-endian in `VT_ALU_OP0–3` and `V
 1. **Multiply (`16×16`):** Load multiplicand into `VT_ALU_OP0–1` (zero `OP2–3`) and multiplier into `VT_ALU_MUL_LO/HI`.
    Writing `VT_ALU_MUL_HI` starts the multiply; poll `VT_ALU_DIV_LO` until zero, then read `VT_ALU_OP0–3`.
 2. **Divide (`32÷16`):** Load dividend into `VT_ALU_OP0–3` and divisor into `VT_ALU_DIV_LO/HI`.
-   Writing `VT_ALU_DIV_HI` starts the divide (zero divisor is a no-op).
+   Writing `VT_ALU_DIV_HI` starts the divide.
    Poll `VT_ALU_DIV_LO` until zero, then read quotient (`VT_ALU_OP0–3`) and remainder (`VT_ALU_MUL_LO/HI`).
 
 ```asm
@@ -49,9 +49,10 @@ Firmware dumps test both flags to select a [palette DMA path](vram.md#ntsc-palet
 ## Caveats
 
 - Two multiplies and one divide gave correct results (`observed`, [R27]).
-- [R14] models a 16- or 32-cycle ALU busy countdown; [R1] always reads zero.
-  Keep polling: console runs did not show which is right ([todo](todo.md)).
-  `VT_ALU_RESULT` mirrors the six output bytes in [R1] and [R14].
+- Always poll: `VT_ALU_DIV_LO` reads `$01` right after either trigger, at both CPU speeds ([R27]).
+  [R1] always reads zero.
+- Dividing `$00123456` by zero gave quotient `$12` and remainder `$3456` ([R27]).
+- `VT_ALU_RESULT` mirrors the six output bytes ([R27]).
 - `VT_REGION_STAT` roles come from [R1], NESdev ([R3]) and VT18 docs ([R13]).
   One console reads `$00` ([R27]), which means NTSC at 60 Hz.
   [R14] always returns zero, so this does not prove that the flags work.

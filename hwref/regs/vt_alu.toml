@@ -49,21 +49,21 @@ desc = "VT369 ALU 16-bit multiplier hi (W triggers 16x16 mul) / rem hi (R1, R14)
 [reg.VT_ALU_DIV_LO]
 addr = 0x4136
 access = "RW"
-evidence = "dump"
-proof = ["R19", "R21"]
-desc = "VT369 ALU 16-bit divisor low (W) / nonzero while busy (R; R14, always 0 in R1)"
-note = "The divisor works on the console and reads end at 0; no busy value was seen (R27)."
+evidence = "observed"
+proof = ["R19", "R21", "R27"]
+desc = "VT369 ALU 16-bit divisor low (W) / $01 while busy, then 0 (R; R27, always 0 in R1)"
 
 [reg.VT_ALU_DIV_HI]
 addr = 0x4137
 access = "W_TRIG"
 evidence = "observed"
 proof = ["R19", "R21", "R27"]
-desc = "VT369 ALU 16-bit divisor hi (W triggers 32/16 div; no-op if divisor is 0) (R1, R14)"
+desc = "VT369 ALU 16-bit divisor hi (W triggers 32/16 div) (R1, R14)"
+note = "Dividing by 0 gave quotient = dividend >> 16 and remainder = its low 16 bits (R27)."
 
 [reg.VT_ALU_RESULT]
 addr = 0x4138
 access = "R"
-evidence = "dump"
-proof = ["R19"]
+evidence = "observed"
+proof = ["R19", "R27"]
 desc = "read mirror of $4130-$4135, 6 bytes (R1, R14)"

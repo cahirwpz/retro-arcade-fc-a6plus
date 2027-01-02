@@ -26,13 +26,13 @@ fields = [
     { name = "VT_DMA_OAM", value = 0b0000_0000, desc = "OAM DMA mode ($2004, paired with $4024/$4014)" },
     { name = "VT_DMA_VRAM", value = 0b0000_0001, desc = "bulk VRAM DMA mode ($2007; works on the console, R27)" },
   ] },
-  { mask = 0b0000_1110, evidence = "dump", proof = ["R16", "R19"], values = [
-    { name = "VT_DMA_LEN_256", value = 0b0000_0000, desc = "256-byte transfer (bits 3-1 = 000; R27)" },
-    { name = "VT_DMA_LEN_2", value = 0b0000_0010, desc = "2-byte transfer (bits 3-1 = 001; R14)" },
-    { name = "VT_DMA_LEN_4", value = 0b0000_0100, desc = "4-byte transfer (bits 3-1 = 010; R14)" },
-    { name = "VT_DMA_LEN_8", value = 0b0000_0110, desc = "8-byte transfer (bits 3-1 = 011; R14)" },
+  { mask = 0b0000_1110, evidence = "observed", proof = ["R16", "R19", "R27"], values = [
+    { name = "VT_DMA_LEN_256", value = 0b0000_0000, desc = "256-byte transfer (bits 3-1 = 000)" },
+    { name = "VT_DMA_LEN_2", value = 0b0000_0010, desc = "bits 3-1 = 001: 2 bytes in R14, but 256 on the console (R27)", evidence = "emulator", proof = ["R14"] },
+    { name = "VT_DMA_LEN_4", value = 0b0000_0100, desc = "bits 3-1 = 010: 4 bytes in R14, but 256 on the console (R27)", evidence = "emulator", proof = ["R14"] },
+    { name = "VT_DMA_LEN_8", value = 0b0000_0110, desc = "bits 3-1 = 011: 8 bytes in R14, but 256 on the console (R27)", evidence = "emulator", proof = ["R14"] },
     { name = "VT_DMA_LEN_16", value = 0b0000_1000, desc = "16-byte transfer (bits 3-1 = 100)" },
-    { name = "VT_DMA_LEN_32", value = 0b0000_1010, desc = "32-byte transfer (bits 3-1 = 101; R27)" },
+    { name = "VT_DMA_LEN_32", value = 0b0000_1010, desc = "32-byte transfer (bits 3-1 = 101)" },
     { name = "VT_DMA_LEN_64", value = 0b0000_1100, desc = "64-byte transfer (bits 3-1 = 110)" },
     { name = "VT_DMA_LEN_128", value = 0b0000_1110, desc = "128-byte transfer (bits 3-1 = 111)" },
   ] },
@@ -42,10 +42,14 @@ fields = [
 [reg.VT_DMA_EXT]
 addr = 0x412D
 access = "W"
-evidence = "dump"
-proof = ["R16", "R19", "R20", "R21"]
-desc = "VT36x DMA extension control ($03 R19-R21, $02 R16, $00 off; $00 zeroes $4024 in R14)"
-note = "R19-R21 set $03 for VRAM and OAM DMA. R16 and R18 set $02 for VRAM DMA only."
+evidence = "observed"
+proof = ["R16", "R19", "R20", "R21", "R27"]
+desc = "VT36x DMA extension control ($03 R19-R21, $02 R16, $00 off)"
+note = [
+  "R19-R21 set $03 for VRAM and OAM DMA. R16 and R18 set $02 for VRAM DMA only.",
+  "With b1 = 0, DMA starts at source low byte 0 and ignores $4024 (R27; $00 in R14).",
+  "With b0 = 1, nothing answers at VT_WRAM; VT_RAM and PRG ROM sources work (R27).",
+]
 fields = [
   { mask = 0xFF, format = "hex8", values = [
     { name = "VT_DMA_EXT_VRAM", value = 0x02, desc = "written by bank_3f before $4034/$4024 VRAM DMA" },

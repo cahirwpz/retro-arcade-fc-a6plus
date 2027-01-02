@@ -14,8 +14,8 @@ VT_ALU_OP2    = $4132 ; VT369 ALU dividend byte 2 (W; ignored by mul), result by
 VT_ALU_OP3    = $4133 ; VT369 ALU dividend byte 3 (W; ignored by mul), result byte 3 (R) (R1, R14)
 VT_ALU_MUL_LO = $4134 ; VT369 ALU 16-bit multiplier low / remainder low (R1, R14)
 VT_ALU_MUL_HI = $4135 ; VT369 ALU 16-bit multiplier hi (W triggers 16x16 mul) / rem hi (R1, R14)
-VT_ALU_DIV_LO = $4136 ; VT369 ALU 16-bit divisor low (W) / nonzero while busy (R; R14, always 0 in R1)
-VT_ALU_DIV_HI = $4137 ; VT369 ALU 16-bit divisor hi (W triggers 32/16 div; no-op if divisor is 0) (R1, R14)
+VT_ALU_DIV_LO = $4136 ; VT369 ALU 16-bit divisor low (W) / $01 while busy, then 0 (R; R27, always 0 in R1)
+VT_ALU_DIV_HI = $4137 ; VT369 ALU 16-bit divisor hi (W triggers 32/16 div) (R1, R14)
 VT_ALU_RESULT = $4138 ; read mirror of $4130-$4135, 6 bytes (R1, R14)
 
 .endif

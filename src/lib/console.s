@@ -82,8 +82,13 @@
 .endproc
 
 .proc clear_screen
-    bit PPUSTATUS
     lda #$20
+    ; fall through
+.endproc
+
+; Clear the nametable at PPU page A.
+.proc clear_nametable
+    bit PPUSTATUS
     sta PPUADDR
     lda #$00
     sta PPUADDR

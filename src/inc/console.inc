@@ -8,7 +8,7 @@
 .globalzp pad_cur, pad_prev, pad_new
 
 .global wait_vblank, read_pad
-.global ppu_off, ppu_on, set_backdrop, clear_screen, set_cursor
+.global ppu_off, ppu_on, set_backdrop, clear_screen, clear_nametable, set_cursor
 .global putc, puts, print_hex, print_8hex, print_u32, print_4raw
 
 .macro SET_PTR addr

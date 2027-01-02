@@ -37,13 +37,17 @@ str_m8:        .asciiz "15.MAY FREEZE: PROBES"
 .endif
 
 .ifdef ROM_video
-TEST_COUNT  = 2
-BADGE_COUNT = 2
+TEST_COUNT  = 5
+BADGE_COUNT = 5
 str_title:     .asciiz "A6PLUS VT369 VIDEO TESTER"
-test_vec:      .word run_test_gfx - 1, run_test_spr - 1
-menu_lbl:      .word str_m0, str_m1
+test_vec:      .word run_test_gfx - 1, run_test_spr - 1, run_test_ramspr - 1
+               .word run_test_sprfeat - 1, run_test_prio - 1
+menu_lbl:      .word str_m0, str_m1, str_m2, str_m3, str_m4
 str_m0:        .asciiz "5.GFX RGB555/4B/8BPP"
 str_m1:        .asciiz "6.EXT SPR $2008/$201E"
+str_m2:        .asciiz "16.ROM/RAM SPRITES"
+str_m3:        .asciiz "17.NTRAM SPRITES"
+str_m4:        .asciiz "18.SPRITE PRIORITY"
 .endif
 
 .ifdef ROM_spu
@@ -293,6 +297,7 @@ menu_loop:
     jsr reset_irq_vec
     lda #0
     sta VT_IRQ_DISABLE
+    sta VT_BANK_MODE            ; MMC3_BANK_SEL does not clear VT_BANK_CHRRAM (R27)
     sta VT_PPU_MODE1
     sta VT_EXT_VID1
     sta VT_EXT_VID2
@@ -585,6 +590,19 @@ str_fail:      .asciiz "FAIL"
 .segment "VECTORS"
 .word nmi_handler, reset, irq_handler
 
+; Stairs, readable on a poor LCD by brightness alone. Lost data changes their outline.
+.macro STAIRS height, step_bytes, light, dark
+    .repeat height, line
+    .repeat 4, step
+        .if line / (height / 4) >= step
+            .res step_bytes, light
+        .else
+            .res step_bytes, dark
+        .endif
+    .endrepeat
+    .endrepeat
+.endmacro
+
 ; ----------------------------------------------------------------------------
 ; CHR Bank 0 ($0000-$1FFF, OneBus bank 0): Base Seven font + 2bpp test tiles
 ; ----------------------------------------------------------------------------
@@ -625,9 +643,10 @@ str_fail:      .asciiz "FAIL"
 .res 16, $00
 ; Fill the rest with an opaque nested box, so 16-pixel-wide sprites stay visible
 ; whichever way the hardware scales their tile address.
-.repeat ($2000 - $0CC0) / 8
+.repeat ($1F80 - $0CC0) / 8
     .byte $FF, $81, $BD, $A5, $A5, $BD, $81, $FF
 .endrepeat
+    STAIRS 16, 2, $88, $66      ; $1F80: 16x16 4bpp, tile 63
 
 ; ----------------------------------------------------------------------------
 ; CHR Bank 1 ($2000-$3FFF, OneBus bank 1): VT369 packed 4bpp BG tiles
@@ -662,23 +681,18 @@ str_fail:      .asciiz "FAIL"
 
 ; ----------------------------------------------------------------------------
 ; CHR Bank 3 ($6000-$7FFF, OneBus bank 3): VT369 extended sprite tiles
-; Stairs for the sprite tests, readable on a poor LCD by brightness alone. Lost data
-; changes their outline. Each format has its own tile; test_spr.s holds the numbers.
+; Stairs for the sprite tests. Each format has its own tile; test_spr.s holds the
+; numbers.
 ; ----------------------------------------------------------------------------
 .segment "CHR_SPR"
-.macro STAIRS height, step_bytes, light, dark
-    .repeat height, line
-    .repeat 4, step
-        .if line / (height / 4) >= step
-            .res step_bytes, light
-        .else
-            .res step_bytes, dark
-        .endif
-    .endrepeat
-    .endrepeat
-.endmacro
     STAIRS 8, 1, $88, $66       ; $000: 8x8 4bpp, tile 0
     .res $20
     STAIRS 8, 2, $28, $26       ; $040: 8x8 8bpp, tile 1
     STAIRS 16, 2, $88, $66      ; $080: 16x16 4bpp, tile 1
     STAIRS 16, 4, $88, $86      ; $100: 16x16 8bpp, tile 1
+    PIC_4BPP 0, 0, 16, 16       ; $200: the picture as one 16x16 or two 16x8 sprites
+    PIC_4BPP 0, 0, 8, 16        ; $280: its halves as 8x16 sprites
+    PIC_4BPP 8, 0, 8, 16
+    .res 32, $22                ; $300: solid color 2
+    .res 32
+    .res 32, $33                ; $340: solid color 3

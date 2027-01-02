@@ -7,17 +7,7 @@
 .segment "TEST_CODE"
 
 .proc run_test_audio
-    RUN_STEPS CARD_AUDIO, 4, play_step, 1
-    cmp #STAT_NONE              ; the user left early
-    beq @set
-    lda step_results            ; only APU1 must work; APU2 may not exist
-    cmp #STEP_YES
-    beq @ok
-    lda #STAT_ERR
-    bne @set
-@ok:
-    lda #STAT_OK
-@set:
+    RUN_STEPS audio_cards, 4, play_step, 1, %1100 ; APU2 is silent (R27)
     sta test_status+0
     rts
 .endproc
@@ -81,3 +71,23 @@
     sta VT_APU2_SQ2_HI
     rts
 .endproc
+
+.segment "TEST_RODATA"
+audio_cards:    .addr card_a0, card_a1, card_a2, card_a3
+card_a0:
+    .byte "7.1 APU1 TONE", CARD_NL, CARD_NL
+    .byte "DO YOU HEAR A STEADY, LOW", CARD_NL
+    .byte "TONE NOW?", 0
+card_a1:
+    .byte "7.2 APU1 WITH $201E=$10", CARD_NL, CARD_NL
+    .byte "THE SAME LOW TONE?", CARD_NL, CARD_NL
+    .byte "SILENCE: THE STOCK LAUNCHER", CARD_NL
+    .byte "SETTING MUTES THE APU", 0
+card_a2:
+    .byte "7.3 APU2 SQUARE 1, $4020", CARD_NL, CARD_NL
+    .byte "A HIGHER TONE THAN IN 7.1?", CARD_NL, CARD_NL
+    .byte "SILENCE: APU2 NOT AUDIBLE", 0
+card_a3:
+    .byte "7.4 APU2 SQUARE 2, $4024", CARD_NL, CARD_NL
+    .byte "THE HIGHEST TONE?", CARD_NL, CARD_NL
+    .byte "SILENCE: APU2 NOT AUDIBLE", 0

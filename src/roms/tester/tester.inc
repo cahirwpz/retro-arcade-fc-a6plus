@@ -113,21 +113,26 @@ STAIR_LIGHT  = 8
 ; Result pages (checks.s)
 .global checks_status, draw_checks, chk_title, chk_table
 
-; Shared extended-video setup (test_gfx.s)
-.global set_ext_bg
+; Sprite pictures (scene.s, test_spr.s)
+.global show_scene, scenes
+LIST_END     = $FF              ; end of a sprite list
+LIGHT_BLUE   = $0014            ; backdrop that a black BG stands out from
+.global load_16color_rgb555     ; test_gfx.s
 
-; Guided steps (steps.s): first card of each test
-CARD_GFX     = 0
-CARD_SPR     = 4
-CARD_AUDIO   = 10
+; Guided steps (steps.s). Card text has at most 28 characters a line and 16 lines.
+; Its first line is the title, with at most 24.
+CARD_NL      = $0A              ; next line
 ; Answers in step_results; 0 = none
 STEP_YES     = 1
 STEP_NO      = 2
-.global run_steps, step_first, step_count, step_sound, step_show, step_results
+.global run_steps, step_cards, step_count, step_sound, step_known, step_show
 
-; Guided tests 5-7 and interactive tests 8-10
+; Guided tests 5-7 and 16-18, and interactive tests 8-10
 .global run_test_gfx
 .global run_test_spr
+.global run_test_ramspr
+.global run_test_sprfeat
+.global run_test_prio
 .global run_test_audio
 .global run_test_spu
 .global run_test_spu_math
@@ -136,11 +141,16 @@ STEP_NO      = 2
 ; Probes that may freeze the console
 .global run_test_freeze
 
-; Run COUNT steps from card FIRST. SHOW gets the step number (0-based) in A.
-; SOUND = 1 plays over the card instead of replacing it. Returns a status in A.
-.macro RUN_STEPS first, count, show, sound
-    lda #first
-    sta step_first
+; Run COUNT steps with the cards of table CARDS. SHOW gets the step number (0-based) in
+; A. SOUND = 1 plays over the card instead of replacing it. Bit n of KNOWN_NO is set if
+; the A6Plus does not match card n. Returns a status in A.
+.macro RUN_STEPS cards, count, show, sound, known_no
+    lda #<cards
+    sta step_cards
+    lda #>cards
+    sta step_cards+1
+    lda #known_no
+    sta step_known
     lda #count
     sta step_count
     lda #sound

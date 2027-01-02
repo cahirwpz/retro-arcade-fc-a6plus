@@ -7,46 +7,27 @@
 
 .include "tester.inc"
 
-; Steps COUNT, drawn by the scenes from FIRST on. STATUS is the menu position.
-.macro SCENE_TEST cards, first, count, known_no, status
-    .local show
-    RUN_STEPS cards, count, show, 0, known_no
-    sta test_status + status
-    rts
-show:
-    clc
-    adc #first
-    jmp show_scene
-.endmacro
-
 .segment "TEST_CODE"
 
 .proc run_test_spr
-    SCENE_TEST spr_cards, 0, 6, %111110, 1 ; the A6Plus shows only 6.1 (R27)
+    SCENE_TEST spr_cards, scenes, 6, %111110, 1 ; the A6Plus shows only 6.1 (R27)
 .endproc
 
 .proc run_test_ramspr
-    SCENE_TEST ramspr_cards, 6, 8, %111, 2 ; flash is too slow for 16.1-16.3 (R27)
+    SCENE_TEST ramspr_cards, ramspr_scenes, 8, %111, 2 ; flash is too slow for 16.1-16.3 (R27)
 .endproc
 
 .proc run_test_sprfeat
-    SCENE_TEST sprfeat_cards, 14, 6, 0, 3
+    SCENE_TEST sprfeat_cards, sprfeat_scenes, 6, 0, 3
 .endproc
 
 .proc run_test_prio
-    SCENE_TEST prio_cards, 20, 3, %111, 4 ; VT369 is no NES here (R27)
+    SCENE_TEST prio_cards, prio_scenes, 3, %111, 4 ; VT369 is no NES here (R27)
 .endproc
 
 .segment "TEST_RODATA"
 
 ; --- Scenes: the fields are in scene.s ---
-SIZE_16X16   = VT_VID1_SPR_H16 | VT_VID1_SPR_W16
-BLUE         = $000C
-; Pages of CHR_SPR (main.s) at $8000
-TILES_STAIRS = $80
-TILES_F      = $82
-TILES_SOLID  = $83
-
 ; 2bpp sprites from CHR bank 0
 .macro NES_SCENE mode1, tile, block, sprites
     .byte VT_VID0_NES, 0, 0, 0, mode1, 0, 0
@@ -64,10 +45,11 @@ TILES_SOLID  = $83
     .word backdrop, sprites
 .endmacro
 
-; The same with VT_SPR_TILE_SRC = 1, which takes both BG and sprite tiles from NTRAM
+; The same with VT_SPR_TILE_SRC = 1, which takes both BG and sprite tiles from NTRAM.
+; The page at $3400 is blank and the sprite tiles follow it.
 .macro NTRAM_SCENE vid1, mode1, tile, sprites
     .byte VT_VID0_SPR_4BPP | VT_VID0_BG_4BPP, BANK_CHR_4BPP, BANK_CHR_SPR, vid1, mode1, VID2 {vid1}, VT_VID2_TILEBASE
-    .byte 1, 0, TILES_STAIRS, $34, tile, 0
+    .byte 1, 0, TILES_STAIRS, $35, tile, 0
     .word BLUE, sprites
 .endmacro
 
@@ -95,15 +77,17 @@ scenes:
     ROM_SCENE    VT_VID0_SPR_4BPP, VT_VID1_SPR_128 | SIZE_16X16, $86, 1, $018C, rows_128
     NES_SCENE    VT_PPU_COLCOMP | VT_PPU_SP16EN | VT_PPU_PIX16EN, TILE_FRAME, 0, wide
 
+ramspr_scenes:
     ROM_SCENE    VT_VID0_SPR_4BPP, 0, $80, 0, BLUE, rows_64                ; 16.1
     ROM_SCENE    VT_VID0_SPR_4BPP, SIZE_16X16, $86, 1, BLUE, rows_64
     STOCK_SCENE  VT_VID1_SPR_128 | SIZE_16X16, 0, 0, 0, 0, 63, rows_128 ; as 16.8
-    NTRAM_SCENE  0, $80, 0, rows_64                                        ; as 16.1
-    NTRAM_SCENE  VT_VID1_SPR_128, $80, 0, rows_128                         ; as 6.2
-    NTRAM_SCENE  VT_VID1_SPR_128 | SIZE_16X16, $86, 1, rows_128            ; as 6.5
+    NTRAM_SCENE  0, $80, 8, rows_64                                        ; as 16.1
+    NTRAM_SCENE  VT_VID1_SPR_128, $80, 8, rows_128                         ; as 6.2
+    NTRAM_SCENE  VT_VID1_SPR_128 | SIZE_16X16, $86, 3, rows_128            ; as 6.5
     STOCK_SCENE  0, 0, VT_BANK_CHRRAM, TILES_STAIRS, $61, 8, rows_64
     STOCK_SCENE  VT_VID1_SPR_128 | SIZE_16X16, 0, VT_BANK_CHRRAM, TILES_STAIRS, $61, 3, rows_128
 
+sprfeat_scenes:
     STOCK_SCENE  SIZE_16X16, 1, 0, TILES_F, $34, 0, flips                  ; 17.1
     STOCK_SCENE  VT_VID1_SPR_W16, 1, 0, TILES_F, $34, 0, halves_16x8
     STOCK_SCENE  VT_VID1_SPR_H16, 1, 0, TILES_F, $34, 2, halves_8x16
@@ -111,6 +95,7 @@ scenes:
     RAM_SCENE    VT_VID1_SPR_128 | VT_VID1_SPR_NEG | SIZE_16X16, $86, TILES_F, 2, 0, BLUE, negative
     RAM_SCENE    VT_VID1_SPR_128 | VT_VID1_SPR_NEG, $80, TILES_STAIRS, 8, 0, BLUE, negative
 
+prio_scenes:
     NES_SCENE    VT_PPU_COLCOMP, TILE_SOLID1, TILE_SOLID1, priority        ; 18.1
     RAM_SCENE    0, $80, TILES_SOLID, 8, 1, LIGHT_BLUE, priority
     RAM_SCENE    VT_VID1_SPR_128, $80, TILES_SOLID, 8, 1, LIGHT_BLUE, priority
@@ -245,9 +230,9 @@ ramspr_cards:   .addr card_r0, card_r1, card_r2, card_r3, card_r4, card_r5, card
 card_r0: STAIRS_CARD "16.1 ROM 8X8 4BPP", "SMALL STAIRS, 5 ROWS:"
 card_r1: STAIRS_CARD "16.2 ROM 16X16 4BPP", "LARGE STAIRS, 5 ROWS:"
 card_r2: STAIRS_CARD "16.3 ROM 16X16, 128", "LARGE STAIRS, 5 ROWS:"
-card_r3: STAIRS_CARD "16.4 NTRAM 8X8", {"SMALL STAIRS, 5 ROWS, ON", CARD_NL, "A BACKGROUND OF STAIRS:"}
-card_r4: STAIRS_CARD "16.5 NTRAM 8X8, 128 SPR", {"SMALL STAIRS, 5 ROWS, ON", CARD_NL, "A BACKGROUND OF STAIRS:"}
-card_r5: STAIRS_CARD "16.6 NTRAM 16X16, 128", {"LARGE STAIRS, 5 ROWS, ON", CARD_NL, "A BACKGROUND OF STAIRS:"}
+card_r3: STAIRS_CARD "16.4 NTRAM 8X8", "SMALL STAIRS, 5 ROWS:"
+card_r4: STAIRS_CARD "16.5 NTRAM 8X8, 128 SPR", "SMALL STAIRS, 5 ROWS:"
+card_r5: STAIRS_CARD "16.6 NTRAM 16X16, 128", "LARGE STAIRS, 5 ROWS:"
 card_r6: STAIRS_CARD "16.7 CHR-RAM 8X8", "SMALL STAIRS, 5 ROWS:"
 card_r7: STAIRS_CARD "16.8 CHR-RAM 16X16, 128", "LARGE STAIRS, 5 ROWS:"
 

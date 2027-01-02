@@ -7,7 +7,7 @@ include ../../mk/rom.mk
 NAMES       := cpu video spu hw
 cpu_TESTS   := test_mirrors test_cpu test_alu test_dma \
                test_banks test_dmalen test_dmadst test_irq test_freeze prng
-video_TESTS := test_gfx test_spr scene
+video_TESTS := test_gfx test_spr test_bg scene
 spu_TESTS   := test_audio test_spu test_spu_math
 hw_TESTS    := test_pad
 

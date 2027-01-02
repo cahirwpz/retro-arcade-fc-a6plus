@@ -37,17 +37,19 @@ str_m8:        .asciiz "15.MAY FREEZE: PROBES"
 .endif
 
 .ifdef ROM_video
-TEST_COUNT  = 5
-BADGE_COUNT = 5
+TEST_COUNT  = 7
+BADGE_COUNT = 7
 str_title:     .asciiz "A6PLUS VT369 VIDEO TESTER"
 test_vec:      .word run_test_gfx - 1, run_test_spr - 1, run_test_ramspr - 1
-               .word run_test_sprfeat - 1, run_test_prio - 1
-menu_lbl:      .word str_m0, str_m1, str_m2, str_m3, str_m4
+               .word run_test_sprfeat - 1, run_test_prio - 1, run_test_bg - 1, run_test_vid2 - 1
+menu_lbl:      .word str_m0, str_m1, str_m2, str_m3, str_m4, str_m5, str_m6
 str_m0:        .asciiz "5.GFX RGB555/4B/8BPP"
 str_m1:        .asciiz "6.EXT SPR $2008/$201E"
 str_m2:        .asciiz "16.ROM/RAM SPRITES"
 str_m3:        .asciiz "17.NTRAM SPRITES"
 str_m4:        .asciiz "18.SPRITE PRIORITY"
+str_m5:        .asciiz "20.BACKGROUNDS"
+str_m6:        .asciiz "21.$201E BITS 1 AND 4"
 .endif
 
 .ifdef ROM_spu
@@ -643,7 +645,8 @@ str_fail:      .asciiz "FAIL"
 .res 16, $00
 ; Fill the rest with an opaque nested box, so 16-pixel-wide sprites stay visible
 ; whichever way the hardware scales their tile address.
-.repeat ($1F80 - $0CC0) / 8
+.res 32, $FF                    ; $66 TILE_VT03_15
+.repeat ($1F80 - $0CE0) / 8
     .byte $FF, $81, $BD, $A5, $A5, $BD, $81, $FF
 .endrepeat
     STAIRS 16, 2, $88, $66      ; $1F80: 16x16 4bpp, tile 63
@@ -668,6 +671,9 @@ str_fail:      .asciiz "FAIL"
     PIC_4BPP 8, 0, 8, 8
     PIC_4BPP 0, 8, 8, 8
     PIC_4BPP 8, 8, 8, 8
+    .res $1100 - $280
+    .res 32, $66                ; tile $88: the first bar of test 20. The next three are
+                                ; tiles $188 (bank 2), $288 (CHR_SPR) and $388 (bank 4).
 
 ; ----------------------------------------------------------------------------
 ; CHR Bank 2 ($4000-$5FFF, OneBus bank 2): VT369 packed 8bpp BG tiles
@@ -693,6 +699,14 @@ str_fail:      .asciiz "FAIL"
     PIC_4BPP 0, 0, 16, 16       ; $200: the picture as one 16x16 or two 16x8 sprites
     PIC_4BPP 0, 0, 8, 16        ; $280: its halves as 8x16 sprites
     PIC_4BPP 8, 0, 8, 16
-    .res 32, $22                ; $300: solid color 2
-    .res 32
-    .res 32, $33                ; $340: solid color 3
+    .res 64, $22                ; $300: solid color 2, in 4bpp and 8bpp
+    .res 64, $33                ; $340: solid color 3
+    .res $400 - $380
+.repeat 256, pixel              ; $400: the picture as 16x16 8bpp, tile 4
+    .byte .strat(PICTURE, pixel) & $0F
+.endrepeat
+    .res 256, PIC_LETTER        ; $500: tile 5
+    .res 256, 1                 ; $600: tile 6
+    .res 256, PIC_FRAME         ; $700: tile 7
+    .res $1100 - $800
+    .res 32, $55                ; $1100: 8x8 4bpp, tile $88

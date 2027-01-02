@@ -1,4 +1,4 @@
-; Draws one sprite picture from a 16-byte record of the scenes table (test_spr.s).
+; Draws a picture from a 16-byte record: registers, tiles, BG block, colors and sprites.
 
 .include "tester.inc"
 
@@ -16,7 +16,6 @@ SC_BLOCK     = 11               ; BG tile of the block behind the sprites, or 0
 SC_BACKDROP  = 12               ; RGB555
 SC_SPRITES   = 14               ; list of Y, tile, attributes, X; ends with LIST_END
 
-NT2_ROW      = 64               ; row of $2800 for set_cursor
 PAL4_COLOR8  = VT_WIN_CGRAM_SPR + 2 * (4 * 16 + 8)
 
 .segment "ZEROPAGE"
@@ -24,22 +23,51 @@ scene:          .res 2
 
 .segment "TEST_CODE"
 
-; Show scene A.
+; Show scene A (0-15) of the table at X (low), Y (high).
 .proc show_scene
-    ldx #0
-    stx scene+1
-    asl a
-    asl a
-    asl a
-    asl a
-    rol scene+1
-    clc
-    adc #<scenes
-    sta scene
-    lda scene+1
-    adc #>scenes
-    sta scene+1
+    jsr set_scene
+    ; fall through
+.endproc
 
+; Turn on the picture, with the BG of nametable 2.
+.proc scene_on
+    lda #CTRL_NT_2800
+    ; fall through
+.endproc
+
+; Turn on the picture with PPUCTRL = A.
+.proc scene_on_ctrl
+    pha
+    jsr wait_vblank
+    lda #0
+    sta PPUSCROLL
+    sta PPUSCROLL
+    pla
+    sta PPUCTRL
+    ldx #(MASK_BG | MASK_SPR)
+    ldy #SC_VID0
+    lda (scene),y
+    cmp #VT_VID0_SPR_4BPP
+    bne @show
+    ldx #MASK_SPR               ; no BG depth: the stock loader keeps the BG off too
+@show:
+    stx PPUMASK
+    rts
+.endproc
+
+; Load a scene, chosen as for show_scene, but leave the screen off.
+.proc set_scene
+    stx scene
+    sty scene+1
+    asl a
+    asl a
+    asl a
+    asl a
+    adc scene                   ; carry is clear
+    sta scene
+    bcc @same_page
+    inc scene+1
+@same_page:
     jsr restore_safe_state
     lda #$28                    ; the tiles at $3400 overwrite nametable 0
     jsr clear_nametable
@@ -61,23 +89,7 @@ scene:          .res 2
     bne @reg
     jsr load_colors
     jsr build_oam
-    jsr send_oam
-
-    jsr wait_vblank
-    lda #0
-    sta PPUSCROLL
-    sta PPUSCROLL
-    lda #CTRL_NT_2800
-    sta PPUCTRL
-    ldx #(MASK_BG | MASK_SPR)
-    ldy #SC_VID0
-    lda (scene),y
-    cmp #VT_VID0_SPR_4BPP
-    bne @show
-    ldx #MASK_SPR               ; no BG depth: the stock loader keeps the BG off too
-@show:
-    stx PPUMASK
-    rts
+    jmp send_oam
 .endproc
 
 ; Fill columns 4-13 of rows 8-20 in nametable 2 with tile SC_BLOCK.

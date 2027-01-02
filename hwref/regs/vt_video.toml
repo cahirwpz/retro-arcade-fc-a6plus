@@ -52,50 +52,50 @@ fields = [
 [reg.VT_CHR_BANK2]
 addr = 0x2012
 access = "W"
-evidence = "dump"
-proof = ["R16", "R18"]
+evidence = "observed"
+proof = ["R16", "R18", "R27"]
 desc = "1 KiB CHR bank 2 / R2; alternate tile base with $201E b3 (R3, R13, R14)"
 
 [reg.VT_CHR_BANK3]
 addr = 0x2013
 access = "W"
-evidence = "dump"
-proof = ["R16", "R18"]
+evidence = "observed"
+proof = ["R16", "R18", "R27"]
 desc = "1 KiB CHR bank 3 / R3 (R3, R13)"
 
 [reg.VT_CHR_BANK4]
 addr = 0x2014
 access = "W"
-evidence = "dump"
-proof = ["R16", "R18"]
+evidence = "observed"
+proof = ["R16", "R18", "R27"]
 desc = "1 KiB CHR bank 4 / R4 (R3, R13)"
 
 [reg.VT_CHR_BANK5]
 addr = 0x2015
 access = "W"
-evidence = "dump"
-proof = ["R16", "R18"]
+evidence = "observed"
+proof = ["R16", "R18", "R27"]
 desc = "1 KiB CHR bank 5 / R5 (R3, R13)"
 
 [reg.VT_CHR_BANK0]
 addr = 0x2016
 access = "W"
-evidence = "dump"
-proof = ["R16", "R18"]
+evidence = "observed"
+proof = ["R16", "R18", "R27"]
 desc = "2 KiB CHR bank 0 / R0; tile base with $201E b3 (R3, R13, R14)"
 
 [reg.VT_CHR_BANK1]
 addr = 0x2017
 access = "W"
-evidence = "dump"
-proof = ["R16", "R18"]
+evidence = "observed"
+proof = ["R16", "R18", "R27"]
 desc = "2 KiB CHR bank 1 / R1 (R3, R13)"
 
 [reg.VT_CHR_OUTER]
 addr = 0x2018
 access = "W"
-evidence = "dump"
-proof = ["R16"]
+evidence = "observed"
+proof = ["R16", "R27"]
 desc = "VA18-VA20 outer CHR bank, BKPAGE, VRWB (R3, R13)"
 fields = [
   { mask = 0b0111_0000, mask_name = "VT_CHR_VA18_MSK", desc = "CHR bank bits 10-8, 256 KiB units (launcher, R14)" },
@@ -106,8 +106,8 @@ fields = [
 [reg.VT_CHR_MASK]
 addr = 0x201A
 access = "W"
-evidence = "dump"
-proof = ["R16"]
+evidence = "observed"
+proof = ["R16", "R27"]
 desc = "CHR window size (b2-0) and fixed high bank bits (b7-3) (dump, R3, R13, R14)"
 note = "Bits 7-3 supply the 1 KiB bank bits above the window: $24 = 32 KiB at bank $20."
 fields = [
@@ -219,9 +219,9 @@ desc = "extended PPU control 2024 ($00/$01, b1; R19-R21; lightgun 1 Y in R1; rol
 [reg.VT_PPU_SYNC]
 addr = 0x2030
 access = "R"
-evidence = "dump"
-proof = ["R16"]
-desc = "PPU scanline/status polled before SD DMA (observed in dump)"
+evidence = "observed"
+proof = ["R16", "R27"]
+desc = "PPU scanline, polled before SD DMA (R16); 32 and 64 in IRQs with latch 31 and 63 (R27)"
 
 [reg.VT_NT_FORMAT]
 addr = 0x2050

@@ -183,7 +183,7 @@ kind = "ram"
 desc = "8 KiB WRAM, or a ROM bank"
 evidence = "observed"
 proof = ["R27"]
-note = "ROM bank: R19-R22"
+note = "ROM bank: R19-R22, R27"
 
 [region.PRG_ROM]
 bus = "cpu"

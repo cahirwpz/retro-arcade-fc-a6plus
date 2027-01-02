@@ -52,8 +52,9 @@ def chr_flash_addr(ppu_addr, inner_1k):  # inner_1k from VT_CHR_BANK0..5
 - **Separate CHR ROM:** Write `$00` to `VT_CHR_OUTER` and `$24` to `VT_CHR_MASK` for 32+32 KiB.
   Here `$24` selects a 32 KiB window (`VT_CHR_32K`) starting at 1 KiB bank `$20`.
 - **Unified ROM (zero CHR):** Leave CHR size at 0 to fetch tiles from PRG bank 0.
-- **No dedicated CHR-RAM:** Tiles live in external flash and are bank-switched.
-  The only dump-confirmed writable tile path is NTRAM 4bpp [sprites](sprites.md).
+- **CHR-RAM:** With `VT_BANK_CHRRAM` set in `VT_BANK_MODE`, PPU `$0000` holds data written through `PPUDATA` (`observed`, [R27]).
+  Its size and whether the PPU draws from it are [open](todo.md).
+  Otherwise tiles live in flash; NTRAM can hold 4bpp [sprites](sprites.md).
 - **Extended tile modes:** Packed 4bpp/8bpp modes use `VT_TILE_BASE0–3` instead; see [video](video.md).
 
 ## `$6000` WRAM and ROM slot
@@ -62,18 +63,20 @@ By default, `VT_WRAM` (`$6000–$7FFF`) acts as 8 KiB of read/write RAM enabled 
 Homebrew uses it for work RAM and 512-byte [SD DMA](sd-dma.md) sector buffers.
 
 Alternatively, `VT_BANK6000` can map a fifth executable 8 KiB ROM bank into `$6000–$7FFF`, windowed by `VT_PRG_CTRL`.
-Reference dumps ([R19]–[R22]) enable that ROM slot with this sequence:
+This sequence enables the ROM slot (`observed`, [R27]):
 
-1. In `VT_CPU_CTRL`, set `VT_CPU_ROM6000` and clear `VT_CPU_EXT2421`.
-2. Set `VT_PRG_XRWB` in `VT_PRG_CTRL`.
-3. Write the 8 KiB bank number to `VT_BANK6000`.
+1. Write the 8 KiB bank number to `VT_BANK6000`.
+2. In `VT_CPU_CTRL`, set `VT_CPU_ROM6000` and clear `VT_CPU_EXT2421`.
+
+Reference dumps ([R19]–[R22]) also set `VT_PRG_XRWB`, which changes nothing here ([R27]).
+`VT_WRAM` keeps its contents meanwhile.
 
 ## Caveats
 
 - Do not assume NES [MMC3] edge cases ([R10]) match VT369 silicon.
-- `VT_WRAM` stays RAM with `VT_CPU_ROM6000` and `VT_CPU_EXT2421` set and `VT_PRG_XRWB` clear ([R27]).
-  Testing all four `VT_CPU_EXT2421`/`VT_PRG_XRWB` pairs remains [open](todo.md).
-- CHR-RAM mode bits (`VT_BANK_CHRRAM`, `VT_MAPPER_CHRRAM`) are unverified on silicon ([todo](todo.md)).
+- CHR banking is `observed` for 8, 32 and 64 KiB windows and `VT_CHR_OUTER` `$10` ([R27]).
+- `VT_MIRROR` selects vertical or horizontal mirroring; `VT_MIRROR_1PAGE` has no effect ([R27]).
+- Setting `VT_MAPPER_CHRRAM` from flash code hangs the console ([R27]).
 
 [MMC3]: https://www.nesdev.org/wiki/MMC3 "NESdev Wiki: MMC3"
 [OneBus]: https://www.nesdev.org/wiki/NES_2.0_Mapper_256 "NESdev Wiki: NES 2.0 Mapper 256 (OneBus)"

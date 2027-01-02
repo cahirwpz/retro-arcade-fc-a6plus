@@ -9,21 +9,15 @@ Runnable probes live in [src](../src/README.md); tester 8 means test 8.
 
 ### CPU and memory
 
-- [ ] Check whether `VT_ALU_DIV_LO` reads busy ([cpu](cpu.md#caveats)).
-- [ ] Test ALU division by zero and `VT_ALU_RESULT`.
-- [ ] Test upper `VT_RAM`.
-- [ ] Test `VT_WRAM` ROM mapping for all four `VT_CPU_EXT2421`/`VT_PRG_XRWB` pairs ([banking](banking.md)).
-- [ ] Probe `VT_EXT_ROM_BANK`, and why `VT_XIP_BUS_CPU2X` hangs.
-  Try the [36pcase](boards/36pcase/hardware.md) ([R20]) sequence: `VT_CPU_CTRL` `$C1`, clear `VT_XIP_BUS_BIT1`, switch from RAM.
+- [ ] Measure the size of [CHR-RAM](banking.md#chr-banking-and-shared-prgchr), then draw 2bpp and 4bpp tiles from it.
+- [ ] Set `VT_MAPPER_CHRRAM` from RAM; from flash it hangs.
 
 ### Banking, IRQ and DMA
 
-- [ ] Test [scanline IRQ](irq.md) line count (`N + 1`), acknowledge, disable and chained splits.
-- [ ] Probe `VT_PRG_IRQ_HSYNC` and the `VT_CPU_EXT2421` IRQ delay.
-- [ ] Test `VT_CHR_BANK0–5`, `VT_CHR_OUTER`, `VT_CHR_MASK` and `VT_MIRROR` by reading PPU memory.
-- [ ] Probe `VT_BANK_CHRRAM` and `VT_MAPPER_CHRRAM`.
-- [ ] Test `VT_WIN_OAM`, bulk OAM DMA, other `VT_DMA_LEN_*` lengths, `VT_DMA_EXT` `$00–$03` and the [NTSC palette](vram.md#ntsc-palette-dma) shift.
-- [ ] Test [DMA](vram.md) unaligned sources, page crossing, +32 steps, consecutive pages and `PPU_CGRAM`.
+- [ ] Count [scanline IRQs](irq.md) that reload in the handler, and `VT_PRG_IRQ_HSYNC` with one pattern table.
+- [ ] Check whether `VT_DMA_EXT` bit 0 breaks VRAM [DMA](vram.md#caveats) or only its readback.
+- [ ] Test `VT_WIN_OAM`, bulk OAM DMA and the [NTSC palette](vram.md#ntsc-palette-dma) shift with pictures.
+  Neither target reads back.
 
 ## Video
 
@@ -74,4 +68,3 @@ Runnable probes live in [src](../src/README.md); tester 8 means test 8.
 
 [NES rules]: https://www.nesdev.org/wiki/PPU_sprite_priority "NESdev Wiki: PPU sprite priority"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
-[R20]: ../hwref/sources.toml "36pcase reference flash dump"

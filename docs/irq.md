@@ -7,11 +7,14 @@ Register definitions live in [vt_banking.toml](../hwref/regs/vt_banking.toml).
 
 Use the OneBus scanline IRQ registers (`VT_IRQ_*`), as firmware does ([R16]), rather than `MMC3_IRQ_*`.
 
-1. Write `N` to `VT_IRQ_LATCH` to fire after `N + 1` scanline clocks (`240in1ar` dump, [R19]).
+1. Write `N` to `VT_IRQ_LATCH` to fire on scanline clock `N + 1` ([R19], [R27]).
 2. Write any value to `VT_IRQ_RELOAD` to reload the counter.
 3. Write any value to `VT_IRQ_ENABLE` to unmask the IRQ, and ensure CPU IRQs are enabled (`CLI`).
 4. Inside the IRQ handler, write `VT_IRQ_DISABLE` to acknowledge and clear the interrupt.
    To chain another split on the same frame, write `VT_IRQ_LATCH`, `VT_IRQ_RELOAD` and `VT_IRQ_ENABLE` again.
+
+Unlike on MMC3, the counter does not restart by itself (`observed`, [R27]).
+If a handler writes only `VT_IRQ_DISABLE` and `VT_IRQ_ENABLE`, every following line interrupts.
 
 ```asm
 ; Arm a split after 64 scanlines (N = 63) during VBlank
@@ -44,11 +47,13 @@ irq_handler:
 ## Caveats
 
 - Do not assume NES [MMC3 IRQs] edge cases ([R10]) match VT369 silicon.
-- Live silicon verification of `VT_PRG_IRQ_HSYNC` (exact trigger dot and blanking behavior) remains [open](todo.md).
-- NintendulatorNRS ([R14]) models a 24-cycle IRQ delay under `VT_CPU_EXT2421`, unverified on hardware ([todo](todo.md)).
+- Both clock sources gave equal counts, about 239 per frame, and none with rendering off ([R27]).
+  Whether HSYNC works with BG and sprites in one pattern table is [open](todo.md).
+- `VT_CPU_EXT2421` does not delay IRQs ([R27]), unlike in NintendulatorNRS ([R14]).
 
 [MMC3 IRQs]: https://www.nesdev.org/wiki/MMC3#IRQ_Specifics "NESdev Wiki: MMC3 IRQ specifics"
 [R10]: ../hwref/sources.toml "NESdev MMC3"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
 [R16]: ../hwref/sources.toml "A6Plus reference flash dump"
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
+[R27]: ../hwref/sources.toml "A6Plus console runs"

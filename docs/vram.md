@@ -15,16 +15,16 @@ VT369 maps PPU memory into CPU space so normal indexed stores update it directly
 
 ## Bulk VRAM and OAM DMA
 
-VT DMA extends `OAMDMA` to copy 2–256 bytes from any CPU address, including unaligned offsets.
+VT DMA extends `OAMDMA` to copy 16–256 bytes from any CPU address, including unaligned offsets.
 In `VT_DMA_VRAM` mode, bytes stream into `PPUDATA` from `PPUADDR`, stepping by 1 or 32 (`PPUCTRL`).
 
-1. Set `VT_DMA_EXT` to `VT_DMA_EXT_VRAM` (or `VT_DMA_EXT_GAME` for both VRAM and OAM).
+1. Set `VT_DMA_EXT` to `VT_DMA_EXT_VRAM`.
 2. Write the target `PPUADDR` and desired `PPUCTRL` increment.
 3. Write `VT_DMA_CTRL` with target mode, transfer length and source bits 7–4.
 4. Write `VT_DMA_SRC_LO` **after** `VT_DMA_CTRL`, because `VT_DMA_CTRL` reloads source bits 7–4.
 5. Write the source high byte to `OAMDMA` to start the transfer.
 6. For more pages, write the next high byte to `OAMDMA`.
-   `VT_DMA_SRC_LO` stays latched and the target keeps advancing ([R16]).
+   `VT_DMA_SRC_LO` stays latched and the target keeps advancing ([R16], [R27]).
 7. Clear `VT_DMA_CTRL`, `VT_DMA_SRC_LO` and `VT_DMA_EXT` back to `$00` when done.
 
 ```asm
@@ -55,7 +55,7 @@ VT03 shifts palette DMA to `$3F00` by one byte in NTSC mode (MAME [R1], Nintendu
 Firmware dumps ([R16], [R18], [R19]) avoid it unless both `VT_REGION_PAL` and `VT_REGION_50HZ` are set.
 The workaround starts DMA at `$3F01` and writes the first byte manually.
 
-DMA to extended palette addresses `$3C00` and `$3E00` needs no workaround in reference dumps ([R19]–[R21]).
+DMA to `$3C00` needs no workaround ([R27]), nor does `$3E00` in reference dumps ([R19]–[R21]).
 
 ## Caveats
 
@@ -63,16 +63,15 @@ DMA to extended palette addresses `$3C00` and `$3E00` needs no workaround in ref
   PPU `$3C00` reads return the same bytes, buffered like VRAM.
 - `VT_WIN_CGRAM_SPR` and PPU `$3E00` read back the background half, even with `VT_VID2_EXT` set ([R27]).
   Writes do reach the sprite palette ([R27]); keep a RAM copy to read it.
-- VRAM DMA of 32 and 256 bytes is `observed` ([R27]), the latter at both CPU speeds.
-  OAM DMA, other lengths, `VT_WIN_OAM` and the NTSC palette quirk are [open](todo.md).
-- One dump ([R16]) sets `VT_DMA_EXT_VRAM`; others ([R19]–[R21]) set `VT_DMA_EXT_GAME` once for VRAM and OAM.
-- `VT_DMA_LEN_256` transfers cross page boundaries from unaligned offsets in one dump ([R16]).
-  VT18 ([R13]) stopped shorter DMAs at `N`-byte boundaries, and dumps align 32/64/128-byte transfers.
-  Align shorter source buffers to `N` bytes until silicon tests confirm otherwise.
+- PPU `$3F00` and `OAMDATA` reads do not return what was written ([R27]); keep RAM copies.
+- VRAM DMA of 16–256 bytes works, also unaligned, across pages and in steps of 32 ([R27]).
+  `VT_DMA_LEN_2`, `VT_DMA_LEN_4` and `VT_DMA_LEN_8` copy 256 bytes.
+- VRAM DMA data did not read back with `VT_DMA_EXT` `$01` or `VT_DMA_EXT_GAME` ([R27]).
+  Yet other dumps ([R19]–[R21]) use `VT_DMA_EXT_GAME`, so the cause is [open](todo.md).
+- OAM DMA lengths, `VT_WIN_OAM` and the NTSC palette quirk are [open](todo.md).
 - Legacy VT03 second-APU ports (`$4020–$4035`) overlap `VT_DMA_SRC_LO` and `VT_DMA_CTRL`; keep them untouched during DMA.
 
 [R1]: ../hwref/sources.toml "MAME VT369 driver"
-[R13]: ../hwref/sources.toml "VRT VT18 Data Sheet Rev A9"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
 [R16]: ../hwref/sources.toml "A6Plus reference flash dump"
 [R18]: ../hwref/sources.toml "GB-50 reference flash dump"

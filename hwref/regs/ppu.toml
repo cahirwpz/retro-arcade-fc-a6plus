@@ -64,7 +64,7 @@ desc = "OAM address port"
 addr = 0x2004
 access = "RW"
 evidence = "nes"
-desc = "OAM data port"
+desc = "OAM data port; reads do not return OAM on the A6Plus (R27)"
 
 [reg.PPUSCROLL]
 addr = 0x2005

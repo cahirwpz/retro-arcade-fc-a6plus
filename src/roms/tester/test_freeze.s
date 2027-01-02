@@ -18,7 +18,7 @@ CPU_2X       = VT_CPU_5MHZ | VT_CPU_ROM6000 | VT_CPU_EXT_EN ; $C1
 .segment "BSS"
 frz_sel:        .res 1
 frz_mask:       .res 1          ; PPUMASK while the CPU2X probe runs
-frz_res:        .res 8
+frz_res:        .res 16
 
 .segment "TEST_CODE"
 
@@ -236,7 +236,8 @@ count_frame:
     rts
 cpu2x_stub_end:
 
-; --- CHR-RAM: write a pattern to PPU $0000 and read it back ---
+; --- CHR-RAM: write a pattern to PPU $0000 and read it back. Then mark every 1 KiB:
+; a later mark shows up again in an earlier 1 KiB if both are the same RAM. ---
 .proc probe_chrram_mode
     jsr ppu_off
     lda #VT_BANK_CHRRAM
@@ -258,8 +259,7 @@ cpu2x_stub_end:
 .endproc
 
 .proc try_chrram
-    lda #$00
-    tax
+    ldx #0
     jsr aim_chr
 @write:
     lda chrram_marks,x
@@ -273,18 +273,52 @@ cpu2x_stub_end:
 @read:
     lda PPUDATA
     sta frz_res,x
-    lda VT_WIN_NTRAM,x
-    sta frz_res+4,x
     inx
     cpx #4
     bne @read
+
+    ldx #0
+@mark:
+    jsr aim_kilobyte
+    lda kilobyte_marks,x
+    sta PPUDATA
+    inx
+    cpx #8
+    bne @mark
+    ldx #0
+@read_mark:
+    jsr aim_kilobyte
+    lda PPUDATA                 ; buffered read
+    lda PPUDATA
+    sta frz_res+4,x
+    inx
+    cpx #8
+    bne @read_mark
+.repeat 4, nt
+    lda VT_WIN_NTRAM + $400 * nt
+    sta frz_res+12+nt
+.endrepeat
     rts
 .endproc
 
+; Aim PPUADDR at PPU $0000 + 1 KiB * X. Keeps X.
+.proc aim_kilobyte
+    txa
+    asl a
+    asl a
+    bcc aim_chr_page            ; always
+.endproc
+
 .proc aim_chr
-    bit PPUSTATUS
     lda #$00
+    ; fall through
+.endproc
+
+; Aim PPUADDR at page A.
+.proc aim_chr_page
+    bit PPUSTATUS
     sta PPUADDR
+    lda #$00
     sta PPUADDR
     rts
 .endproc
@@ -325,6 +359,7 @@ rom_bank_stub_end:
 
 .segment "TEST_RODATA"
 chrram_marks:   .byte $5A, $A5, $3C, $C3
+kilobyte_marks: .byte $11, $22, $33, $44, $55, $66, $77, $88
 
 probe_vec:      .word probe_cpu2x_off - 1, probe_cpu2x_on - 1, probe_chrram_mode - 1
                 .word probe_chrram_mapper - 1, probe_rom_bank - 1
@@ -346,8 +381,11 @@ cpu2x_checks:
 chrram_checks:
     SHOW  "PPU $0000", frz_res, 4
     NOTE  " (5AA53CC3: WRITABLE)"
-    SHOW  "CPU $3000", frz_res+4, 4
-    NOTE  " (5AA53CC3: USES NTRAM)"
+    SHOW  "1 KB MARKS 0-3", frz_res+4, 4
+    SHOW  "1 KB MARKS 4-7", frz_res+8, 4
+    NOTE  " (11223344 55667788: 8 KB)"
+    SHOW  "SAME IN NTRAM", frz_res+12, 4
+    NOTE  " (ANY MARK: USES NTRAM)"
     .byte CHECKS_END
 rom_checks:
     SHOW  "$411E=$01", frz_res, 4

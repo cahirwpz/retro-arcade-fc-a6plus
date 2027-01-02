@@ -1,6 +1,7 @@
 ; Test 14: scanline IRQ ($4101-$4104), clocked by PPU A12 or by HSYNC ($410B b7).
 ; Counting IRQs with latch N over N + 1 frames gives the counter clocks per frame,
 ; if an IRQ comes every N + 1 clocks. Two values of N must then agree.
+; The handler must reload the counter: without it, every later clock is an IRQ (R27).
 
 .include "tester.inc"
 
@@ -12,6 +13,9 @@ CTRL_IRQ     = CTRL_NMI | CTRL_SPR_1000 ; sprites from $1000 clock A12 once per 
 irq_a12:        .res 4          ; clocks per frame with N = 7 and N = 15 (big-endian)
 irq_hsync:      .res 4
 irq_off:        .res 4          ; rendering off, N = 7: A12, then HSYNC
+irq_table:      .res 4          ; BG and sprites in one pattern table, N = 7: as above
+irq_lines:      .res 2          ; IRQs in 8 frames, N = 7, if the handler does not reload
+irq_ctrl:       .res 1          ; PPUCTRL during a run
 irq_rule:       .res 2          ; 1 if both values of N agree: A12, HSYNC
 irq_once:       .res 1          ; IRQs in 2 frames with a handler that disables them
 irq_twice:      .res 1          ; and with a handler that starts one more
@@ -24,6 +28,8 @@ irq_start:      .res 1
 
 .proc probe_irq
     jsr clear_oam_buf
+    lda #CTRL_IRQ
+    sta irq_ctrl
     lda #0
     sta OAMADDR
     lda #>OAM_BUF
@@ -36,6 +42,18 @@ irq_start:      .res 1
     sta VT_PRG_CTRL
     ldx #4
     jsr count_pair
+    lda #CTRL_NMI
+    sta irq_ctrl
+    ldx #14                     ; irq_table + 2
+    jsr count_short
+    lda #VT_PRG_64K
+    sta VT_PRG_CTRL
+    ldx #12                     ; irq_table
+    jsr count_short
+    lda #CTRL_IRQ
+    sta irq_ctrl
+    lda #(VT_PRG_64K | VT_PRG_IRQ_HSYNC)
+    sta VT_PRG_CTRL
     jsr hide_screen
     ldx #10                     ; irq_off + 2
     jsr count_short
@@ -53,6 +71,18 @@ irq_start:      .res 1
     sta irq_rule+1
 
     ; The next checks use A12 clocking, as the stock games do.
+    lda #<handle_line
+    sta irq_vec
+    lda #>handle_line
+    sta irq_vec+1
+    lda #7
+    ldx #8
+    jsr run_irqs
+    lda cnt_hi
+    sta irq_lines+0
+    lda cnt_lo
+    sta irq_lines+1
+
     lda #<handle_once
     ldx #>handle_once
     jsr run_two_frames
@@ -207,7 +237,7 @@ irq_start:      .res 1
 ; Turn on the NMI and wait for the next one.
 .proc wait_nmi
     bit PPUSTATUS
-    lda #CTRL_IRQ
+    lda irq_ctrl
     sta PPUCTRL
     lda nmi_tick
 @wait:
@@ -217,7 +247,9 @@ irq_start:      .res 1
 .endproc
 
 ; --- IRQ handlers ---
-.proc handle_count
+handle_count:
+    sta VT_IRQ_RELOAD
+handle_line:
     sta VT_IRQ_DISABLE          ; acknowledge; any value
     sta VT_IRQ_ENABLE
     inc cnt_lo
@@ -225,7 +257,6 @@ irq_start:      .res 1
     inc cnt_hi
 @done:
     rti
-.endproc
 
 .proc handle_once
     sta VT_IRQ_DISABLE
@@ -365,11 +396,13 @@ phase_exit:
 str_irq_wait:  .asciiz "MEASURING..."
 str_irq_title: .asciiz "TEST 14: SCANLINE IRQ"
 irq_checks:
-    NOTE  "CLOCKS PER FRAME (F1 = 241):"
+    NOTE  "CLOCKS PER FRAME (EF = 239):"
     SHOW  " A12 N=7/15", irq_a12, 4
     SHOW  " HSYNC N=7/15", irq_hsync, 4
     SHOW  " OFF A12/HSYNC", irq_off, 4
+    SHOW  " 1 TABLE A12/HS", irq_table, 4
     CHECK "EVERY N+1", irq_rule, {1, 1}
+    SHOW  "NO RELOAD N=7", irq_lines, 2
     CHECK "ONE, DISABLED", irq_once, {1}
     CHECK "TWO SPLITS", irq_twice, {2}
     SHOW  "$2030 N=31/63", irq_sync, 2

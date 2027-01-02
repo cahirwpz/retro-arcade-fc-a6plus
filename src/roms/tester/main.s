@@ -31,7 +31,7 @@ str_m2:        .asciiz "3.HW ALU $4130-$4137"
 str_m3:        .asciiz "4.EXT DMA $4024/$4034"
 str_m4:        .asciiz "11.RAM + CHR BANKS"
 str_m5:        .asciiz "12.DMA LENGTHS"
-str_m6:        .asciiz "13.DMA TO COLORS/OAM"
+str_m6:        .asciiz "13.DMA COLORS/$412D"
 str_m7:        .asciiz "14.SCANLINE IRQ"
 str_m8:        .asciiz "15.MAY FREEZE: PROBES"
 .endif

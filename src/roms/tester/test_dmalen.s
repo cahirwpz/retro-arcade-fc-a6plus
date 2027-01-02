@@ -301,17 +301,17 @@ next_case:      .byte CASE_CROSS32, CASE_ODD16, CASE_ODD32
 str_dmalen_title: .asciiz "TEST 12: DMA LENGTHS"
 dmalen_checks:
     NOTE  "BYTES WRITTEN, THEN IN ORDER"
-    CHECK "2 FROM $80", len_res+0, {0, 2, 0, 2}
-    CHECK "4 FROM $80", len_res+4, {0, 4, 0, 4}
-    CHECK "8 FROM $80", len_res+8, {0, 8, 0, 8}
+    CHECK "2 FROM $80", len_res+0, {1, 0, 1, 0} ; the A6Plus copies 256 (R27)
+    CHECK "4 FROM $80", len_res+4, {1, 0, 1, 0}
+    CHECK "8 FROM $80", len_res+8, {1, 0, 1, 0}
     CHECK "16 FROM $80", len_res+12, {0, 16, 0, 16}
     CHECK "32 FROM $80", len_res+16, {0, 32, 0, 32}
     CHECK "64 FROM $80", len_res+20, {0, 64, 0, 64}
     CHECK "128 FROM $80", len_res+24, {0, 128, 0, 128}
     CHECK "256 FROM $10", len_res+28, {1, 0, 1, 0}
-    SHOW  "32 FROM $F0", len_res+32, 4
-    SHOW  "16 FROM $88", len_res+36, 4
-    SHOW  "32 FROM $85", len_res+40, 4
+    CHECK "32 FROM $F0", len_res+32, {0, 32, 0, 32}
+    CHECK "16 FROM $88", len_res+36, {0, 16, 0, 16}
+    CHECK "32 FROM $85", len_res+40, {0, 32, 0, 32}
     SHOW  " THEN CAME", len_next, 3
     CHECK "32 AT +32 STEPS", len_step, {32, GUARD}
     CHECK "2 PAGES", len_pages, {2, 0, 2, 0}

@@ -27,7 +27,7 @@ VT_BASE_LO      = $4160 ; VT368/369 additive 8 KiB outer bank low (observed on h
 VT_BASE_HI      = $4161 ; VT368/369 additive 8 KiB outer bank hi, b3-0 only in R14 (observed on hw; R1, R3)
 
 ; --- VT_BANK_MODE ($4105) ---
-; Forwarded from MMC3 $8000 when VT_PRG_CTRL bit 3 = 0.
+; Forwarded from MMC3 $8000 when VT_PRG_CTRL bit 3 = 0, except VT_BANK_CHRRAM, which keeps its value (R27).
 VT_BANK_VDEC     = %10000000 ; COMR7: swap CHR $0000 and $1000 halves
 VT_BANK_PDEC     = %01000000 ; COMR6: swap the $8000 and $C000 PRG slots
 VT_BANK_CHRRAM   = %00100000 ; VT_WRAM instead of ROM at PPU $0000-$1FFF (R27); R3 and R13 say NTRAM

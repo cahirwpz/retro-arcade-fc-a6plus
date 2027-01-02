@@ -14,7 +14,7 @@ Four registers (`VT_PPU_MODE1`, `VT_EXT_VID0–2`) control global depth, palette
 | --- | --- | --- | --- | --- |
 | 2bpp NES | 2bpp planar (CHR) | 64 × 2bpp planar | 2C02 NES | `observed` |
 | 2bpp + RGB555 split | 2bpp planar (CHR) | 64 × 2bpp planar | 128 split RGB555 | `observed` ([R27]) |
-| 4bpp NTRAM sprites | Off (aliases NT0) | 64 × 4bpp in NTRAM | 512 linear RGB555 | `observed` ([R27]) |
+| 4bpp NTRAM sprites | Off, or 4bpp in NTRAM | 64 or 128 × 4bpp in NTRAM | 512 linear RGB555 | `observed` ([R27]) |
 | Packed 4bpp ROM | 4bpp chunky (ROM) | 64 or 128 × 4bpp | 512 linear RGB555 | `dump` ([R19], [R20]) |
 | Packed 8bpp + 4bpp spr | 8bpp chunky (ROM) | 128 × 4bpp planar | 512 linear RGB555 | `dump` ([R20]) |
 | Packed 8bpp full | 8bpp chunky (ROM) | 64 or 128 × 8bpp | 512 linear RGB555 | `dump` ([R19], [R21]) |

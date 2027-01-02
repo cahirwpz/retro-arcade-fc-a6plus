@@ -184,6 +184,8 @@ shows = """
 `tester` 15 (`cpu.nes`): `VT_BANK_CHRRAM` maps `VT_WRAM` to PPU `$0000–$1FFF` and `VT_EXT_ROM_BANK` does nothing.
 `VT_MAPPER_CHRRAM` and `VT_XIP_BUS_CPU2X` hang, the latter even from RAM with the R20 sequence.
 `tester` 5-6 (`video.nes`): RGB555, 4bpp/8bpp BG, NTRAM sprites, 128-sprite OAM, lost ROM sprite data.
+`tester` 16-18 (`video.nes`): sprites from ROM, NTRAM and CHR-RAM, flips, sizes,
+9-bit positions, sprite priority.
 `tester` 7 (`spu.nes`): first APU plays with and without `VT_VID2_BIT4`; second APU is silent, even
 with its DAC on.
 `tester` 8-9 (`spu.nes`): SPU start, vectors, RAM, timer clock, summer, ADPCM decoder, added opcodes,

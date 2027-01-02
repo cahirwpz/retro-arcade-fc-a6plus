@@ -30,7 +30,7 @@ VT_TILE_BASE3   = $2023 ; VT369 sprite tile base high (R1, R14, R19-R21)
 VT_PPU_2024     = $2024 ; extended PPU control 2024 ($00/$01, b1; R19-R21; lightgun 1 Y in R1; role unknown)
 VT_PPU_SYNC     = $2030 ; PPU scanline, polled before SD DMA (R16); 32 and 64 in IRQs with latch 31 and 63 (R27)
 VT_NT_FORMAT    = $2050 ; nametable entry format (b0 = 16-bit little-endian tile numbers; R14, R20)
-VT_SPR_TILE_SRC = $2051 ; sprite tile source ($01 = NTRAM, as in the loader 4bpp UI)
+VT_SPR_TILE_SRC = $2051 ; tile source of BG and sprites ($01 = NTRAM, as in the loader 4bpp UI; BG too in R27)
 
 ; --- VT_PPU_MODE1 ($2010) ---
 VT_PPU_COLCOMP = %10000000 ; extended palette enable (RGB555 on VT369)
@@ -83,10 +83,11 @@ VT_VID0_SPR_1K   = %10000000                      ; bit 7: 1 KiB sprite base uni
 VT_VID0_NES      = VT_VID0_BG_1K | VT_VID0_SPR_1K ; $88: set by the launcher for NES games
 
 ; --- VT_EXT_VID1 ($201D) ---
+; VT_VID1_SPR_NEG works with $201E = $0F, but 16x16 NTRAM sprites with $0E and $2010 = $80 stayed invisible (R27).
 VT_VID1_SPR_128 = %00000001 ; bit 0: 128 sprites and $2008 OAM page select
 VT_VID1_SPR_W16 = %00000010 ; bit 1: 16-pixel-wide sprites (4bpp in R14, R27; 8bpp in R21)
 VT_VID1_SPR_H16 = %00000100 ; bit 2: 16-line sprites; b2-1 act as one size field 0-3 (R21)
-VT_VID1_SPR_NEG = %00001000 ; bit 3: attr b7/b6 are Y/X bit 8, not flips (R20, R21); b5 is palette b2 (R1, R14)
+VT_VID1_SPR_NEG = %00001000 ; bit 3: attr b7/b6 are Y/X bit 8, not flips; b5 is palette b2 (R20, R21, R27)
 
 ; --- VT_EXT_VID2 ($201E) ---
 VT_VID2_TILEBASE = %00000001 ; bit 0: tile bases from $2020-$2023, else $2016/$2012 (R14, R19)

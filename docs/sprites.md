@@ -19,7 +19,11 @@ Sprite size   4bpp bytes   4bpp row layout          8bpp bytes   8bpp row layout
 ```
 
 - **NTRAM 4bpp sprites ([R16]):** Set `VT_SPR_TILE_SRC = $01` and `VT_EXT_VID2 = VT_VID2_EXT | VT_VID2_BIT1`.
-  Fetches up to 48 `8×8` 4bpp tiles from NTRAM (`$3400–$39FF`); keep BG off under horizontal mirroring.
+  Under horizontal mirroring, 48 `8×8` tiles fit at `$3400–$39FF`.
+  BG tiles then come from NTRAM too ([R27]), so keep the BG off.
+- **CHR-RAM 4bpp sprites (`observed`, [R27]):** Put 256 `8×8` tiles in `VT_WRAM` and set [`VT_BANK_CHRRAM`](banking.md#chr-banking-and-shared-prgchr).
+  With `VT_VID2_TILEBASE` and `VT_TILE_BASE2 = 0`, the BG can still use ROM banks from 1 up.
+  Lines of sixteen `16×16` sprites stay whole.
 
 ## OAM tables (64-sprite vs. 128-sprite planar)
 
@@ -32,7 +36,7 @@ Setting `VT_VID1_SPR_128` and `VT_VID2_NEW_SPR` switches to **128 sprites** in f
   +$080 + i : Tile index bits 7..0
   +$100 + i : Attr byte:
                 [7:6] V/H flip (VT_VID1_SPR_NEG=0) OR Y8/X8 sign bits (VT_VID1_SPR_NEG=1)
-                [5]   behind-BG priority (SPR_NEG=0) OR 4bpp subpalette b2 (SPR_NEG=1, R14)
+                [5]   behind-BG priority (SPR_NEG=0) OR 4bpp subpalette b2 (SPR_NEG=1, R27)
                 [4:2] VT_SPR_TILE_HI (tile bits 10..8 -> 2048 tiles; masked off if VT_VID0_SPR_1K=1)
                 [1:0] 4bpp subpalette bits 1..0
   +$180 + i : X coordinate (bits 7..0)
@@ -59,14 +63,20 @@ Write `VT_EXT_VID1` and `VT_EXT_VID2` before uploading so `VT_SPR_HIGH` is activ
     sta VT_SPR_HIGH
 ```
 
+## Priority between sprites
+
+A front sprite covers every behind-BG sprite, whatever their OAM order (`observed`, [R27]).
+On a [NES][NES rules] the earlier sprite wins, and some games use that to hide sprites.
+This holds in plain 2bpp mode too, so such NES games look wrong.
+
 ## Caveats
 
 - Extended sprite formats come from [reference dumps](references.md#reference-dumps) ([R16], [R19]–[R21]), MAME ([R1]) and NintendulatorNRS ([R14]).
-  128-sprite mode and NTRAM sprites are `observed` ([R27]).
+  128-sprite mode, NTRAM sprites, flips, 4bpp sizes and `VT_VID1_SPR_NEG` are `observed` ([R27]).
 - Parallel-flash VT369 boards ([R19]) use 64- and 128-sprite 4bpp/8bpp ROM sprites across games (`dump`).
   No studied SPI-flash VT369 dump ([R16], [R18], [R20], [R22]–[R25]) uses extended ROM sprites in games.
   Only [36pcase](boards/36pcase/hardware.md) ([R20]) uses them in its menu, with `VT_XIP_BUS_CPU2X` set.
-- Slow SPI flash can starve ROM sprites in 128-sprite mode (strong inference); NTRAM tiles avoid flash.
+- Slow SPI flash starves extended ROM sprites ([R27]); CHR-RAM and NTRAM tiles avoid flash.
   Check your board page, such as [A6Plus](boards/a6plus/hardware.md#flash-speed-limits).
 - NintendulatorNRS ([R14]) does not model `VT_SPR_TILE_SRC` or external flash speed.
   NTRAM sprites and ROM-sprite starvation only show up on hardware.
@@ -77,6 +87,7 @@ Write `VT_EXT_VID1` and `VT_EXT_VID2` before uploading so `VT_SPR_HIGH` is activ
 - `VT_SPR_DMA_HI` copies nothing at either CPU speed ([R27]), though [R1] and [R14] copy 512 bytes.
   Use `VT_SPR_HIGH` instead.
 
+[NES rules]: https://www.nesdev.org/wiki/PPU_sprite_priority "NESdev Wiki: PPU sprite priority"
 [NESdev OAM]: https://www.nesdev.org/wiki/PPU_OAM "NESdev Wiki: PPU OAM"
 [R1]: ../hwref/sources.toml "MAME VT369 driver"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"

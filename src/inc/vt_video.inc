@@ -38,8 +38,8 @@ VT_PPU_V16BEN  = %01000000 ; 16-bit CHR data bus (VT16+, R3/R13 unconfirmed)
 VT_PPU_SPOPEN  = %00100000 ; per-sprite 16-color/16-px select (R3/R13 unconfirmed)
 VT_PPU_BKEXTEN = %00010000 ; background address extension (R3/R13); clear in R20, set in R19
 VT_PPU_SPEXTEN = %00001000 ; sprite address extension (R3/R13); clear in R20, set in R19
-VT_PPU_SP16EN  = %00000100 ; enable 16-color or 16-px sprites (R3/R13); set for 8bpp (R19, R21), clear for 8x8 4bpp (R20)
-VT_PPU_BK16EN  = %00000010 ; 4bpp background (R3/R13); clear for 8x8 4bpp sprites (R20), set for 8bpp (R19, R21)
+VT_PPU_SP16EN  = %00000100 ; enable 16-color or 16-px sprites (R3/R13); set for 8bpp (R19, R21), clear for 8x8 4bpp (R20); planar 4bpp sprites with $86 (R27)
+VT_PPU_BK16EN  = %00000010 ; 4bpp background (R3/R13); clear for 8x8 4bpp sprites (R20), set for 8bpp (R19, R21); planar 4bpp BG with $86 (R27)
 VT_PPU_PIX16EN = %00000001 ; sprite mode when SP16EN=1: 0=8 px 4bpp, 1=16 px 2bpp (R3/R13); $85 kept 8 px (R27)
 
 ; --- VT_PPU_MODE2 ($2011) ---
@@ -74,11 +74,11 @@ VT_CHR_HIGH_MSK = %11111000 ; fixed bank bits above the window (bits 7-3)
 ; Used only while $201E b3 = 1. Depth also scales the $2012/$2016 tile base unit. An 8x16 sprite follows b5-4 (R27), but is always 8bpp in R14.
 VT_VID0_BG_4BPP  = %00000001                      ; bits 1-0 = 01: packed 4bpp BG, 32-byte tiles
 VT_VID0_BG_8BPP  = %00000010                      ; bits 1-0 = 10: packed 8bpp BG, 64-byte tiles (R19, R20)
-VT_VID0_HIRES    = %00000100                      ; bit 2: high-resolution mode (R1, R14)
-VT_VID0_BG_1K    = %00001000                      ; bit 3: 8-bit BG tiles, 1 KiB unit; 0 = attributes give tile bits 9-8 (R19)
+VT_VID0_HIRES    = %00000100                      ; bit 2: 512x480 with 16x16 tiles (R19, R27)
+VT_VID0_BG_1K    = %00001000                      ; bit 3: 8-bit BG tiles, 1 KiB unit; 0 = attributes give tile bits 9-8 (R19, R27)
 VT_VID0_SPR_4BPP = %00010000                      ; bits 5-4 = 01: 4bpp sprites (R1, R14, R27)
 VT_VID0_SPR_8BPP = %00100000                      ; bits 5-4 = 10: 8bpp sprites (R1, R14; 11 is 8bpp in R14)
-VT_VID0_BIT6     = %01000000                      ; bit 6: set in one hi-res 8bpp mode, $E6 (R19; role unknown)
+VT_VID0_BIT6     = %01000000                      ; bit 6: set in one hi-res 8bpp mode, $E6 (R19); no visible effect in R27
 VT_VID0_SPR_1K   = %10000000                      ; bit 7: 1 KiB sprite base unit (0 = 8 KiB), 8-bit tiles
 VT_VID0_NES      = VT_VID0_BG_1K | VT_VID0_SPR_1K ; $88: set by the launcher for NES games
 
@@ -91,10 +91,10 @@ VT_VID1_SPR_NEG = %00001000 ; bit 3: attr b7/b6 are Y/X bit 8, not flips; b5 is 
 
 ; --- VT_EXT_VID2 ($201E) ---
 VT_VID2_TILEBASE = %00000001 ; bit 0: tile bases from $2020-$2023, else $2016/$2012 (R14, R19)
-VT_VID2_BIT1     = %00000010 ; bit 1: usually set with b0; $18 (R19) and $0A (R16) differ (role unknown)
+VT_VID2_BIT1     = %00000010 ; bit 1: usually set with b0; $18 (R19) and $0A (R16) differ; no visible effect in R27
 VT_VID2_NEW_SPR  = %00000100 ; bit 2: planar 512-byte sprite table (R1, R14, R19-R21)
 VT_VID2_EXT      = %00001000 ; bit 3: packed tiles + linear RGB555 palette (R14, R19, R20)
-VT_VID2_BIT4     = %00010000 ; bit 4: set with SPU audio (R19) and by launchers (role unknown); mutes the APU in R14, but not in R27
+VT_VID2_BIT4     = %00010000 ; bit 4: set with SPU audio (R19) and by launchers; mutes the APU in R14, but no visible or audible effect in R27
 
 ; --- Extended sprite OAM attribute bits ---
 VT_SPR_TILE_HI = %00011100 ; sprite attr b4-2: tile number bits 10-8 (R1, R14, R20, R21)

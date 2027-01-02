@@ -7,13 +7,14 @@ See [video](video.md) for mode selection, RGB555 palettes and `pack_4bpp`/`pack_
 
 With `VT_VID2_TILEBASE` set, `VT_TILE_BASE0` and `VT_TILE_BASE1` pick the BG base in **8 KiB banks**.
 Clearing `VT_VID2_TILEBASE` falls back to `VT_CHR_BANK0` / `VT_CHR_BANK2`.
-BG tiles live in external flash, or in [CHR-RAM](banking.md#chr-banking-and-shared-prgchr) for 2bpp.
+BG tiles live in external flash or in [CHR-RAM](banking.md#chr-banking-and-shared-prgchr), which is bank 0 for `VT_TILE_BASE0`.
 
 - **2bpp NES (`8×8` = 16 B):** Standard planar CHR banks ([banking](banking.md)).
 - **Packed 4bpp (`8×8`, 32 B):** 256 tiles per 8 KiB bank.
   In NintendulatorNRS ([R14], `emulator`), pixels index BG colours `0..15` directly with no attribute subpalettes.
 - **Packed 8bpp (`8×8` = 64 B):** 128 tiles per 8 KiB bank; pixels index 256 colours directly.
-- **High-res 8bpp (`VT_VID0_HIRES`, [R14]):** `512 × 480` on the `32 × 30` grid using `16 × 16` tiles (256 B/tile).
+- **High-res 8bpp (`VT_VID0_HIRES`, [R27]):** `512 × 480` on the `32 × 30` grid using `16 × 16` tiles (256 B/tile).
+  The A6Plus LCD loses part of the detail.
 
 [Raster splits](irq.md) can rewrite `VT_TILE_BASE0` mid-frame to display more unique tiles across one screen.
 
@@ -55,10 +56,12 @@ Update nametables via `PPUADDR`/`PPUDATA`, direct `VT_WIN_NTRAM` writes or bulk 
 
 ## Caveats
 
-- 10-bit and 16-bit nametable layouts come from [reference dumps](references.md#reference-dumps) ([R19], [R20]); live silicon verification remains [open](todo.md).
-- `VT_VID0_HIRES` and `VT_VID0_BIT6` (seen in `240in1ar` [R19]) remain unverified on silicon ([todo](todo.md)).
+- Both wide nametable formats, high resolution and CHR-RAM tiles in all depths are `observed` ([R27]).
+- With vertical mirroring, 16-bit mode keeps two separate maps, at `$2000` and `$2800` ([R20], [R27]).
+  Bit 0 of `PPUCTRL` selects the map.
 
 [NESdev attributes]: https://www.nesdev.org/wiki/PPU_attribute_tables "NESdev Wiki: PPU attribute tables"
 [R14]: ../hwref/sources.toml "NintendulatorNRS"
 [R19]: ../hwref/sources.toml "240in1ar reference flash dump"
 [R20]: ../hwref/sources.toml "36pcase reference flash dump"
+[R27]: ../hwref/sources.toml "A6Plus console runs"

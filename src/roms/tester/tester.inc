@@ -52,6 +52,7 @@ TILE_SOLID2  = $62              ; solid color 2
 TILE_SOLID3  = $63              ; solid color 3
 TILE_BARS    = $64              ; 4-color horizontal bars
 TILE_FRAME   = $65              ; bordered test tile
+TILE_VT03_15 = $66              ; solid color 15, planar 4bpp only
 
 ; Picture for the color tests: a framed F, because a flipped, split or scrambled F
 ; is easy to see. Each digit is a color index; together they use all 4 bits. Read
@@ -113,10 +114,30 @@ STAIR_LIGHT  = 8
 ; Result pages (checks.s)
 .global checks_status, draw_checks, chk_title, chk_table
 
-; Sprite pictures (scene.s, test_spr.s)
-.global show_scene, scenes
+; Pictures (scene.s, test_spr.s)
+.global show_scene, set_scene, scene_on, scene_on_ctrl, over_block
 LIST_END     = $FF              ; end of a sprite list
 LIGHT_BLUE   = $0014            ; backdrop that a black BG stands out from
+BLUE         = $000C
+NT2_ROW      = 64               ; row of PPU $2800 for set_cursor
+SIZE_16X16   = VT_VID1_SPR_H16 | VT_VID1_SPR_W16
+; Pages of CHR_SPR (main.s) at $8000
+TILES_STAIRS = $80
+TILES_F      = $82
+TILES_SOLID  = $83
+
+; Run COUNT steps with the cards of table CARDS and the scenes from SCENES on. STATUS is
+; the menu position; for KNOWN_NO see RUN_STEPS.
+.macro SCENE_TEST cards, scenes, count, known_no, status
+    .local show
+    RUN_STEPS cards, count, show, 0, known_no
+    sta test_status + status
+    rts
+show:
+    ldx #<scenes
+    ldy #>scenes
+    jmp show_scene
+.endmacro
 .global load_16color_rgb555     ; test_gfx.s
 
 ; Guided steps (steps.s). Card text has at most 28 characters a line and 16 lines.
@@ -127,12 +148,14 @@ STEP_YES     = 1
 STEP_NO      = 2
 .global run_steps, step_cards, step_count, step_sound, step_known, step_show
 
-; Guided tests 5-7 and 16-18, and interactive tests 8-10
+; Guided tests 5-7, 16-18, 20 and 21, and interactive tests 8-10
 .global run_test_gfx
 .global run_test_spr
 .global run_test_ramspr
 .global run_test_sprfeat
 .global run_test_prio
+.global run_test_bg
+.global run_test_vid2
 .global run_test_audio
 .global run_test_spu
 .global run_test_spu_math

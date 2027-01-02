@@ -231,7 +231,7 @@ kind = "ram"
 desc = "2 KiB nametable RAM, selectable mirroring"
 evidence = "observed"
 proof = ["R27"]
-note = "2bpp"
+note = "2bpp; 4 KiB with VT_NT_FORMAT b0 and vertical mirroring (R27)"
 
 [region.NAMETABLE_0]
 bus = "ppu"

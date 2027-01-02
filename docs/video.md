@@ -18,8 +18,8 @@ Four registers (`VT_PPU_MODE1`, `VT_EXT_VID0–2`) control global depth, palette
 | Packed 4bpp ROM | 4bpp chunky (ROM) | 64 or 128 × 4bpp | 512 linear RGB555 | `dump` ([R19], [R20]) |
 | Packed 8bpp + 4bpp spr | 8bpp chunky (ROM) | 128 × 4bpp planar | 512 linear RGB555 | `dump` ([R20]) |
 | Packed 8bpp full | 8bpp chunky (ROM) | 64 or 128 × 8bpp | 512 linear RGB555 | `dump` ([R19], [R21]) |
-| High-res 8bpp | `16×16` 8bpp (`512×480`, [R14]) | 64 or 128 × 8bpp | 512 linear RGB555 | `dump` ([R19]) |
-| Legacy VT03 | 4bpp planar | 64 × 4bpp (8 px) or 2bpp (16 px) | 128 split | `unconfirmed` ([R3], [R13]) |
+| High-res 8bpp | `16×16` 8bpp (`512×480`) | 64 or 128 × 8bpp | 512 linear RGB555 | `observed` BG ([R27]) |
+| Legacy VT03 | 4bpp planar | 64 × 4bpp planar (8 px) | 128 split | `observed` ([R27]) |
 
 BG depth, sprite depth, nametable width and sprite size mix freely once `VT_VID2_EXT` is set.
 
@@ -100,8 +100,10 @@ def pack_rgb555(r5, g5, b5):  # 5-bit channels 0..31 -> (lo, hi)
   4bpp and 8bpp BG from ROM are `observed` ([R27]).
 - The split palette is RGB555 ([R27]); VT18 [R13] and [R1] use 12-bit YUV instead.
 - The VT03 setting `VT_PPU_MODE1 = $85` leaves sprites 8 pixels wide ([R27]).
-- `VT_VID2_BIT1` is set in most dump recipes; `VT_VID2_BIT4` and `VT_VID0_HIRES` remain [open](todo.md).
+- `VT_VID2_BIT1`, `VT_VID2_BIT4` and `VT_VID0_BIT6` change no picture in tests ([R27]).
   `VT_VID2_BIT4` mutes the APU in [R14] but not on silicon ([R27]).
+- For VT03 graphics, set `VT_PPU_MODE1 = $86` and clear `VT_EXT_VID2` ([R27]).
+  Tiles take 32 bytes: bitplanes 0–1, then 2–3. Colours with plane 2 or 3 set start at entry 32.
 
 [NESdev pattern tables]: https://www.nesdev.org/wiki/PPU_pattern_tables "NESdev Wiki: PPU pattern tables"
 [R1]: ../hwref/sources.toml "MAME VT369 driver"

@@ -37,19 +37,22 @@ str_m8:        .asciiz "15.MAY FREEZE: PROBES"
 .endif
 
 .ifdef ROM_video
-TEST_COUNT  = 7
-BADGE_COUNT = 7
+TEST_COUNT  = 9
+BADGE_COUNT = 9
 str_title:     .asciiz "A6PLUS VT369 VIDEO TESTER"
 test_vec:      .word run_test_gfx - 1, run_test_spr - 1, run_test_ramspr - 1
-               .word run_test_sprfeat - 1, run_test_prio - 1, run_test_bg - 1, run_test_vid2 - 1
-menu_lbl:      .word str_m0, str_m1, str_m2, str_m3, str_m4, str_m5, str_m6
+               .word run_test_sprfeat - 1, run_test_prio - 1, run_test_flags - 1
+               .word run_test_bg - 1, run_test_vid2 - 1, run_test_sprdma - 1
+menu_lbl:      .word str_m0, str_m1, str_m2, str_m3, str_m4, str_m5, str_m6, str_m7, str_m8
 str_m0:        .asciiz "5.GFX RGB555/4B/8BPP"
 str_m1:        .asciiz "6.EXT SPR $2008/$201E"
 str_m2:        .asciiz "16.ROM/RAM SPRITES"
 str_m3:        .asciiz "17.NTRAM SPRITES"
 str_m4:        .asciiz "18.SPRITE PRIORITY"
-str_m5:        .asciiz "20.BACKGROUNDS"
-str_m6:        .asciiz "21.$201E BITS 1 AND 4"
+str_m5:        .asciiz "19.SPRITE FLAGS"
+str_m6:        .asciiz "20.BACKGROUNDS"
+str_m7:        .asciiz "21.$201E BITS 1 AND 4"
+str_m8:        .asciiz "22.SPRITE/COLOR DMA"
 .endif
 
 .ifdef ROM_spu
@@ -128,8 +131,8 @@ irq_vec:        .res 2          ; IRQ handler
 ; Shared BSS ($0600-$07FF)
 ; ----------------------------------------------------------------------------
 .segment "BSS"
-test_status:    .res 8          ; STAT_NONE/OK/ERR by menu position
-.assert BADGE_COUNT <= 8, error, "test_status is too small"
+test_status:    .res 9          ; STAT_NONE/OK/ERR by menu position
+.assert BADGE_COUNT <= 9, error, "test_status is too small"
 
 ; ----------------------------------------------------------------------------
 ; Reset, NMI, and main menu loop (fixed last bank $E000-$FFF9)

@@ -190,14 +190,7 @@ scene:          .res 2
 
 ; Build NES or 128-sprite planar OAM in OAM_BUF, depending on VT_VID1_SPR_128.
 .proc build_oam
-    ldx #0
-@hide:
-    lda #$F8
-    sta OAM_BUF,x
-    lda #0
-    sta OAM_BUF+$100,x
-    inx
-    bne @hide
+    jsr hide_sprites
     ldy #SC_SPRITES
     lda (scene),y
     sta ptr_lo
@@ -256,6 +249,20 @@ scene:          .res 2
     rts
 .endproc
 
+; Hide all sprites of OAM_BUF, in both formats.
+.proc hide_sprites
+    ldx #0
+@loop:
+    lda #$F8
+    sta OAM_BUF,x
+    lda #0
+    sta OAM_BUF+$100,x
+    inx
+    bne @loop
+    rts
+.endproc
+
+; A = 1 and Z clear if the scene uses 128-sprite OAM
 .proc is_planar
     ldy #SC_VID1
     lda (scene),y

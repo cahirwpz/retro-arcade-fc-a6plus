@@ -54,25 +54,26 @@ TILE_BARS    = $64              ; 4-color horizontal bars
 TILE_FRAME   = $65              ; bordered test tile
 TILE_VT03_15 = $66              ; solid color 15, planar 4bpp only
 
-; Picture for the color tests: a framed F, because a flipped, split or scrambled F
-; is easy to see. Each digit is a color index; together they use all 4 bits. Read
-; a pixel with .strat(PICTURE, 16 * line + column) & $0F.
+; Picture for the color tests: a framed R, because a flipped, split or scrambled R
+; is easy to see, and it does not look like a verdict. Each digit is a color index;
+; together they use all 4 bits. Read a pixel with
+; .strat(PICTURE, 16 * line + column) & $0F.
 ; Strokes start on odd columns, so swapped pixel pairs cut through both edges.
 .linecont +
 .define PICTURE .concat( \
     "8888888888888888", \
     "8888888888888888", \
     "8811111111111188", \
-    "8811111111111188", \
-    "8811166666666188", \
-    "8811166666666188", \
-    "8811166666666188", \
-    "8811166661111188", \
-    "8811166666611188", \
-    "8811166666611188", \
-    "8811166661111188", \
-    "8811166661111188", \
-    "8811166661111188", \
+    "8816666666611188", \
+    "8816666666666188", \
+    "8816666116666188", \
+    "8816666116666188", \
+    "8816666666666188", \
+    "8816666666611188", \
+    "8816666666611188", \
+    "8816666116666188", \
+    "8816666116666188", \
+    "8816666116666188", \
     "8811111111111188", \
     "8888888888888888", \
     "8888888888888888")
@@ -108,14 +109,16 @@ STAIR_LIGHT  = 8
 ; Pseudo-random RAM pattern (test_banks.s, prng.s)
 .global fill_pattern, check_pattern, seed_pattern, prng
 
-; Shared DMA helpers (test_dmalen.s)
+; Shared DMA helpers (dma.s)
 .global set_ppu_addr, start_dma, stop_dma
 
 ; Result pages (checks.s)
 .global checks_status, draw_checks, chk_title, chk_table
 
 ; Pictures (scene.s, test_spr.s)
-.global show_scene, set_scene, scene_on, scene_on_ctrl, over_block
+.global show_scene, set_scene, scene_on, scene_on_ctrl, over_block, no_sprites
+.global build_oam, hide_sprites, send_oam, is_planar
+.global draw_bars               ; test_bg.s
 LIST_END     = $FF              ; end of a sprite list
 LIGHT_BLUE   = $0014            ; backdrop that a black BG stands out from
 BLUE         = $000C
@@ -123,8 +126,25 @@ NT2_ROW      = 64               ; row of PPU $2800 for set_cursor
 SIZE_16X16   = VT_VID1_SPR_H16 | VT_VID1_SPR_W16
 ; Pages of CHR_SPR (main.s) at $8000
 TILES_STAIRS = $80
-TILES_F      = $82
+TILES_LETTER = $82
 TILES_SOLID  = $83
+
+; Load scene A of SCENES, then jump to its routine in VECTORS (address - 1), which
+; completes the picture and turns the screen on.
+.macro SHOW_DRAWN scenes, vectors
+    pha
+    ldx #<scenes
+    ldy #>scenes
+    jsr set_scene
+    pla
+    asl a
+    tax
+    lda vectors+1,x
+    pha
+    lda vectors,x
+    pha
+    rts
+.endmacro
 
 ; Run COUNT steps with the cards of table CARDS and the scenes from SCENES on. STATUS is
 ; the menu position; for KNOWN_NO see RUN_STEPS.
@@ -148,14 +168,16 @@ STEP_YES     = 1
 STEP_NO      = 2
 .global run_steps, step_cards, step_count, step_sound, step_known, step_show
 
-; Guided tests 5-7, 16-18, 20 and 21, and interactive tests 8-10
+; Guided tests 5-7, 16-18 and 20-22, and interactive tests 8-10
 .global run_test_gfx
 .global run_test_spr
 .global run_test_ramspr
 .global run_test_sprfeat
 .global run_test_prio
+.global run_test_flags
 .global run_test_bg
 .global run_test_vid2
+.global run_test_sprdma
 .global run_test_audio
 .global run_test_spu
 .global run_test_spu_math

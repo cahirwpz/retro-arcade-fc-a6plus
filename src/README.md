@@ -38,11 +38,11 @@ The [stock loader](../docs/boards/a6plus/sd-card.md#running-homebrew) reads neit
 
   - **`build/cpu.nes`, tests 1–4 and 11–15:** CPU, math, memory windows, banking, DMA, IRQs.
     Test 15 may hang.
-  - **`build/video.nes`, tests 5–6, 16–18, 20–21:** [Extended video](../docs/video.md) and sprites.
+  - **`build/video.nes`, tests 5–6, 16–22:** [Extended video](../docs/video.md) and sprites.
   - **`build/spu.nes`, tests 7–9:** APU2, SPU boot and the behavior the [SPU ROM](../docs/spu-rom.md) relies on.
   - **`build/hw.nes`, test 10:** Records which code each printed button sends.
 
-  Tests 5–7, 16–18, 20–21 say what to expect, then ask if it matched.
+  Tests 5–7, 16–18, 20–22 say what to expect, then ask if it matched.
 
 ## Multi-ROM SD card image
 

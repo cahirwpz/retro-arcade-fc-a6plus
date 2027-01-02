@@ -51,7 +51,7 @@ desc = "PPU status register (bit 7 vblank; clears latch)"
 fields = [
   { mask = 0b1000_0000, name = "STATUS_VBLANK", desc = "vblank active (cleared on read)" },
   { mask = 0b0100_0000, name = "STATUS_SPR0", desc = "sprite 0 hit" },
-  { mask = 0b0010_0000, name = "STATUS_OVERFLOW", desc = "sprite overflow" },
+  { mask = 0b0010_0000, name = "STATUS_OVERFLOW", desc = "sprite overflow; always set on the A6Plus (R27)" },
 ]
 
 [reg.OAMADDR]

@@ -88,11 +88,11 @@ ramspr_scenes:
     STOCK_SCENE  VT_VID1_SPR_128 | SIZE_16X16, 0, VT_BANK_CHRRAM, TILES_STAIRS, $61, 3, rows_128
 
 sprfeat_scenes:
-    STOCK_SCENE  SIZE_16X16, 1, 0, TILES_F, $34, 0, flips                  ; 17.1
-    STOCK_SCENE  VT_VID1_SPR_W16, 1, 0, TILES_F, $34, 0, halves_16x8
-    STOCK_SCENE  VT_VID1_SPR_H16, 1, 0, TILES_F, $34, 2, halves_8x16
-    RAM_SCENE    SIZE_16X16, $80, TILES_F, 2, 5, BLUE, over_block
-    RAM_SCENE    VT_VID1_SPR_128 | VT_VID1_SPR_NEG | SIZE_16X16, $86, TILES_F, 2, 0, BLUE, negative
+    STOCK_SCENE  SIZE_16X16, 1, 0, TILES_LETTER, $34, 0, flips             ; 17.1
+    STOCK_SCENE  VT_VID1_SPR_W16, 1, 0, TILES_LETTER, $34, 0, halves_16x8
+    STOCK_SCENE  VT_VID1_SPR_H16, 1, 0, TILES_LETTER, $34, 2, halves_8x16
+    RAM_SCENE    SIZE_16X16, $80, TILES_LETTER, 2, 5, BLUE, over_block
+    RAM_SCENE    VT_VID1_SPR_128 | VT_VID1_SPR_NEG | SIZE_16X16, $86, TILES_LETTER, 2, 0, BLUE, negative
     RAM_SCENE    VT_VID1_SPR_128 | VT_VID1_SPR_NEG, $80, TILES_STAIRS, 8, 0, BLUE, negative
 
 prio_scenes:
@@ -239,36 +239,36 @@ card_r7: STAIRS_CARD "16.8 CHR-RAM 16X16, 128", "LARGE STAIRS, 5 ROWS:"
 sprfeat_cards:  .addr card_f0, card_f1, card_f2, card_f3, card_f4, card_f5
 card_f0:
     .byte "17.1 FLIPS", CARD_NL, CARD_NL
-    .byte "4 BLACK F IN WHITE FRAMES.", CARD_NL
+    .byte "4 BLACK R IN WHITE FRAMES.", CARD_NL
     .byte "LEFT TO RIGHT: NORMAL,", CARD_NL
     .byte "MIRRORED, UPSIDE DOWN,", CARD_NL
     .byte "TURNED BY HALF", 0
 card_f1:
     .byte "17.2 16X8 SPRITES", CARD_NL, CARD_NL
-    .byte "LEFT: A WHOLE F.", CARD_NL
+    .byte "LEFT: A WHOLE R.", CARD_NL
     .byte "RIGHT: ITS TOP HALF ABOVE", CARD_NL
     .byte "ITS BOTTOM HALF, WITH A GAP", 0
 card_f2:
     .byte "17.3 8X16 SPRITES", CARD_NL, CARD_NL
-    .byte "LEFT: A WHOLE F.", CARD_NL
+    .byte "LEFT: A WHOLE R.", CARD_NL
     .byte "RIGHT: ITS LEFT AND RIGHT", CARD_NL
     .byte "HALF, WITH A GAP", 0
 card_f3:
     .byte "17.4 ROM BG, RAM SPRITES", CARD_NL, CARD_NL
     .byte "A LARGE GREEN BOX.", CARD_NL
-    .byte "3 WHOLE F: INSIDE IT, ACROSS", CARD_NL
+    .byte "3 WHOLE R: INSIDE IT, ACROSS", CARD_NL
     .byte "ITS RIGHT EDGE, AND BESIDE", CARD_NL
     .byte "IT", 0
 card_f4:
     .byte "17.5 9-BIT POSITION 16X16", CARD_NL, CARD_NL
-    .byte "F CUT OFF AT THE LEFT EDGE,", CARD_NL
-    .byte "F CUT OFF AT THE TOP EDGE.", CARD_NL
-    .byte "MIDDLE: F IN A WHITE FRAME,", CARD_NL
-    .byte "F IN A RED FRAME", 0
+    .byte "R CUT OFF AT THE LEFT EDGE,", CARD_NL
+    .byte "R CUT OFF AT THE TOP EDGE.", CARD_NL
+    .byte "MIDDLE: R IN A WHITE FRAME,", CARD_NL
+    .byte "R IN A RED FRAME", 0
 card_f5:
     .byte "17.6 9-BIT POSITION, 8X8", CARD_NL, CARD_NL
     .byte "SMALL STAIRS, WHERE 17.5 HAS", CARD_NL
-    .byte "ITS F: 3 WHITE, 1 RED", 0
+    .byte "ITS R: 3 WHITE, 1 RED", 0
 
 prio_cards:     .addr card_p0, card_p1, card_p2
 .macro PRIORITY_CARD title

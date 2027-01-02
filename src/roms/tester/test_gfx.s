@@ -247,7 +247,7 @@
 
 ; ----------------------------------------------------------------------------
 ; Mode 3: VT369 packed 8bpp 256-color ROM tiles (bank 2 via $2020=$02)
-; The 256 palette entries together draw one F: each is an 8x4 block of the picture.
+; The 256 palette entries together draw one R: each is an 8x4 block of the picture.
 ; ----------------------------------------------------------------------------
 .proc gfx_mode3_8bpp_rom
     jsr clear_screen
@@ -394,12 +394,12 @@ card_g2:
     .byte "BOTH SIDES OF THE WHITE ONE", CARD_NL
     .byte "MIRROR EACH OTHER.", CARD_NL
     .byte CARD_NL
-    .byte "BELOW THEM: 2 ROWS OF BLUE F", CARD_NL
+    .byte "BELOW THEM: 2 ROWS OF BLUE R", CARD_NL
     .byte "ON YELLOW, IN WHITE FRAMES", 0
 card_g3:
     .byte "5.4 8BPP BACKGROUND", CARD_NL
     .byte CARD_NL
     .byte "WHITE SCREEN.", CARD_NL
     .byte "IN THE MIDDLE: A WIDE BLACK", CARD_NL
-    .byte "LETTER F ON A BOX THAT FADES", CARD_NL
+    .byte "LETTER R ON A BOX THAT FADES", CARD_NL
     .byte "FROM RED TO YELLOW", 0

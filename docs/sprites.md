@@ -63,11 +63,18 @@ Write `VT_EXT_VID1` and `VT_EXT_VID2` before uploading so `VT_SPR_HIGH` is activ
     sta VT_SPR_HIGH
 ```
 
+Two `OAMDMA` writes in a row also fill all 512 bytes ([R27]).
+
 ## Priority between sprites
 
 A front sprite covers every behind-BG sprite, whatever their OAM order (`observed`, [R27]).
 On a [NES][NES rules] the earlier sprite wins, and some games use that to hide sprites.
 This holds in plain 2bpp mode too, so such NES games look wrong.
+
+## Status flags
+
+Sprite 0 hit works in 2bpp, and with 4bpp sprites in both OAM layouts (`observed`, [R27]).
+`STATUS_OVERFLOW` always reads as set, even with the screen off, so do not use it ([R27]).
 
 ## Caveats
 

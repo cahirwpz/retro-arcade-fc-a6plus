@@ -13,28 +13,17 @@ VID2_ROM     = VT_VID2_EXT | VT_VID2_BIT1 | VT_VID2_TILEBASE ; $0B
 
 .proc run_test_bg
     RUN_STEPS bg_cards, 8, show_background, 0, 0
-    sta test_status+5
+    sta test_status+6
     rts
 .endproc
 
 .proc run_test_vid2
-    SCENE_TEST vid2_cards, vid2_scenes, 3, 0, 6
+    SCENE_TEST vid2_cards, vid2_scenes, 3, 0, 7
 .endproc
 
 ; Load scene A, then let its draw routine fill nametable 2 and turn the screen on.
 .proc show_background
-    pha
-    ldx #<bg_scenes
-    ldy #>bg_scenes
-    jsr set_scene
-    pla
-    asl a
-    tax
-    lda draw_vec+1,x
-    pha
-    lda draw_vec,x
-    pha
-    rts
+    SHOW_DRAWN bg_scenes, draw_vec
 .endproc
 
 ; 8-bit entries; each attribute field gives tile bits 9-8 of 2x2 tiles.
@@ -100,10 +89,10 @@ VID2_ROM     = VT_VID2_EXT | VT_VID2_BIT1 | VT_VID2_TILEBASE ; $0B
     rts
 .endproc
 
-; A large F made of solid tiles, so that lost or scrambled data stands out
+; A large R made of solid tiles, so that lost or scrambled data stands out
 .proc draw_hires
-    lda #(hires_tiles - f_tiles)
-    jsr draw_large_f
+    lda #(hires_tiles - letter_tiles)
+    jsr draw_letter
     ldx #8
 @small:                         ; 4 cells with the whole picture, in a row of their own
     txa
@@ -122,22 +111,22 @@ VID2_ROM     = VT_VID2_EXT | VT_VID2_BIT1 | VT_VID2_TILEBASE ; $0B
 .endproc
 
 .proc draw_4bpp_ram
-    lda #(ram4_tiles - f_tiles)
-    jsr draw_large_f
+    lda #(ram4_tiles - letter_tiles)
+    jsr draw_letter
     jmp scene_on
 .endproc
 
 .proc draw_8bpp_ram
-    lda #(ram8_tiles - f_tiles)
-    jsr draw_large_f
+    lda #(ram8_tiles - letter_tiles)
+    jsr draw_letter
     jmp scene_on
 .endproc
 
-; Draw the F with the screen, letter and box tiles at f_tiles + A.
-.proc draw_large_f
+; Draw the R with the screen, letter and box tiles at letter_tiles + A.
+.proc draw_letter
     sta tmp1
     tay
-    lda f_tiles,y
+    lda letter_tiles,y
     pha
     jsr first_entry
     pla
@@ -161,11 +150,11 @@ VID2_ROM     = VT_VID2_EXT | VT_VID2_BIT1 | VT_VID2_TILEBASE ; $0B
     jsr set_cursor
     ldx tmp0
 @cell:
-    lda large_f,x
+    lda letter_cells,x
     clc
     adc tmp1
     tay
-    lda f_tiles,y
+    lda letter_tiles,y
     sta PPUDATA
     inx
     txa
@@ -201,7 +190,8 @@ VID2_ROM     = VT_VID2_EXT | VT_VID2_BIT1 | VT_VID2_TILEBASE ; $0B
     rts
 .endproc
 
-; Fill nametable 2 with 4 bars of 8 columns, from the tiles at bar_tiles + A.
+; Fill nametable 2 with 4 bars of 8 columns, from the tiles at bar_tiles + A. With A = 4
+; they have colors 1, 2, 3 and, in 2bpp, 0.
 .proc draw_bars
     sta tmp1
     jsr first_entry
@@ -262,7 +252,7 @@ draw_vec:
 ; 17.4 with other bits: BG from ROM and 16x16 sprites from CHR-RAM
 .macro VID2_SCENE vid1, vid2
     .byte VT_VID0_SPR_4BPP | VT_VID0_BG_4BPP, BANK_CHR_4BPP, 0, SIZE_16X16 | vid1, $80, vid2, 0
-    .byte VT_BANK_CHRRAM, TILES_F, $61, 2, 5
+    .byte VT_BANK_CHRRAM, TILES_LETTER, $61, 2, 5
     .word BLUE, over_block
 .endmacro
 vid2_scenes:
@@ -278,12 +268,12 @@ no_sprites:
 bar_tiles:      .res 4, BAR_TILE
                 .byte TILE_SOLID1, TILE_SOLID2, TILE_SOLID3, TILE_VT03_15
 bar_attributes: .byte $00, $55, $AA, $FF
-; Screen, letter and box tiles of the large F
-f_tiles:
+; Screen, letter and box tiles of the large R
+letter_tiles:
 hires_tiles:    .byte HIRES_TILE + 3, HIRES_TILE + 1, HIRES_TILE + 2
 ram4_tiles:     .byte 0, 8, 10  ; the CHR-RAM tiles start at $6100
 ram8_tiles:     .byte 0, 4, 5
-large_f:                        ; 16x16 cells: 0 = screen, 1 = letter, 2 = box
+letter_cells:                   ; 16x16 cells: 0 = screen, 1 = letter, 2 = box
 .repeat 256, cell
     .if .strat(PICTURE, cell) & $0F = PIC_LETTER
         .byte 1
@@ -312,15 +302,15 @@ card_b2:
 card_b3:
     .byte "20.4 HIGH RESOLUTION", CARD_NL, CARD_NL
     .byte "WHITE SCREEN WITH A LARGE", CARD_NL
-    .byte "BLUE F ON A BLACK BOX.", CARD_NL
-    .byte "BELOW IT: 4 SMALL F WITH THE", CARD_NL
+    .byte "BLUE R ON A BLACK BOX.", CARD_NL
+    .byte "BELOW IT: 4 SMALL R WITH THE", CARD_NL
     .byte "SAME COLORS, EACH WHOLE", 0
 card_b4:
     .byte "20.5 THE SAME, $A6", CARD_NL, CARD_NL
     .byte "AS 20.4, WITHOUT $201C BIT 6", 0
 card_b5:
     .byte "20.6 4BPP FROM CHR-RAM", CARD_NL, CARD_NL
-    .byte "A LARGE RED F ON A CYAN BOX.", CARD_NL
+    .byte "A LARGE RED R ON A CYAN BOX.", CARD_NL
     .byte "PLAIN BLUE AROUND IT", 0
 card_b6:
     .byte "20.7 8BPP FROM CHR-RAM", CARD_NL, CARD_NL
@@ -337,7 +327,7 @@ vid2_cards:     .addr card_v0, card_v1, card_v2
 .macro VID2_CARD title
     .byte title, CARD_NL, CARD_NL
     .byte "AS 17.4: A LARGE GREEN BOX", CARD_NL
-    .byte "AND 3 WHOLE F: INSIDE IT,", CARD_NL
+    .byte "AND 3 WHOLE R: INSIDE IT,", CARD_NL
     .byte "ACROSS ITS RIGHT EDGE, AND", CARD_NL
     .byte "BESIDE IT", 0
 .endmacro

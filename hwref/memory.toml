@@ -171,8 +171,8 @@ start = 0x5800
 end = 0x59FF
 kind = "window"
 desc = "512-byte OAM window, write-only"
-evidence = "emulator"
-proof = ["R14"]
+evidence = "observed"
+proof = ["R14", "R27"]
 note = "a VT389 has it (R21)"
 
 [region.VT_WRAM]

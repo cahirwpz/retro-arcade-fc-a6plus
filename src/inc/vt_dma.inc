@@ -15,7 +15,7 @@ VT_SPR_DMA_HI = $4201 ; 512-byte OAM DMA page (R1, R14), but copied nothing in R
 
 ; --- VT_DMA_CTRL ($4034) ---
 ; VRAM DMA writes from the last $2006 address and steps it by 1 or 32 (PPUCTRL b2).
-; Later $4014 writes continue at the next VRAM or OAM address (R19-R21).
+; Later $4014 writes continue at the next VRAM or OAM address (R19-R21, R27).
 VT_DMA_OAM      = %00000000 ; OAM DMA mode ($2004, paired with $4024/$4014)
 VT_DMA_VRAM     = %00000001 ; bulk VRAM DMA mode ($2007; works on the console, R27)
 VT_DMA_LEN_256  = %00000000 ; 256-byte transfer (bits 3-1 = 000)
